@@ -19,7 +19,7 @@
 
 .rrze-msm-site-hover-actions-table .rrze-msm-site-overview-site .row-actions {
     visibility: hidden;
-    margin-top: 4px;
+    margin-top: var(--rrze-msm-space-4);
 }
 
 .rrze-msm-site-hover-actions-table tbody tr:hover .rrze-msm-site-overview-site .row-actions,
@@ -30,8 +30,8 @@
 .rrze-msm-site-hover-actions-table .rrze-msm-site-overview-site .row-actions .dashicons {
     width: 14px;
     height: 14px;
-    margin-right: 2px;
-    font-size: 14px;
+    margin-right: var(--rrze-msm-space-2);
+    font-size: var(--rrze-msm-font-size-md);
     line-height: 1;
     vertical-align: text-bottom;
 }
@@ -53,7 +53,7 @@
 
 .rrze-msm-site-branding-empty {
     color: var(--rrze-msm-muted);
-    font-size: 12px;
+    font-size: var(--rrze-msm-font-size-xs);
 }
 
 .rrze-msm-site-meta {
@@ -67,12 +67,12 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 6px;
+    padding: var(--rrze-msm-space-2) var(--rrze-msm-space-6);
     border: 1px solid var(--rrze-msm-border);
     border-radius: var(--rrze-msm-widget-border-radius);
     background: var(--rrze-msm-surface-alt);
     color: var(--rrze-msm-text);
-    font-size: 12px;
+    font-size: var(--rrze-msm-font-size-xs);
     line-height: 1.2;
     text-decoration: none;
 }
@@ -80,7 +80,7 @@
 .rrze-msm-meta-count .dashicons {
     width: 14px;
     height: 14px;
-    font-size: 14px;
+    font-size: var(--rrze-msm-font-size-md);
     line-height: 14px;
     color: var(--rrze-msm-muted);
 }

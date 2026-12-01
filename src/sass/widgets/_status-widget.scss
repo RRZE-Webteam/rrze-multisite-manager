@@ -32,11 +32,11 @@
     justify-content: center;
     flex-direction: column;
     text-align: center;
-    padding: 12px;
+    padding: var(--rrze-msm-space-12);
 }
 
 .rrze-msm-pie-center-title {
-    font-size: 12px;
+    font-size: var(--rrze-msm-font-size-xs);
     color: var(--rrze-msm-muted);
     line-height: 1.2;
 }
@@ -45,7 +45,7 @@
     display: block;
     color: var(--rrze-msm-text);
     line-height: 1.2;
-    font-size: 15px;
+    font-size: var(--rrze-msm-font-size-lg);
 }
 
 .rrze-msm-pie-slice-label {
@@ -55,8 +55,8 @@
     color: #fff;
     background: rgba(0, 0, 0, 0.68);
     border-radius: 999px;
-    padding: 3px 6px;
-    font-size: 11px;
+    padding: var(--rrze-msm-space-3) var(--rrze-msm-space-6);
+    font-size: var(--rrze-msm-font-size-2xs);
     font-weight: 700;
     line-height: 1;
     text-shadow: none;
@@ -77,7 +77,7 @@
 
 .rrze-msm-pie-legend-item span {
     color: var(--rrze-msm-muted);
-    font-size: 13px;
+    font-size: var(--rrze-msm-font-size-sm);
 }
 
 .rrze-msm-pie-swatch {
@@ -85,7 +85,7 @@
     height: 14px;
     border-radius: 50%;
     flex-shrink: 0;
-    margin-top: 3px;
+    margin-top: var(--rrze-msm-space-3);
 }
 
 .rrze-msm-swatch-positive,
@@ -126,21 +126,21 @@
 
 .rrze-msm-status-explanations {
     display: block !important;
-    margin-top: 18px;
-    padding-top: 16px;
+    margin-top: var(--rrze-msm-space-18);
+    padding-top: var(--rrze-msm-space-16);
     border-top: 1px solid var(--rrze-msm-border);
 }
 
 .rrze-msm-status-explanations summary {
     display: list-item !important;
     color: var(--rrze-msm-text);
-    font-size: 15px;
+    font-size: var(--rrze-msm-font-size-lg);
     font-weight: 600;
     cursor: pointer;
 }
 
 .rrze-msm-status-explanations[open] summary {
-    margin-bottom: 10px;
+    margin-bottom: var(--rrze-msm-space-10);
 }
 
 .rrze-msm-status-explanations ul {
@@ -150,7 +150,7 @@
 }
 
 .rrze-msm-status-explanations li {
-    margin: 0 0 8px;
+    margin: 0 0 var(--rrze-msm-space-8);
     color: var(--rrze-msm-muted);
 }
 
@@ -162,7 +162,7 @@
     display: inline-block;
     width: 12px;
     height: 12px;
-    margin-right: 6px;
+    margin-right: var(--rrze-msm-space-6);
     background: var(--rrze-msm-neutral);
     vertical-align: -1px;
 }

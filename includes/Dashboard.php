@@ -1794,7 +1794,8 @@ class Dashboard {
                 'storage_analysis_browser_limit_megabytes' => $storageAnalysisBrowserLimitMegabytes,
                 'storage_analysis_scheduler_status' => $storageAnalysisSchedulerStatus,
                 'network_administrator_email' => $this->getNetworkAdministratorEmail(),
-                'top_consumers_pie_chart_html' => $this->renderStorageTopConsumersPieChart($storageAnalysis),
+                // Same check as the delete path: decides between trash and permanent deletion in the dialog.
+                'media_trash_enabled' => $this->metrics->isMediaTrashEnabled(),
                 'orphan_file_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_orphan_file', $siteId),
                 'site_search_placeholder' => __('Search website by title or URL', 'rrze-multisite-manager'),
                 'site_storage_analysis_base_url' => $isSiteMediaContext ? $this->getCurrentSiteStorageAnalysisUrl() : $this->getSiteStorageAnalysisUrl(),
@@ -1940,69 +1941,6 @@ class Dashboard {
 
     protected function getStorageAnalysisBrowserLimitMegabytes(): int {
         return max(1, (int)$this->settings->getOption('monitoring', 'storage_analysis_browser_max_megabytes', 100));
-    }
-
-    protected function renderStorageTopConsumersPieChart(array $storageAnalysis): string {
-        $topLevelDirectories = is_array($storageAnalysis['top_level_directories'] ?? null)
-            ? array_values((array)$storageAnalysis['top_level_directories'])
-            : [];
-        $actualBytes = max(0, (int)($storageAnalysis['actual_bytes'] ?? 0));
-        $items = [];
-        $visibleEntries = array_slice($topLevelDirectories, 0, 10);
-        $remainingEntries = array_slice($topLevelDirectories, 10);
-        $remainingBytes = 0;
-        $entry = [];
-        $widget = new SummaryWidget($this->plugin, $this->config);
-        $accents = ['positive', 'info', 'warning', 'danger', 'neutral'];
-        $accentIndex = 0;
-
-        if (empty($topLevelDirectories) || $actualBytes <= 0) {
-            return $widget->renderPieChart([], __('No storage consumers could be determined.', 'rrze-multisite-manager'));
-        }
-
-        foreach ($visibleEntries as $entry) {
-            $items[] = [
-                'label' => (string)($entry['path'] ?? ''),
-                'value' => max(0, (int)($entry['size_bytes'] ?? 0)),
-                'value_label' => (string)($entry['size_label'] ?? size_format((int)($entry['size_bytes'] ?? 0))),
-                'accent' => $accents[$accentIndex % count($accents)],
-                'color' => $this->getStorageConsumerGradientColor($accentIndex, max(1, count($visibleEntries) + ($remainingBytes > 0 ? 1 : 0))),
-            ];
-            $accentIndex++;
-        }
-
-        foreach ($remainingEntries as $entry) {
-            $remainingBytes += max(0, (int)($entry['size_bytes'] ?? 0));
-        }
-
-        if ($remainingBytes > 0) {
-            $items[] = [
-                'label' => __('Other', 'rrze-multisite-manager'),
-                'value' => $remainingBytes,
-                'value_label' => size_format($remainingBytes),
-                'accent' => 'neutral',
-                'color' => $this->getStorageConsumerGradientColor($accentIndex, max(1, count($visibleEntries) + 1)),
-            ];
-        }
-
-        return $widget->renderPieChart(
-            $items,
-            __('No storage consumers could be determined.', 'rrze-multisite-manager'),
-            [
-                'center_title' => __('Total', 'rrze-multisite-manager'),
-                'center_value' => (string)($storageAnalysis['actual_label'] ?? size_format($actualBytes)),
-                'chart_class' => 'rrze-msm-storage-analysis-pie-chart',
-                'layout_class' => 'rrze-msm-storage-analysis-pie-layout',
-            ]
-        );
-    }
-
-    protected function getStorageConsumerGradientColor(int $index, int $count): string {
-        $steps = max(1, $count - 1);
-        $ratio = $steps > 0 ? min(1, max(0, $index / $steps)) : 0.0;
-        $red = (int)round(255 * (1 - $ratio));
-
-        return sprintf('#%02x0000', $red);
     }
 
     public function renderPluginOverviewPage(): void {

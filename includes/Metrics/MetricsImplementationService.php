@@ -87,6 +87,8 @@ class MetricsImplementationService {
     protected StorageAnalysisResourceService $storageResources;
     protected StorageAnalysisResultService $storageAnalysisResults;
     protected StorageUsageService $storageUsage;
+    protected ?SiteSpaceUsageService $siteSpaceUsage = null;
+    protected ?\RRZE\MultisiteManager\StorageAnalysisSchedulerService $storageAnalysisScheduler = null;
     protected MediaMetadataAnalysisService $mediaMetadataAnalysis;
     protected DashboardMetricsRefreshService $dashboardRefresh;
     protected DashboardMetricsBatchService $dashboardBatch;
@@ -811,6 +813,15 @@ class MetricsImplementationService {
         }
 
         $site['storage'] = $storage;
+        // Snapshots of a table without the column keep the key absent, so that
+        // getDashboardSpaceUsedBytes() falls back to the previous value.
+        if (array_key_exists('space_used_bytes', $snapshot)) {
+            $site['space_used_bytes'] = is_numeric($snapshot['space_used_bytes'])
+                ? max(0, (int)$snapshot['space_used_bytes'])
+                : null;
+        } else {
+            unset($site['space_used_bytes']);
+        }
         $site['database_bytes'] = is_numeric($snapshot['database_bytes'] ?? null)
             ? max(0, (int)$snapshot['database_bytes'])
             : null;
@@ -845,7 +856,8 @@ class MetricsImplementationService {
                 $state,
                 (int)($site['id'] ?? 0),
                 (string)($site['name'] ?? ''),
-                is_array($site['storage'] ?? null) ? $site['storage'] : []
+                is_array($site['storage'] ?? null) ? $site['storage'] : [],
+                $this->getDashboardSpaceUsedBytes($site)
             );
         }
 
@@ -1313,8 +1325,14 @@ class MetricsImplementationService {
     protected function runAdmittedDashboardHistoryCompaction(): void {
         $startedAt = time();
         $snapshotCount = 0;
+        $previousState = $this->getDashboardHistoryRunState();
+        // Keep the last completed duration visible while this run is active.
+        $previousDuration = (string)($previousState['status'] ?? '') === 'complete'
+            ? max(0, (int)($previousState['duration_seconds'] ?? 0))
+            : max(0, (int)($previousState['previous_duration_seconds'] ?? 0));
         update_site_option(self::DASHBOARD_HISTORY_RUN_STATE_OPTION, [
             'status' => 'running',
+            'previous_duration_seconds' => $previousDuration,
             'started_at' => $startedAt,
             'finished_at' => 0,
             'duration_seconds' => 0,
@@ -1326,6 +1344,8 @@ class MetricsImplementationService {
         try {
             $snapshotCount = $this->dashboardHistory->getCurrentSnapshotCount();
             $created = $this->dashboardHistory->compact($this->getDashboardHistoryCompactionIntervalSeconds());
+            $removedCurrent = $this->dashboardHistory->removeCurrentSnapshotsOfDeletedSites();
+            $pruned = $this->dashboardHistory->pruneStatisticsOlderThan($this->getDashboardHistoryRetentionCutoff($startedAt));
             $finishedAt = time();
             update_site_option(self::DASHBOARD_HISTORY_RUN_STATE_OPTION, [
                 'status' => 'complete',
@@ -1333,6 +1353,8 @@ class MetricsImplementationService {
                 'finished_at' => $finishedAt,
                 'duration_seconds' => max(0, $finishedAt - $startedAt),
                 'created_count' => $created,
+                'pruned_count' => $pruned,
+                'removed_current_count' => $removedCurrent,
                 'site_count' => max(0, $snapshotCount - 1),
                 'error' => '',
             ]);
@@ -1916,6 +1938,13 @@ class MetricsImplementationService {
 
         if ($historyHasError) {
             $historyStatusMessage = __('Dashboard metric statistics could not be completed. Check the error log and run the task again.', 'rrze-multisite-manager');
+        } elseif (!$historyIsRunning && $historyFinishedAt > 0 && ((int)($historyRunState['pruned_count'] ?? 0) > 0 || (int)($historyRunState['removed_current_count'] ?? 0) > 0)) {
+            $historyStatusMessage = sprintf(
+                /* translators: 1: number of deleted statistic rows, 2: number of deleted snapshot rows of deleted websites. */
+                __('Last run: %1$d statistic rows older than the retention period and %2$d snapshot rows of deleted websites removed.', 'rrze-multisite-manager'),
+                (int)($historyRunState['pruned_count'] ?? 0),
+                (int)($historyRunState['removed_current_count'] ?? 0)
+            );
         }
 
         return [
@@ -1981,7 +2010,8 @@ class MetricsImplementationService {
                 'progress_percent' => (int)($status['progress_percent'] ?? 0),
                 'batch_size' => $this->config->getMonitoringBatchSize(),
                 'current_duration_seconds' => (int)($status['current_duration_seconds'] ?? 0),
-                'last_duration_seconds' => !empty($status['is_running']) ? 0 : (int)($status['last_duration_seconds'] ?? 0),
+                // Duration of the last completed run, also while a new run is active.
+                'last_duration_seconds' => (int)($status['last_duration_seconds'] ?? 0),
                 'status_message' => $isComposing
                     ? __('All individual sites have been processed. Dashboard metrics will be composed next.', 'rrze-multisite-manager')
                     : '',
@@ -1991,6 +2021,7 @@ class MetricsImplementationService {
                     'needs_refresh' => !empty($status['needs_refresh']),
                     'is_dirty' => !empty($status['is_dirty']),
                     'has_composition_error' => (string)($status['composition_error'] ?? '') !== '',
+                    'composition_error' => (string)($status['composition_error'] ?? ''),
                     'is_composing' => $isComposing,
                 ],
             ],
@@ -2016,7 +2047,9 @@ class MetricsImplementationService {
                 'progress_percent' => $historyFinishedAt > 0 && $historySiteCount > 0 ? 100 : 0,
                 'batch_size' => 0,
                 'current_duration_seconds' => $historyIsRunning && $historyStartedAt > 0 ? max(0, time() - $historyStartedAt) : 0,
-                'last_duration_seconds' => $historyIsRunning ? 0 : max(0, (int)($historyRunState['duration_seconds'] ?? 0)),
+                'last_duration_seconds' => $historyIsRunning
+                    ? max(0, (int)($historyRunState['previous_duration_seconds'] ?? 0))
+                    : max(0, (int)($historyRunState['duration_seconds'] ?? 0)),
                 'status_message' => $historyStatusMessage,
                 'next_step_label' => '',
                 'run_state' => [
@@ -2045,16 +2078,59 @@ class MetricsImplementationService {
         }
     }
 
+    /**
+     * Formats one website for the dashboard metric batch. In addition to the
+     * overview metrics, this run records the used storage space per website
+     * (see SiteSpaceUsageService): the storage analysis value if available,
+     * otherwise the value WordPress counts. It is only determined here, in the
+     * background run, because a missing WordPress cache triggers a bounded
+     * scan of the upload directory.
+     */
+    public function formatDashboardRefreshSite(\WP_Site $site): array {
+        $formattedSites = $this->formatSites([$site], true);
+        $formattedSite = is_array($formattedSites[0] ?? null) ? $formattedSites[0] : [];
+
+        if (empty($formattedSite)) {
+            return [];
+        }
+
+        $formattedSite['space_used_bytes'] = $this->getSiteSpaceUsage()->getSiteSpaceUsedBytes((int)$site->blog_id);
+
+        return $formattedSite;
+    }
+
+    protected function getSiteSpaceUsage(): SiteSpaceUsageService {
+        if ($this->siteSpaceUsage === null) {
+            $this->siteSpaceUsage = new SiteSpaceUsageService(
+                $this->storageAnalysisResults,
+                [$this, 'isSiteAssignedToStorageAnalysis']
+            );
+        }
+
+        return $this->siteSpaceUsage;
+    }
+
+    /**
+     * True while the website has an active storage analysis task (batch or
+     * individual schedule). Public because SiteSpaceUsageService calls it.
+     */
+    public function isSiteAssignedToStorageAnalysis(int $siteId): bool {
+        if ($this->storageAnalysisScheduler === null) {
+            $this->storageAnalysisScheduler = new \RRZE\MultisiteManager\StorageAnalysisSchedulerService(
+                new StorageAnalysisService(new \RRZE\MultisiteManager\MetricsService($this->settings, $this->config)),
+                $this->config
+            );
+        }
+
+        return $this->storageAnalysisScheduler->getSiteAssignmentMode($siteId) !== 'unassigned';
+    }
+
     protected function runAdmittedDashboardRefreshBatch(bool $manual): array {
         return $this->dashboardBatch->run(
             $this->config->getMonitoringBatchSize(),
             $manual,
             fn(): array => $this->getInitialDashboardRefreshBatchState(),
-            function (\WP_Site $site): array {
-                $formattedSites = $this->formatSites([$site], true);
-
-                return is_array($formattedSites[0] ?? null) ? $formattedSites[0] : [];
-            },
+            [$this, 'formatDashboardRefreshSite'],
             function (array &$state, \WP_Site $site, array $formattedSite): void {
                 $this->accumulateDashboardSiteMetrics($state, $site, $formattedSite);
             },
@@ -2141,7 +2217,13 @@ class MetricsImplementationService {
         $siteUrl = (string)($formattedSite['url'] ?? get_home_url($siteId, '/'));
         $storage = is_array($formattedSite['storage'] ?? null) ? $formattedSite['storage'] : [];
 
-        $this->accumulateDashboardBatchStorageUsage($state['network_storage_usage'], $siteId, $siteName, $storage);
+        $this->accumulateDashboardBatchStorageUsage(
+            $state['network_storage_usage'],
+            $siteId,
+            $siteName,
+            $storage,
+            $this->getDashboardSpaceUsedBytes($formattedSite)
+        );
         $this->accumulateDashboardBatchEditorUsage($state['editor_usage'], $siteId);
     }
 
@@ -6263,6 +6345,7 @@ class MetricsImplementationService {
         ));
         $limit = min(250, $this->config->getStorageAnalysisOrphanFilesLimit());
         $baseUrl = (string)($state['upload_baseurl'] ?? '');
+        $featuredImageIds = $this->getCurrentSiteFeaturedImageIds($rows);
 
         foreach ($rows as $row) {
             $id = (int)($row->ID ?? 0);
@@ -6275,7 +6358,7 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('Attachment metadata exceeded the analysis input limit. The analysis was stopped to avoid incorrect orphan classifications.', 'rrze-multisite-manager'));
             }
             $path = $this->normalizeRelativeUploadPath((string)($row->attached_file ?? ''));
-            if ($path === '' || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
+            if ($path === '' || isset($featuredImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
                 continue;
             }
             $absolutePath = $this->getCurrentSiteStorageAbsolutePathFromRelative($state, $path);
@@ -6308,6 +6391,49 @@ class MetricsImplementationService {
         }
         $state['updated_at'] = current_time('mysql', true);
         $state['message'] = __('Media library usage is being checked.', 'rrze-multisite-manager');
+    }
+
+    /**
+     * Featured images are stored as a bare attachment ID in _thumbnail_id. The
+     * URL/path based reference index cannot see them, so they are checked
+     * directly, with the same criterion as the check before deletion
+     * (isCurrentSiteAttachmentUsedAsFeaturedImage(): any post, any status).
+     *
+     * @param array<int, object> $rows Attachment rows of the current batch.
+     * @return array<int, true> Attachment IDs used as featured image.
+     */
+    protected function getCurrentSiteFeaturedImageIds(array $rows): array {
+        global $wpdb;
+
+        $ids = [];
+        $row = null;
+        $featured = [];
+        $value = null;
+
+        foreach ($rows as $row) {
+            if ((int)($row->ID ?? 0) > 0) {
+                $ids[] = (string)(int)$row->ID;
+            }
+        }
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '%s'));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
+        $values = (array)$wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value IN ($placeholders)",
+            ...$ids
+        ));
+
+        foreach ($values as $value) {
+            if ((int)$value > 0) {
+                $featured[(int)$value] = true;
+            }
+        }
+
+        return $featured;
     }
 
     protected function finalizeCurrentSiteStorageAnalysisOrphanState(int $siteId, array $analysis, array &$state): void {
@@ -7960,7 +8086,41 @@ class MetricsImplementationService {
             ];
         }
 
-        if (!wp_delete_attachment($attachmentId, true)) {
+        // The handler only checks access to the storage analysis. Deleting a
+        // specific attachment additionally requires the object capability.
+        if (!current_user_can('delete_post', $attachmentId)) {
+            return [
+                'deleted' => false,
+                'message' => __('You are not allowed to delete this media library entry.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        if (!$this->isCurrentSiteUnusedAttachmentClearedForDeletion($attachmentId)) {
+            return [
+                'deleted' => false,
+                'message' => __('This media library entry is not confirmed as unused by the current storage analysis and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        // The stored analysis may be outdated. Re-check the cheap, decisive
+        // usages immediately before deleting.
+        if ($this->isCurrentSiteAttachmentUsedAsFeaturedImage($attachmentId)) {
+            return [
+                'deleted' => false,
+                'message' => __('This media library entry is used as a featured image and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        if (!empty($this->searchCurrentSiteFileUsageMatches($fileUrl, $normalizedPath, $attachmentId))) {
+            return [
+                'deleted' => false,
+                'message' => __('This media library entry is referenced in the content of a post or page and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        $moveToTrash = $this->isMediaTrashEnabled();
+
+        if (!wp_delete_attachment($attachmentId, !$moveToTrash)) {
             return [
                 'deleted' => false,
                 'message' => __('The media library entry could not be deleted.', 'rrze-multisite-manager'),
@@ -7971,9 +8131,55 @@ class MetricsImplementationService {
 
         return [
             'deleted' => true,
-            'message' => __('The media library entry has been deleted.', 'rrze-multisite-manager'),
+            'message' => $moveToTrash
+                ? __('The media library entry has been moved to the trash.', 'rrze-multisite-manager')
+                : __('The media library entry has been deleted.', 'rrze-multisite-manager'),
             'path' => $normalizedPath,
         ];
+    }
+
+    /**
+     * Only attachments listed as unused by the completed reference analysis
+     * may be deleted here, matching the rule for files without attachment.
+     */
+    protected function isCurrentSiteUnusedAttachmentClearedForDeletion(int $attachmentId): bool {
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
+        $entry = [];
+
+        if ($attachmentId <= 0 || !is_array($analysis)) {
+            return false;
+        }
+
+        foreach ((array)($analysis['unused_attachment_files'] ?? []) as $entry) {
+            if (is_array($entry) && (int)($entry['attachment_id'] ?? 0) === $attachmentId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function getCurrentSiteStorageAnalysisForDeletion(): mixed {
+        return $this->storageAnalysisResults->getCurrentResult();
+    }
+
+    protected function isCurrentSiteAttachmentUsedAsFeaturedImage(int $attachmentId): bool {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Fresh check immediately before a user-requested deletion; the value is bound through $wpdb->prepare().
+        $postId = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s LIMIT 1",
+                (string)$attachmentId
+            )
+        );
+
+        return $postId !== null && (int)$postId > 0;
+    }
+
+    /** Public because the storage analysis page words its delete dialog accordingly. */
+    public function isMediaTrashEnabled(): bool {
+        return defined('MEDIA_TRASH') && MEDIA_TRASH;
     }
 
     protected function removeCurrentSiteUnusedAttachmentFromAnalysis(int $attachmentId, \WP_Post $attachment): void {
@@ -9793,6 +9999,24 @@ class MetricsImplementationService {
         return in_array($frequency, ['disabled', 'daily', 'weekly', 'monthly'], true) ? $frequency : 'weekly';
     }
 
+    /** Months to keep statistic rows; 0 keeps them without limit. */
+    protected function getDashboardHistoryRetentionMonths(): int {
+        $months = (string)($this->settings?->getOption('monitoring', 'dashboard_metrics_history_retention_months', '24') ?? '24');
+
+        return in_array($months, ['0', '6', '12', '24', '36', '60'], true) ? (int)$months : 24;
+    }
+
+    /** Unix timestamp before which statistic rows are deleted; 0 means none. */
+    protected function getDashboardHistoryRetentionCutoff(int $now): int {
+        $months = $this->getDashboardHistoryRetentionMonths();
+
+        if ($months <= 0) {
+            return 0;
+        }
+
+        return (int)(new \DateTimeImmutable('@' . $now))->modify('-' . $months . ' months')->getTimestamp();
+    }
+
     protected function isDashboardHistoryCompactionEnabled(): bool {
         return $this->getDashboardHistoryCompactionFrequency() !== 'disabled';
     }
@@ -10326,6 +10550,7 @@ class MetricsImplementationService {
             'websites_blocked' => (int)($summary['spam_sites'] ?? 0),
             'websites_deleted' => (int)($summary['deleted_sites'] ?? 0),
             'media_bytes' => null,
+            'space_used_bytes' => null,
             'database_bytes' => null,
             'plugin_count' => 0,
             'theme_count' => 0,
@@ -10351,6 +10576,7 @@ class MetricsImplementationService {
                 'websites_blocked' => 0,
                 'websites_deleted' => 0,
                 'media_bytes' => is_numeric($storage['used_bytes'] ?? null) ? (int)$storage['used_bytes'] : null,
+                'space_used_bytes' => $this->getDashboardSpaceUsedBytes((array)$site),
                 'database_bytes' => is_numeric($site['database_bytes'] ?? null) ? (int)$site['database_bytes'] : null,
                 'plugin_count' => (int)($site['plugin_count'] ?? 0),
                 'theme_count' => (int)($site['theme_count'] ?? 0),
@@ -10554,8 +10780,35 @@ class MetricsImplementationService {
         return $this->dashboardSiteCount;
     }
 
-    protected function accumulateDashboardBatchStorageUsage(array &$storageState, int $siteId, string $siteName, array $storage): void {
-        $usedBytes = (int)($storage['used_bytes'] ?? 0);
+    /**
+     * Rows formatted before version 1.4.2-3 (intermediate results of a run
+     * that started before the update, or snapshots without the column) have
+     * no space_used_bytes key at all. They fall back to the site storage value
+     * that was used before, so a running pass can finish without restarting.
+     * A present key with null means "could not be determined".
+     *
+     * @param array<string, mixed> $site
+     */
+    protected function getDashboardSpaceUsedBytes(array $site): ?int {
+        $storage = [];
+
+        if (array_key_exists('space_used_bytes', $site)) {
+            return is_numeric($site['space_used_bytes']) ? max(0, (int)$site['space_used_bytes']) : null;
+        }
+
+        $storage = is_array($site['storage'] ?? null) ? $site['storage'] : [];
+
+        return is_numeric($storage['used_bytes'] ?? null) ? max(0, (int)$storage['used_bytes']) : null;
+    }
+
+    /**
+     * Network storage is summed from the per-website value of the metric run
+     * (SiteSpaceUsageService: storage analysis if available, otherwise the
+     * value WordPress counts), so that websites without an analysis are not
+     * missing. The quota (max_bytes) still comes from the site storage.
+     */
+    protected function accumulateDashboardBatchStorageUsage(array &$storageState, int $siteId, string $siteName, array $storage, ?int $spaceUsedBytes): void {
+        $usedBytes = $spaceUsedBytes ?? 0;
         $maxBytes = (int)($storage['max_bytes'] ?? 0);
 
         if (!isset($storageState['items']) || !is_array($storageState['items'])) {
@@ -10569,7 +10822,7 @@ class MetricsImplementationService {
             $storageState['has_unlimited_site'] = true;
         }
 
-        if (!isset($storage['used_bytes'])) {
+        if ($spaceUsedBytes === null) {
             $storageState['unknown_site_count'] = (int)($storageState['unknown_site_count'] ?? 0) + 1;
         }
 
@@ -10585,49 +10838,19 @@ class MetricsImplementationService {
         ];
     }
 
+    /**
+     * Returns the network totals and the raw per-website rows. Shaping the
+     * rows for the pie chart (order, free storage, percentages, colours,
+     * grouping) belongs to NetworkStorageUsageWidget, the only consumer.
+     */
     protected function finalizeDashboardBatchStorageUsage(array $storageState): array {
-        $items = is_array($storageState['items'] ?? null) ? $storageState['items'] : [];
+        $items = is_array($storageState['items'] ?? null) ? array_values($storageState['items']) : [];
         $totalUsedBytes = (int)($storageState['total_used_bytes'] ?? 0);
         $totalMaxBytes = (int)($storageState['total_max_bytes'] ?? 0);
         $hasUnlimitedSite = !empty($storageState['has_unlimited_site']);
         $unknownSiteCount = (int)($storageState['unknown_site_count'] ?? 0);
-        $freeBytes = 0;
-        $item = [];
-        $index = 0;
-        $percentBase = 0;
-        $mode = 'capacity';
-
-        usort($items, [self::class, 'compareUsageDistributionRows']);
-
-        if ($hasUnlimitedSite || $unknownSiteCount > 0) {
-            $mode = 'usage';
-            $percentBase = $totalUsedBytes;
-        } else {
-            $freeBytes = max(0, $totalMaxBytes - $totalUsedBytes);
-            $percentBase = $totalMaxBytes;
-
-            if ($freeBytes > 0) {
-                $items[] = [
-                    'label' => __('Free storage', 'rrze-multisite-manager'),
-                    'value' => $freeBytes,
-                    'value_label' => size_format($freeBytes),
-                    'accent' => 'free-storage',
-                ];
-            }
-        }
-
-        foreach ($items as $index => $item) {
-            $items[$index]['percent'] = $percentBase > 0
-                ? (int)round((((int)$item['value']) / $percentBase) * 100)
-                : 0;
-
-            if (!isset($items[$index]['accent'])) {
-                $items[$index]['accent'] = 'theme-' . (($index % 6) + 1);
-            }
-        }
 
         return [
-            'mode' => $mode,
             'items' => $items,
             'total_used_bytes' => $totalUsedBytes,
             'total_used_label' => $unknownSiteCount > 0

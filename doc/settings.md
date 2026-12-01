@@ -31,7 +31,7 @@ The tab is divided into sub-sections (URL parameter `monitoring_section`). Each 
 | Sub-section | Contents |
 | --- | --- |
 | General | Shared background process limit (default 3, range 1–16; availability checks are not counted), websites per step for dashboard metrics and the plugin/theme usage index (`monitoring_batch_size`), retained monitoring runs and visible anomaly entries |
-| Dashboard metrics | Cycle of the dashboard metrics and of their historical statistics (daily, weekly, monthly, or disabled while retaining existing data; weekly by default) |
+| Dashboard metrics | Cycle of the dashboard metrics and of their historical statistics (daily, weekly, monthly, or disabled while retaining existing data; weekly by default); retention period of the statistics (6, 12, 24, 36 or 60 months, or unlimited; 24 months by default) |
 | Availability | Cycle, batch size, ignored website states, grace period for new websites and DNS/HTTP failure thresholds |
 | Plugins & themes | Cycle of the plugin and theme usage index (twice weekly by default) |
 | Storage analysis | Table of the batch tiers (small, medium, large, individual) with cycle, media threshold, runtime threshold and maximum active runtime; limit of checked orphaned files; collapsed **Advanced settings** with the index step sizes per tier, the per-type capacity and the browser-analysis size limit |

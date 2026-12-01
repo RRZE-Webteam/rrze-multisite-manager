@@ -1840,6 +1840,7 @@ class Settings {
             [
                 'metrics_frequency',
                 'dashboard_metrics_history_frequency',
+                'dashboard_metrics_history_retention_months',
             ],
             __('The number of websites per step is set under General.', 'rrze-multisite-manager')
         );
@@ -3771,7 +3772,7 @@ class Settings {
                 $finishedAt = (string)($process['finished_at'] ?? '');
                 echo '<td>' . esc_html($this->formatProcessTimestamp((string)($process['started_at'] ?? ''))) . '</td>';
                 echo '<td>' . esc_html($finishedAt === '' ? '-' : $this->formatProcessTimestamp($finishedAt)) . '</td>';
-                echo '<td>' . esc_html($this->formatProcessDurationInMinutes((int)($process['last_duration_seconds'] ?? 0), $finishedAt !== '')) . '</td>';
+                echo '<td>' . esc_html($this->formatNetworkProcessDuration($process, $finishedAt !== '')) . '</td>';
                 echo '<td>' . $this->renderProcessNextRunHtml($process) . '</td>';
                 echo '<td>' . $this->renderProcessActionsHtml($process, $this->getMonitoringPageUrl()) . '</td>';
                 echo '</tr>';
@@ -4117,6 +4118,27 @@ class Settings {
         }
 
         return implode(' ', $parts);
+    }
+
+    /**
+     * While a run is active, its own duration is not known yet. Show the
+     * duration of the last completed run instead, marked as such, so that the
+     * remaining time can be estimated.
+     *
+     * @param array<string, mixed> $process
+     */
+    protected function formatNetworkProcessDuration(array $process, bool $hasFinished): string {
+        $seconds = max(0, (int)($process['last_duration_seconds'] ?? 0));
+
+        if ($hasFinished || empty($process['is_running']) || $seconds <= 0) {
+            return $this->formatProcessDurationInMinutes($seconds, $hasFinished);
+        }
+
+        return sprintf(
+            /* translators: %s: duration of the last completed run, e.g. "12 min.". */
+            __('%s (last run)', 'rrze-multisite-manager'),
+            $this->formatProcessDurationInMinutes($seconds, true)
+        );
     }
 
     protected function formatProcessDurationInMinutes(int $seconds, bool $hasFinished): string {
@@ -4508,7 +4530,17 @@ class Settings {
         $thresholdSeconds = $this->getProcessWarningThresholdSeconds($process);
 
         if (!empty($process['run_state']['has_composition_error'])) {
-            return __('Dashboard metrics could not be assembled. Reset and restart the process.', 'rrze-multisite-manager');
+            $compositionError = trim((string)($process['run_state']['composition_error'] ?? ''));
+
+            if ($compositionError === '') {
+                return __('Dashboard metrics could not be assembled. Reset and restart the process.', 'rrze-multisite-manager');
+            }
+
+            return sprintf(
+                /* translators: %s: cause reported by the failed composition step. */
+                __('Dashboard metrics could not be assembled. Cause: %s Reset and restart the process; details are in the error log.', 'rrze-multisite-manager'),
+                $compositionError
+            );
         }
 
         if ($isRunning && !$isComposing && $currentDurationSeconds > $thresholdSeconds) {

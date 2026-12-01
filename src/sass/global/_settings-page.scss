@@ -1,0 +1,89 @@
+/* Settings page: grouped form sections, section intro, value matrix, advanced options. */
+
+.rrze-msm-settings-group {
+    background: var(--rrze-msm-surface);
+    border: 1px solid var(--rrze-msm-border);
+    border-radius: var(--rrze-msm-widget-border-radius);
+    margin: var(--rrze-msm-space-24) 0;
+    overflow: hidden;
+}
+
+.rrze-msm-settings-group-header {
+    background: var(--rrze-msm-surface-alt);
+    border-bottom: 1px solid var(--rrze-msm-border);
+    padding: var(--rrze-msm-space-12) var(--rrze-msm-space-20);
+}
+
+.rrze-msm-settings-group-header h2 {
+    margin: 0;
+}
+
+.rrze-msm-settings-group .form-table {
+    margin: var(--rrze-msm-space-16) var(--rrze-msm-space-24);
+    padding: var(--rrze-msm-space-8) var(--rrze-msm-space-20) var(--rrze-msm-space-16);
+}
+
+.rrze-msm-settings-group-content {
+    padding: var(--rrze-msm-space-16) var(--rrze-msm-space-24);
+}
+
+.rrze-msm-settings-section-intro {
+    margin: var(--rrze-msm-space-20) 0 var(--rrze-msm-space-16);
+}
+
+.rrze-msm-settings-section-intro h2 {
+    margin: 0 0 var(--rrze-msm-space-4);
+}
+
+.rrze-msm-settings-section-intro .description {
+    margin: 0;
+}
+
+.rrze-msm-settings-matrix-wrap {
+    margin: 0 var(--rrze-msm-space-24) var(--rrze-msm-space-16);
+    overflow-x: auto;
+}
+
+.rrze-msm-settings-matrix th[scope="row"] {
+    white-space: nowrap;
+}
+
+.rrze-msm-settings-matrix td {
+    vertical-align: middle;
+}
+
+.rrze-msm-settings-matrix .small-text {
+    width: 7em;
+}
+
+.rrze-msm-settings-matrix-range {
+    display: block;
+    font-size: var(--rrze-msm-font-size-xs);
+}
+
+.rrze-msm-settings-matrix-help {
+    margin: 0 var(--rrze-msm-space-24) var(--rrze-msm-space-16);
+}
+
+.rrze-msm-settings-matrix-help dt {
+    font-weight: 600;
+    margin-top: var(--rrze-msm-space-8);
+}
+
+.rrze-msm-settings-matrix-help dd {
+    margin: 0 0 0 var(--rrze-msm-space-16);
+}
+
+.rrze-msm-settings-group .notice.inline {
+    margin: 0 var(--rrze-msm-space-24) var(--rrze-msm-space-16);
+}
+
+.rrze-msm-settings-advanced {
+    margin: var(--rrze-msm-space-24) 0;
+}
+
+.rrze-msm-settings-advanced > summary {
+    cursor: pointer;
+    font-size: 1.1em;
+    font-weight: 600;
+}

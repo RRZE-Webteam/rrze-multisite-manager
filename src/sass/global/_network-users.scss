@@ -1,0 +1,13 @@
+/* Users page: Core list table inside the MSM content panel. */
+.rrze-msm-network-users-section .search-form {
+    overflow: hidden;
+    margin: 0 0 var(--rrze-msm-space-4);
+}
+
+.rrze-msm-network-users-section > .description {
+    margin: 0 0 var(--rrze-msm-space-12);
+}
+
+.rrze-msm-network-users-section .wp-list-table {
+    margin-top: var(--rrze-msm-space-4);
+}

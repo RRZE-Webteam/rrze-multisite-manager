@@ -1,3 +1,60 @@
+/*
+ * Custom properties of the plugin only (colours, status colours, spacing
+ * scale, font size scale, light and dark mode). CSS classes belong in global/ or widgets/.
+ */
+/*
+ * Spacing scale for margins and paddings, named after the size in px at the
+ * default root font size (16px). Values in rem, so spacing follows the
+ * browser font size like the text. The last three properties are special
+ * values that are not part of the scale.
+ */
+.rrze-multisite-manager-admin,
+body.rrze-msm-mode-light,
+body.rrze-msm-mode-dark {
+    --rrze-msm-space-2: 0.125rem; /* 2px */
+    --rrze-msm-space-3: 0.1875rem; /* 3px */
+    --rrze-msm-space-4: 0.25rem; /* 4px */
+    --rrze-msm-space-6: 0.375rem; /* 6px */
+    --rrze-msm-space-7: 0.4375rem; /* 7px */
+    --rrze-msm-space-8: 0.5rem; /* 8px */
+    --rrze-msm-space-9: 0.5625rem; /* 9px */
+    --rrze-msm-space-10: 0.625rem; /* 10px */
+    --rrze-msm-space-12: 0.75rem; /* 12px */
+    --rrze-msm-space-13: 0.8125rem; /* 13px */
+    --rrze-msm-space-14: 0.875rem; /* 14px */
+    --rrze-msm-space-16: 1rem; /* 16px */
+    --rrze-msm-space-18: 1.125rem; /* 18px */
+    --rrze-msm-space-20: 1.25rem; /* 20px */
+    --rrze-msm-space-24: 1.5rem; /* 24px */
+    --rrze-msm-space-28: 1.75rem; /* 28px */
+    --rrze-msm-space-36: 2.25rem; /* 36px */
+    --rrze-msm-space-40: 2.5rem; /* 40px */
+    --rrze-msm-space-overlap: -1px; /* pulls an element over the neighbouring 1px border */
+    --rrze-msm-modal-offset-top: 10vh; /* distance of dialogs from the top of the window */
+    --rrze-msm-space-text-half: 0.5em; /* half of the font size of the element itself */
+}
+
+/*
+ * Font size scale of the plugin. Values in rem (relative to the root font
+ * size, 16px by default) so text follows the browser font size setting.
+ * Use these properties instead of fixed sizes; the comment gives the size
+ * at the default root font size.
+ */
+.rrze-multisite-manager-admin,
+body.rrze-msm-mode-light,
+body.rrze-msm-mode-dark {
+    --rrze-msm-font-size-2xs: 0.6875rem; /* 11px */
+    --rrze-msm-font-size-xs: 0.75rem; /* 12px */
+    --rrze-msm-font-size-sm: 0.8125rem; /* 13px */
+    --rrze-msm-font-size-md: 0.875rem; /* 14px */
+    --rrze-msm-font-size-lg: 0.9375rem; /* 15px */
+    --rrze-msm-font-size-xl: 1rem; /* 16px */
+    --rrze-msm-font-size-2xl: 1.125rem; /* 18px */
+    --rrze-msm-font-size-3xl: 1.25rem; /* 20px */
+    --rrze-msm-font-size-4xl: 1.75rem; /* 28px */
+    --rrze-msm-font-size-5xl: 2.125rem; /* 34px */
+}
+
 .rrze-multisite-manager-admin,
 body.rrze-msm-mode-light,
 body.rrze-msm-mode-dark {
@@ -85,165 +142,4 @@ body.rrze-msm-mode-dark {
     --rrze-msm-input-text: #eafff1;
     --rrze-msm-input-border: #2d6a4f;
     --rrze-msm-status-blocked-visual: #8a94a0;
-}
-
-.rrze-msm-settings-group {
-    background: var(--rrze-msm-surface);
-    border: 1px solid var(--rrze-msm-border);
-    border-radius: var(--rrze-msm-widget-border-radius);
-    margin: 1.5rem 0;
-    overflow: hidden;
-}
-
-.rrze-msm-settings-group-header {
-    background: var(--rrze-msm-surface-alt);
-    border-bottom: 1px solid var(--rrze-msm-border);
-    padding: .75rem 1.25rem;
-}
-
-.rrze-msm-settings-group-header h2 {
-    margin: 0;
-}
-
-.rrze-msm-settings-group .form-table {
-    margin: 1rem 1.5rem;
-    padding: .5rem 1.25rem 1rem;
-}
-
-.rrze-msm-settings-group-content {
-    padding: 1rem 1.5rem;
-}
-
-/*
- * Second navigation level (settings, website details): a quiet text bar
- * with an underline for the active section. The first level uses the
- * WordPress nav-tab style. The extra selector weight overrides the button styles from
- * widgets/_widget-base.scss and the active rule in rrze-multisite-manager.scss.
- * Labels sit at the bottom, next to the underline.
- */
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0 1.5rem;
-    margin: 12px 0 0;
-    padding: 0 .25rem;
-    border-bottom: 1px solid var(--rrze-msm-border);
-}
-
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab,
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab:visited {
-    display: inline-flex;
-    align-items: flex-end;
-    margin: 0 0 -1px;
-    padding: 10px 0 7px;
-    border: 0 !important;
-    border-bottom: 3px solid transparent !important;
-    border-radius: 0;
-    background: transparent !important;
-    box-shadow: none;
-    color: var(--rrze-msm-muted) !important;
-    line-height: 1.4;
-}
-
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab:hover,
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab:focus {
-    border-bottom-color: var(--rrze-msm-border) !important;
-    color: var(--rrze-msm-text) !important;
-}
-
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab:focus-visible {
-    outline: 2px solid var(--rrze-msm-link);
-    outline-offset: 2px;
-}
-
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab.is-active:not(.button),
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab.is-active:not(.button):visited,
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab.is-active:not(.button):hover,
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab.is-active:not(.button):focus,
-body .rrze-multisite-manager-admin .rrze-msm-subtabs.rrze-msm-underline-tabs a.rrze-msm-subtab.is-active:not(.button):active {
-    background: transparent !important;
-    border-bottom-color: var(--rrze-msm-link) !important;
-    color: var(--rrze-msm-link) !important;
-    font-weight: 600;
-}
-
-.rrze-msm-settings-section-intro {
-    margin: 1.25rem 0 1rem;
-}
-
-.rrze-msm-settings-section-intro h2 {
-    margin: 0 0 .25rem;
-}
-
-.rrze-msm-settings-section-intro .description {
-    margin: 0;
-}
-
-.rrze-msm-settings-matrix-wrap {
-    margin: 0 1.5rem 1rem;
-    overflow-x: auto;
-}
-
-.rrze-msm-settings-matrix th[scope="row"] {
-    white-space: nowrap;
-}
-
-.rrze-msm-settings-matrix td {
-    vertical-align: middle;
-}
-
-.rrze-msm-settings-matrix .small-text {
-    width: 7em;
-}
-
-.rrze-msm-settings-matrix-range {
-    display: block;
-    font-size: 12px;
-}
-
-.rrze-msm-settings-matrix-help {
-    margin: 0 1.5rem 1rem;
-}
-
-.rrze-msm-settings-matrix-help dt {
-    font-weight: 600;
-    margin-top: .5rem;
-}
-
-.rrze-msm-settings-matrix-help dd {
-    margin: 0 0 0 1rem;
-}
-
-.rrze-msm-settings-group .notice.inline {
-    margin: 0 1.5rem 1rem;
-}
-
-.rrze-msm-settings-advanced {
-    margin: 1.5rem 0;
-}
-
-.rrze-msm-settings-advanced > summary {
-    cursor: pointer;
-    font-size: 1.1em;
-    font-weight: 600;
-}
-
-/* Users page: Core list table inside the MSM content panel. */
-.rrze-msm-network-users-section .search-form {
-    overflow: hidden;
-    margin: 0 0 4px;
-}
-
-.rrze-msm-network-users-section > .description {
-    margin: 0 0 12px;
-}
-
-.rrze-msm-network-users-section .wp-list-table {
-    margin-top: 4px;
-}
-
-/* First navigation level on detail pages: WordPress nav tabs as in the settings. */
-.rrze-multisite-manager-admin .nav-tab-wrapper.rrze-msm-page-tabs {
-    margin: 0 0 20px;
 }

@@ -2,11 +2,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 4px 8px;
+    padding: var(--rrze-msm-space-4) var(--rrze-msm-space-8);
     border-radius: var(--rrze-msm-badge-border-radius);
-    font-size: 12px;
+    font-size: var(--rrze-msm-font-size-xs);
     font-weight: 600;
-    margin: 0 6px 6px 0;
+    margin: 0 var(--rrze-msm-space-6) var(--rrze-msm-space-6) 0;
     text-align: center;
 }
 

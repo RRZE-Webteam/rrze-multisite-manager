@@ -2,24 +2,24 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-    margin-bottom: 16px;
+    margin-bottom: var(--rrze-msm-space-16);
 }
 
 .rrze-msm-plugin-summary div {
     background: var(--rrze-msm-surface-alt);
     border-radius: var(--rrze-msm-widget-border-radius);
-    padding: 14px 16px;
+    padding: var(--rrze-msm-space-14) var(--rrze-msm-space-16);
 }
 
 .rrze-msm-plugin-summary span {
     display: block;
     color: var(--rrze-msm-muted);
-    font-size: 12px;
-    margin-bottom: 8px;
+    font-size: var(--rrze-msm-font-size-xs);
+    margin-bottom: var(--rrze-msm-space-8);
 }
 
 .rrze-msm-plugin-summary strong {
-    font-size: 28px;
+    font-size: var(--rrze-msm-font-size-4xl);
     color: var(--rrze-msm-text);
 }
 
