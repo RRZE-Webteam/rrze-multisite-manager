@@ -1473,6 +1473,52 @@ a.rrze-msm-subtab.is-active:visited {
     gap: 10px;
 }
 
+/* Delete dialog of the storage analysis: summary and limits of the check. */
+.rrze-msm-modal-summary {
+    font-weight: 600;
+}
+
+.rrze-msm-modal-limits {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-left: 4px solid var(--rrze-msm-border);
+    color: var(--rrze-msm-text);
+}
+
+/* "How was this checked?" in the storage analysis: technical details on demand. */
+.rrze-msm-storage-check-details {
+    margin: 0 0 16px;
+}
+
+.rrze-msm-storage-check-details summary {
+    cursor: pointer;
+    color: var(--rrze-msm-link);
+}
+
+/* Share column of the storage analysis folder table: the percentage stays
+   visible as text, the bar only supports it (WCAG 1.4.1). */
+.rrze-msm-share-cell {
+    white-space: nowrap;
+}
+
+.rrze-msm-share-bar {
+    display: inline-block;
+    width: 6em;
+    height: 0.6em;
+    margin-right: 0.5em;
+    vertical-align: middle;
+    border: 1px solid var(--rrze-msm-border);
+    border-radius: 3px;
+    background: var(--rrze-msm-surface);
+    overflow: hidden;
+}
+
+.rrze-msm-share-bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--rrze-msm-link);
+}
+
 .rrze-msm-overview-tabs {
     display: flex;
     flex-wrap: wrap;

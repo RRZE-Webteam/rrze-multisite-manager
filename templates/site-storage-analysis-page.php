@@ -89,7 +89,6 @@ defined('ABSPATH') || exit;
             $analysisTabUrl = add_query_arg(['site_id' => (int)$site_id, 'storage_tab' => 'analysis'], $site_storage_analysis_base_url);
             $debugTabUrl = add_query_arg(['site_id' => (int)$site_id, 'storage_tab' => 'debug'], $site_storage_analysis_base_url);
             $missingMetadataTabUrl = add_query_arg(['site_id' => (int)$site_id, 'storage_tab' => 'missing-metadata'], $site_storage_analysis_base_url);
-            $usedAttachmentFilesRendered = false;
             $siteStorageLabel = (string)($site_summary['storage']['used_label'] ?? __('Unknown', 'rrze-multisite-manager'));
             $unregisteredImageSizeVariants = (array)($storage_analysis['largest_unregistered_image_size_variants'] ?? []);
             $unregisteredImageSizeVariantResults = array_merge(
@@ -146,14 +145,22 @@ defined('ABSPATH') || exit;
                             </div>
                         </div>
                         <div class="rrze-msm-site-details-meta-item">
-                            <p>
-                                <strong><?php echo esc_html__('Last measured storage usage', 'rrze-multisite-manager'); ?></strong>
-                                <span class="rrze-msm-site-size"><?php echo esc_html($siteStorageLabel); ?></span>
-                            </p>
-                            <p>
-                                <strong><?php echo esc_html__('Detected size', 'rrze-multisite-manager'); ?></strong>
-                                <span class="rrze-msm-site-size"><?php echo esc_html((string)($storage_analysis['actual_label'] ?? '')); ?></span>
-                            </p>
+                            <?php if (is_super_admin()) { ?>
+                                <p>
+                                    <strong><?php echo esc_html__('Last measured storage usage', 'rrze-multisite-manager'); ?></strong>
+                                    <span class="rrze-msm-site-size"><?php echo esc_html($siteStorageLabel); ?></span>
+                                </p>
+                                <p>
+                                    <strong><?php echo esc_html__('Detected size', 'rrze-multisite-manager'); ?></strong>
+                                    <span class="rrze-msm-site-size"><?php echo esc_html((string)($storage_analysis['actual_label'] ?? '')); ?></span>
+                                </p>
+                            <?php } else { ?>
+                                <?php // Website admins see one value: the measured size if available, otherwise the last known value. ?>
+                                <p>
+                                    <strong><?php echo esc_html__('Used storage', 'rrze-multisite-manager'); ?></strong>
+                                    <span class="rrze-msm-site-size"><?php echo esc_html(!empty($storage_analysis['actual_label']) ? (string)$storage_analysis['actual_label'] : $siteStorageLabel); ?></span>
+                                </p>
+                            <?php } ?>
                             <p>
                                 <strong><?php echo esc_html__('Last completed', 'rrze-multisite-manager'); ?></strong>
                                 <span class="rrze-msm-site-size">
@@ -220,13 +227,18 @@ defined('ABSPATH') || exit;
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
                     <header class="rrze-msm-widget-header">
                         <h2><?php echo esc_html__('Overview', 'rrze-multisite-manager'); ?></h2>
-                        <p><?php echo esc_html__('Compares the previously measured storage usage with the upload directory that was actually scanned.', 'rrze-multisite-manager'); ?></p>
+                        <p><?php echo is_super_admin()
+                            ? esc_html__('Compares the previously measured storage usage with the upload directory that was actually scanned.', 'rrze-multisite-manager')
+                            : esc_html__('What the storage analysis found in the upload directory of this website.', 'rrze-multisite-manager'); ?></p>
                     </header>
                     <table class="striped rrze-msm-datatable">
                         <tbody>
                             <?php foreach ((array)($storage_analysis['summary_rows'] ?? []) as $summary_row) { ?>
                                 <?php $summary_label = (string)($summary_row['label'] ?? ''); ?>
                                 <?php if (in_array($summary_label, ['Potentially orphaned files', __('Potentially orphaned files', 'rrze-multisite-manager'), 'Difference', __('Difference', 'rrze-multisite-manager')], true)) { ?>
+                                    <?php continue; ?>
+                                <?php } ?>
+                                <?php if (!is_super_admin() && in_array($summary_label, ['Previously measured storage usage', __('Previously measured storage usage', 'rrze-multisite-manager')], true)) { ?>
                                     <?php continue; ?>
                                 <?php } ?>
                                 <?php
@@ -248,7 +260,7 @@ defined('ABSPATH') || exit;
                                     $is_empty_media_type = (int)($storage_analysis['attachment_stats']['media_types'][$media_type_key]['count'] ?? 0) === 0;
                                 }
 
-                                if ($summary_label === 'Found in the uploads directory' || $summary_label === __('Found in the uploads directory', 'rrze-multisite-manager')) {
+                                if (is_super_admin() && ($summary_label === 'Found in the uploads directory' || $summary_label === __('Found in the uploads directory', 'rrze-multisite-manager'))) {
                                     $summary_value = sprintf(
                                         /* translators: %1$s: scanned upload size, %2$s: difference from WordPress storage. */
                                         __('%1$s (%2$s difference)', 'rrze-multisite-manager'),
@@ -275,107 +287,13 @@ defined('ABSPATH') || exit;
                         </tbody>
                     </table>
                 </section>
-                <?php if ($storageTab === 'debug') { ?>
-                <section class="rrze-msm-widget rrze-msm-widget-span-12">
-                    <header class="rrze-msm-widget-header">
-                        <h2><?php echo esc_html__('Attachment debug', 'rrze-multisite-manager'); ?></h2>
-                        <p><?php echo esc_html__('Checks a specific media library file and shows how the storage analysis currently classifies it.', 'rrze-multisite-manager'); ?></p>
-                    </header>
-                    <form method="get" class="rrze-msm-site-actions">
-                        <input type="hidden" name="page" value="<?php echo esc_attr(isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : ''); ?>">
-                        <input type="hidden" name="site_id" value="<?php echo esc_attr((string)$site_id); ?>">
-                        <label for="rrze-msm-debug-attachment-id"><?php echo esc_html__('Attachment ID', 'rrze-multisite-manager'); ?></label>
-                        <input id="rrze-msm-debug-attachment-id" name="debug_attachment_id" type="number" min="1" value="<?php echo esc_attr((string)$debug_attachment_id); ?>">
-                        <button type="submit" class="button button-secondary"><?php echo esc_html__('Run debug', 'rrze-multisite-manager'); ?></button>
-                    </form>
-                    <?php if (!empty($attachment_debug)) { ?>
-                        <table class="widefat striped rrze-msm-table">
-                            <tbody>
-                                <tr><th><?php echo esc_html__('Attachment ID', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['attachment_id'] ?? '')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Attachment exists', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['exists']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Title', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['title'] ?? '')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Attached file', 'rrze-multisite-manager'); ?></th><td><code><?php echo esc_html((string)($attachment_debug['attached_file'] ?? '')); ?></code></td></tr>
-                                <tr><th><?php echo esc_html__('Normalized path', 'rrze-multisite-manager'); ?></th><td><code><?php echo esc_html((string)($attachment_debug['normalized_path'] ?? '')); ?></code></td></tr>
-                                <tr><th><?php echo esc_html__('File URL', 'rrze-multisite-manager'); ?></th><td><?php if (!empty($attachment_debug['file_url'])) { ?><a href="<?php echo esc_url((string)$attachment_debug['file_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$attachment_debug['file_url']); ?></a><?php } ?></td></tr>
-                                <tr><th><?php echo esc_html__('MIME type', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['mime_type'] ?? '')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('File exists in uploads', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['file_exists']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Attachment metadata available', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['has_attachment_metadata']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Image size variants in metadata', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)($attachment_debug['metadata_size_variants'] ?? 0)); ?></td></tr>
-                                <tr><th><?php echo esc_html__('In attachment candidate list', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_attachment_candidates']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('In attachment index', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_attachment_index']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('In cached used attachments', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_cached_used_attachments']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('In cached unused attachments', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_cached_unused_attachments']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Cached orphan analysis state', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['cached_orphan_analysis_state'] ?? '')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Cached generated at', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['cached_generated_at'] ?? '')); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Matches without code', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)count((array)($attachment_debug['matches_without_code'] ?? []))); ?></td></tr>
-                                <tr><th><?php echo esc_html__('Matches with code', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)count((array)($attachment_debug['matches_with_code'] ?? []))); ?></td></tr>
-                            </tbody>
-                        </table>
-                        <?php if (!empty($attachment_debug['is_image'])) { ?>
-                            <h3><?php echo esc_html__('Available image size variants', 'rrze-multisite-manager'); ?></h3>
-                            <?php if (!empty($attachment_debug['image_size_variants'])) { ?>
-                                <table class="widefat striped rrze-msm-table">
-                                    <thead>
-                                        <tr>
-                                            <th><?php echo esc_html__('Image size', 'rrze-multisite-manager'); ?></th>
-                                            <th><?php echo esc_html__('Dimensions', 'rrze-multisite-manager'); ?></th>
-                                            <th class="rrze-msm-col-numeric"><?php echo esc_html__('File size', 'rrze-multisite-manager'); ?></th>
-                                            <th><?php echo esc_html__('Linked URL', 'rrze-multisite-manager'); ?></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ((array)$attachment_debug['image_size_variants'] as $image_size_variant) { ?>
-                                            <tr>
-                                                <td><code><?php echo esc_html((string)($image_size_variant['slug'] ?? '')); ?></code></td>
-                                                <td><?php echo esc_html((string)($image_size_variant['width'] ?? 0) . ' x ' . (string)($image_size_variant['height'] ?? 0) . ' px'); ?></td>
-                                                <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($image_size_variant['size_label'] ?? '')); ?></td>
-                                                <td>
-                                                    <?php if (!empty($image_size_variant['file_url'])) { ?>
-                                                        <a href="<?php echo esc_url((string)$image_size_variant['file_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$image_size_variant['file_url']); ?></a>
-                                                    <?php } ?>
-                                                </td>
-                                            </tr>
-                                        <?php } ?>
-                                    </tbody>
-                                </table>
-                            <?php } else { ?>
-                                <p><?php echo esc_html__('No existing image size variants were found.', 'rrze-multisite-manager'); ?></p>
-                            <?php } ?>
-                        <?php } ?>
-                        <?php if (!empty($attachment_debug['matches_without_code'])) { ?>
-                            <h3><?php echo esc_html__('Detected references without code', 'rrze-multisite-manager'); ?></h3>
-                            <table class="widefat striped rrze-msm-table rrze-msm-largest-files-table">
-                                <thead>
-                                    <tr>
-                                        <th><?php echo esc_html__('Type', 'rrze-multisite-manager'); ?></th>
-                                        <th><?php echo esc_html__('Title', 'rrze-multisite-manager'); ?></th>
-                                        <th><?php echo esc_html__('Matches', 'rrze-multisite-manager'); ?></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ((array)$attachment_debug['matches_without_code'] as $match_row) { ?>
-                                        <tr>
-                                            <td><?php echo esc_html((string)($match_row['post_type'] ?? '')); ?></td>
-                                            <td><?php if (!empty($match_row['edit_url'])) { ?><a href="<?php echo esc_url((string)$match_row['edit_url']); ?>"><?php echo esc_html((string)($match_row['title'] ?? '')); ?></a><?php } else { echo esc_html((string)($match_row['title'] ?? '')); } ?></td>
-                                            <td><?php echo esc_html((string)($match_row['matches_label'] ?? '')); ?></td>
-                                        </tr>
-                                    <?php } ?>
-                                </tbody>
-                            </table>
-                        <?php } else { ?>
-                            <p><?php echo esc_html__('No references were detected in content, blocks, templates, widgets, or inspected meta fields.', 'rrze-multisite-manager'); ?></p>
-                        <?php } ?>
-                    <?php } ?>
-                </section>
-                <?php } ?>
-
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
                     <header class="rrze-msm-widget-header">
                         <h2><?php echo esc_html__('Top-level folders in the uploads directory', 'rrze-multisite-manager'); ?></h2>
                         <p><?php echo esc_html__('Shows which top-level folders in the uploads area consume how much storage.', 'rrze-multisite-manager'); ?></p>
                     </header>
                     <?php if (!empty($storage_analysis['top_level_directories'])) { ?>
-                        <div class="rrze-msm-site-table-wrap" data-table-id="top-level-directories" data-default-per-page="1000" data-current-page="1" data-sort-key="size" data-sort-direction="desc">
+                        <div class="rrze-msm-site-table-wrap" data-table-id="top-level-directories" data-default-per-page="20" data-current-page="1" data-sort-key="size" data-sort-direction="desc">
                             <table class="widefat striped rrze-msm-table">
                                 <thead>
                                     <tr>
@@ -391,11 +309,15 @@ defined('ABSPATH') || exit;
                                             <td><code><?php echo esc_html((string)($directory_row['path'] ?? '')); ?></code></td>
                                             <td class="rrze-msm-col-numeric"><?php echo esc_html(number_format_i18n((int)($directory_row['file_count'] ?? 0))); ?></td>
                                             <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($directory_row['size_label'] ?? '')); ?></td>
-                                            <td class="rrze-msm-col-numeric"><?php echo esc_html(sprintf(
-                                                /* translators: %d: directory storage percentage. */
-                                                __('%d%%', 'rrze-multisite-manager'),
-                                                (int)($directory_row['percent'] ?? 0)
-                                            )); ?></td>
+                                            <?php $directoryPercent = max(0, min(100, (int)($directory_row['percent'] ?? 0))); ?>
+                                            <td class="rrze-msm-col-numeric rrze-msm-share-cell">
+                                                <span class="rrze-msm-share-bar" aria-hidden="true"><span class="rrze-msm-share-bar-fill" style="width: <?php echo esc_attr((string)$directoryPercent); ?>%;"></span></span>
+                                                <span class="rrze-msm-share-value"><?php echo esc_html(sprintf(
+                                                    /* translators: %d: directory storage percentage. */
+                                                    __('%d%%', 'rrze-multisite-manager'),
+                                                    $directoryPercent
+                                                )); ?></span>
+                                            </td>
                                         </tr>
                                     <?php } ?>
                                 </tbody>
@@ -405,14 +327,6 @@ defined('ABSPATH') || exit;
                     <?php } else { ?>
                         <p><?php echo esc_html__('No usable folder data was found in the uploads directory.', 'rrze-multisite-manager'); ?></p>
                     <?php } ?>
-                </section>
-
-                <section class="rrze-msm-widget rrze-msm-widget-span-12">
-                    <header class="rrze-msm-widget-header">
-                        <h2><?php echo esc_html__('Top 10 storage consumers', 'rrze-multisite-manager'); ?></h2>
-                        <p><?php echo esc_html__('Shows the ten largest storage consumers in the upload directory and, if needed, an additional "Other" share.', 'rrze-multisite-manager'); ?></p>
-                    </header>
-                    <?php echo $top_consumers_pie_chart_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Internal trusted pie chart renderer output. ?>
                 </section>
 
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
@@ -488,7 +402,8 @@ defined('ABSPATH') || exit;
                     <?php } ?>
                 </section>
 
-                <?php if ($orphanAnalysisComplete && !empty($storage_analysis['used_attachment_files'])) { ?>
+                <?php // Used media files do not help with cleaning up; only super admins see them for diagnosis. ?>
+                <?php if (is_super_admin() && $orphanAnalysisComplete && !empty($storage_analysis['used_attachment_files'])) { ?>
                     <section class="rrze-msm-widget rrze-msm-widget-span-12">
                         <header class="rrze-msm-widget-header">
                             <h2><?php echo esc_html__('Registered in the media library and found through references', 'rrze-multisite-manager'); ?></h2>
@@ -524,14 +439,18 @@ defined('ABSPATH') || exit;
                             <div class="tablenav bottom"><div class="tablenav-pages rrze-msm-site-table-pagination" aria-label="<?php echo esc_attr__('Pagination', 'rrze-multisite-manager'); ?>"></div></div>
                         </div>
                     </section>
-                    <?php $usedAttachmentFilesRendered = true; ?>
                 <?php } ?>
 
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
                     <header class="rrze-msm-widget-header">
-                        <h2><?php echo esc_html__('Potentially orphaned files', 'rrze-multisite-manager'); ?></h2>
-                        <p><?php echo esc_html__('This includes files without a media library entry and media library files with no references found in the inspected sources.', 'rrze-multisite-manager'); ?></p>
+                        <h2><?php echo esc_html__('Files that may no longer be needed', 'rrze-multisite-manager'); ?></h2>
+                        <p><?php echo esc_html__('Files without a media library entry and media library files for which the analysis found no use on this website. Review them before deleting.', 'rrze-multisite-manager'); ?></p>
                     </header>
+                    <details class="rrze-msm-storage-check-details">
+                        <summary><?php echo esc_html__('How was this checked?', 'rrze-multisite-manager'); ?></summary>
+                        <p><?php echo esc_html__('The base analysis lists all files in the uploads directory and compares them with the attachment index of the media library. The reference check then searches the content of posts and pages, blocks, templates, widgets and inspected meta fields for the file URLs. Files without a media library entry also count as used if active plugins, MU plugins or the active theme register them through register/enqueue calls.', 'rrze-multisite-manager'); ?></p>
+                        <p><?php echo esc_html__('Not detected: uses in theme options, in most other meta fields, on other websites of the network and in external documents or links.', 'rrze-multisite-manager'); ?></p>
+                    </details>
                     <p>
                         <strong><?php echo esc_html(number_format_i18n((int)($storage_analysis['combined_flagged_file_count'] ?? 0))); ?></strong>
                         <?php echo esc_html__('Files', 'rrze-multisite-manager'); ?>
@@ -539,11 +458,11 @@ defined('ABSPATH') || exit;
                         <strong><?php echo esc_html((string)($storage_analysis['combined_flagged_total_label'] ?? '')); ?></strong>
                     </p>
                     <?php if (!empty($unregisteredImageSizeVariants)) { ?>
-                        <h3><?php echo esc_html__('Image variants from no longer registered sizes', 'rrze-multisite-manager'); ?></h3>
+                        <h3><?php echo esc_html__('Image sizes no longer used by the theme or plugins', 'rrze-multisite-manager'); ?></h3>
                         <p>
                             <?php echo esc_html(sprintf(
                                 /* translators: 1: file count, 2: storage size. */
-                                __('%1$s image variants (%2$s) were found in attachment metadata whose image-size slug is no longer registered by WordPress, the active theme, or active plugins.', 'rrze-multisite-manager'),
+                                __('%1$s image variants (%2$s) belong to image sizes that WordPress, the theme and the plugins no longer use. They are listed for information only.', 'rrze-multisite-manager'),
                                 number_format_i18n((int)($storage_analysis['unregistered_image_size_variant_count'] ?? 0)),
                                 (string)($storage_analysis['unregistered_image_size_variant_total_label'] ?? '')
                             )); ?>
@@ -555,7 +474,7 @@ defined('ABSPATH') || exit;
                         <?php } ?>
                         <?php if (!$orphanAnalysisComplete) { ?>
                             <div class="notice notice-info inline">
-                                <p><?php echo esc_html__('Complete the orphan check to verify whether these image variant URLs are still referenced in content, blocks, templates, widgets, inspected meta fields, or active code.', 'rrze-multisite-manager'); ?></p>
+                                <p><?php echo esc_html__('Only after the reference check is complete can the page say whether these image variants are still used.', 'rrze-multisite-manager'); ?></p>
                             </div>
                         <?php } ?>
                         <div class="rrze-msm-site-table-wrap" data-table-id="unregistered-image-size-variants" data-default-per-page="20" data-current-page="1" data-sort-key="size" data-sort-direction="desc">
@@ -613,8 +532,8 @@ defined('ABSPATH') || exit;
                     <?php } ?>
                     <?php if (!empty($storage_analysis['largest_orphan_files']) || ($orphanAnalysisComplete && !empty($storage_analysis['unused_attachment_files']))) { ?>
                         <?php if ($orphanAnalysisComplete && !empty($storage_analysis['orphan_files_found_in_content'])) { ?>
-                            <h3><?php echo esc_html__('Still found through references or code registration', 'rrze-multisite-manager'); ?></h3>
-                            <p><?php echo esc_html__('These files are not attachments, but are still referenced in content, blocks, templates, widgets, inspected meta fields, or through register/enqueue calls in active plugins, MU plugins, or the active theme.', 'rrze-multisite-manager'); ?></p>
+                            <h3><?php echo esc_html__('Still in use – do not delete', 'rrze-multisite-manager'); ?></h3>
+                            <p><?php echo esc_html__('These files have no media library entry, but the website still uses them.', 'rrze-multisite-manager'); ?></p>
                             <div class="rrze-msm-site-table-wrap" data-table-id="orphan-files-referenced" data-default-per-page="20" data-current-page="1" data-sort-key="size" data-sort-direction="desc">
                                 <div class="tablenav top">
                                     <div class="alignleft actions">
@@ -636,6 +555,7 @@ defined('ABSPATH') || exit;
                                             <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="author" data-sort-direction="asc"><span><?php echo esc_html__('Uploaded by', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
                                             <th class="rrze-msm-col-numeric"><button type="button" class="rrze-msm-site-table-sort" data-sort-key="size" data-sort-direction="desc"><span><?php echo esc_html__('Size', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
                                             <th><?php echo esc_html__('References', 'rrze-multisite-manager'); ?></th>
+                                            <th class="rrze-msm-col-actions rrze-msm-col-actions-text"><?php echo esc_html__('Actions', 'rrze-multisite-manager'); ?></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -663,17 +583,17 @@ defined('ABSPATH') || exit;
                                 </div>
                             </div>
                         <?php } elseif ($orphanAnalysisComplete && !empty($storage_analysis['largest_orphan_files'])) { ?>
-                            <h3><?php echo esc_html__('No references or code registrations found for the analyzed non-attachment files', 'rrze-multisite-manager'); ?></h3>
-                            <p><?php echo esc_html__('For the analyzed potentially orphaned files, no references were found in content, blocks, templates, widgets, inspected meta fields, or through register/enqueue calls in active code.', 'rrze-multisite-manager'); ?></p>
+                            <h3><?php echo esc_html__('No use found for the files without media library entry', 'rrze-multisite-manager'); ?></h3>
+                            <p><?php echo esc_html__('None of the checked files without media library entry is still used by the website.', 'rrze-multisite-manager'); ?></p>
                         <?php } elseif (!$orphanAnalysisComplete) { ?>
                             <div class="notice notice-info inline">
-                                <p><?php echo esc_html__('The base analysis only collected candidates. Start the orphan check now so references in content, blocks, templates, widgets, inspected meta fields, and active code are actually verified.', 'rrze-multisite-manager'); ?></p>
+                                <p><?php echo esc_html__('So far, only candidates have been collected. Start the reference check so that the use of these files is actually verified.', 'rrze-multisite-manager'); ?></p>
                             </div>
                         <?php } ?>
 
                         <?php if ($orphanAnalysisComplete && !empty($storage_analysis['unused_attachment_files'])) { ?>
-                            <h3 id="rrze-msm-unused-attachments"><?php echo esc_html__('Media library files without detected references', 'rrze-multisite-manager'); ?></h3>
-                            <p><?php echo esc_html__('These files exist as media library attachments, but no direct references were found in content, blocks, templates, widgets, or inspected meta fields.', 'rrze-multisite-manager'); ?></p>
+                            <h3 id="rrze-msm-unused-attachments"><?php echo esc_html__('Media library files without detected use', 'rrze-multisite-manager'); ?></h3>
+                            <p><?php echo esc_html__('These files are in the media library, but the analysis found no use on this website.', 'rrze-multisite-manager'); ?></p>
                             <p><?php echo esc_html__('Review these files in the media library before deleting them; other sources may still use them.', 'rrze-multisite-manager'); ?></p>
                             <?php if ((int)($storage_analysis['unused_attachment_file_count'] ?? 0) > count((array)$storage_analysis['unused_attachment_files'])) { ?>
                                 <p><?php echo esc_html(sprintf(
@@ -703,6 +623,21 @@ defined('ABSPATH') || exit;
                                     <?php } ?>
                                 </div>
                             <?php } ?>
+                            <?php
+                            // First level of the upload path (usually the year) for the folder column and filter.
+                            $unusedAttachmentFolders = [];
+                            foreach ((array)$storage_analysis['unused_attachment_files'] as $folder_row) {
+                                $folderPath = (string)($folder_row['path'] ?? '');
+                                $folderName = str_contains($folderPath, '/') ? (string)strstr($folderPath, '/', true) : '';
+                                if (!isset($unusedAttachmentFolders[$folderName])) {
+                                    $unusedAttachmentFolders[$folderName] = ['count' => 0, 'bytes' => 0];
+                                }
+                                $unusedAttachmentFolders[$folderName]['count']++;
+                                $unusedAttachmentFolders[$folderName]['bytes'] += max(0, (int)($folder_row['size_bytes'] ?? 0));
+                            }
+                            krsort($unusedAttachmentFolders, SORT_NATURAL);
+                            $rootFolderLabel = __('(uploads folder itself)', 'rrze-multisite-manager');
+                            ?>
                             <form method="post" action="<?php echo esc_url((string)$orphan_file_delete_action); ?>">
                                 <input type="hidden" name="action" value="rrze_multisite_manager_delete_orphan_file">
                                 <input type="hidden" name="site_id" value="<?php echo esc_attr((string)$site_id); ?>">
@@ -717,6 +652,24 @@ defined('ABSPATH') || exit;
                                             </select>
                                             <button type="button" class="button action rrze-msm-open-orphan-file-bulk-delete-modal" data-site-id="<?php echo esc_attr((string)$site_id); ?>" data-selection-name="attachment_ids[]" data-bulk-action-selector="#rrze-msm-unused-attachment-files-bulk-action-top" data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_files_' . $site_id)); ?>"><?php echo esc_html__('Apply', 'rrze-multisite-manager'); ?></button>
                                         </div>
+                                        <?php if (count($unusedAttachmentFolders) > 1) { ?>
+                                            <div class="alignleft actions">
+                                                <label class="screen-reader-text" for="rrze-msm-unused-attachment-files-folder-filter"><?php echo esc_html__('Filter by folder', 'rrze-multisite-manager'); ?></label>
+                                                <select class="rrze-msm-site-table-folder-filter" id="rrze-msm-unused-attachment-files-folder-filter">
+                                                    <option value="__all"><?php echo esc_html__('All folders', 'rrze-multisite-manager'); ?></option>
+                                                    <?php foreach ($unusedAttachmentFolders as $folderName => $folderStats) { ?>
+                                                        <option value="<?php echo esc_attr((string)$folderName); ?>"><?php echo esc_html(sprintf(
+                                                            /* translators: 1: folder name, 2: number of files, 3: total size. */
+                                                            _n('%1$s (%2$s file, %3$s)', '%1$s (%2$s files, %3$s)', (int)$folderStats['count'], 'rrze-multisite-manager'),
+                                                            (string)$folderName !== '' ? (string)$folderName : $rootFolderLabel,
+                                                            number_format_i18n((int)$folderStats['count']),
+                                                            size_format((int)$folderStats['bytes'])
+                                                        )); ?></option>
+                                                    <?php } ?>
+                                                </select>
+                                                <button type="button" class="button rrze-msm-site-table-folder-filter-apply"><?php echo esc_html__('Filter', 'rrze-multisite-manager'); ?></button>
+                                            </div>
+                                        <?php } ?>
                                         <div class="alignleft actions">
                                             <label for="rrze-msm-unused-attachment-files-per-page"><?php echo esc_html__('Show:', 'rrze-multisite-manager'); ?></label>
                                             <select class="rrze-msm-site-table-per-page" id="rrze-msm-unused-attachment-files-per-page">
@@ -734,6 +687,7 @@ defined('ABSPATH') || exit;
                                             <th class="check-column"><input type="checkbox" class="rrze-msm-orphan-select-all" aria-label="<?php echo esc_attr__('Select all', 'rrze-multisite-manager'); ?>"></th>
                                             <th class="rrze-msm-col-numeric"><?php echo esc_html__('ID', 'rrze-multisite-manager'); ?></th>
                                             <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="name" data-sort-direction="asc"><span><?php echo esc_html__('File', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
+                                            <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="folder" data-sort-direction="desc"><span><?php echo esc_html__('Folder', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
                                             <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="type" data-sort-direction="asc"><span><?php echo esc_html__('Type', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
                                             <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="author" data-sort-direction="asc"><span><?php echo esc_html__('Uploaded by', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
                                             <th class="rrze-msm-col-numeric"><button type="button" class="rrze-msm-site-table-sort" data-sort-key="size" data-sort-direction="desc"><span><?php echo esc_html__('Size', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
@@ -749,9 +703,11 @@ defined('ABSPATH') || exit;
                                                 : '';
                                             $mediaDetailsUrl = $attachmentId > 0 ? add_query_arg('debug_attachment_id', $attachmentId, $debugTabUrl) : '';
                                             $orphan_row['media_edit_url'] = $mediaEditUrl;
+                                            $rowPath = (string)($orphan_row['path'] ?? '');
+                                            $rowFolder = str_contains($rowPath, '/') ? (string)strstr($rowPath, '/', true) : '';
                                             ?>
-                                            <tr data-sort-name="<?php echo esc_attr(mb_strtolower((string)($orphan_row['path'] ?? ''))); ?>" data-sort-type="<?php echo esc_attr(mb_strtolower((string)($orphan_row['type_label'] ?? ''))); ?>" data-sort-author="<?php echo esc_attr(mb_strtolower($storageAttachmentAuthorLabel($orphan_row))); ?>" data-sort-size="<?php echo esc_attr((string)($orphan_row['size_bytes'] ?? 0)); ?>" data-sort-modified="<?php echo esc_attr((string)($orphan_row['modified_timestamp'] ?? 0)); ?>">
-                                                <th class="check-column"><input type="checkbox" name="attachment_ids[]" value="<?php echo esc_attr((string)$attachmentId); ?>"></th>
+                                            <tr data-folder="<?php echo esc_attr($rowFolder); ?>" data-sort-folder="<?php echo esc_attr(mb_strtolower($rowFolder)); ?>" data-sort-name="<?php echo esc_attr(mb_strtolower((string)($orphan_row['path'] ?? ''))); ?>" data-sort-type="<?php echo esc_attr(mb_strtolower((string)($orphan_row['type_label'] ?? ''))); ?>" data-sort-author="<?php echo esc_attr(mb_strtolower($storageAttachmentAuthorLabel($orphan_row))); ?>" data-sort-size="<?php echo esc_attr((string)($orphan_row['size_bytes'] ?? 0)); ?>" data-sort-modified="<?php echo esc_attr((string)($orphan_row['modified_timestamp'] ?? 0)); ?>">
+                                                <th class="check-column"><input type="checkbox" name="attachment_ids[]" value="<?php echo esc_attr((string)$attachmentId); ?>" data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: file path. */ __('Select %s', 'rrze-multisite-manager'), (string)($orphan_row['path'] ?? ''))); ?>"></th>
                                                 <td class="rrze-msm-col-numeric">
                                                     <?php if ($mediaEditUrl !== '') { ?>
                                                         <a href="<?php echo esc_url($mediaEditUrl); ?>"><?php echo esc_html((string)($orphan_row['attachment_id'] ?? '')); ?></a>
@@ -769,10 +725,11 @@ defined('ABSPATH') || exit;
                                                     <div class="row-actions">
                                                         <?php echo $unusedAttachmentHoverActions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Links are escaped in the local template helper. ?>
                                                         <?php if ($unusedAttachmentHoverActions !== '') { ?> | <?php } ?>
-                                                        <span class="delete"><a href="#" class="submitdelete rrze-msm-open-unused-attachment-delete-modal" data-site-id="<?php echo esc_attr((string)$site_id); ?>" data-attachment-id="<?php echo esc_attr((string)$attachmentId); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_files_' . $site_id)); ?>"><?php echo esc_html__('Delete', 'rrze-multisite-manager'); ?></a></span>
+                                                        <span class="delete"><a href="#" class="submitdelete rrze-msm-open-unused-attachment-delete-modal" data-site-id="<?php echo esc_attr((string)$site_id); ?>" data-attachment-id="<?php echo esc_attr((string)$attachmentId); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>" data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_files_' . $site_id)); ?>"><?php echo esc_html__('Delete', 'rrze-multisite-manager'); ?></a></span>
                                                         <?php if (!empty($orphan_row['file_url'])) { ?> | <span class="google"><a href="<?php echo esc_url('https://www.google.com/search?q=' . rawurlencode('"' . (string)$orphan_row['file_url'] . '"')); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Search on Google', 'rrze-multisite-manager'); ?></a></span><?php } ?>
                                                     </div>
                                                 </td>
+                                                <td><?php echo esc_html($rowFolder !== '' ? $rowFolder : $rootFolderLabel); ?></td>
                                                 <td><?php echo esc_html((string)($orphan_row['type_label'] ?? '')); ?></td>
                                                 <td><?php echo esc_html($storageAttachmentAuthorLabel($orphan_row)); ?></td>
                                                 <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($orphan_row['size_label'] ?? '')); ?></td>
@@ -796,70 +753,9 @@ defined('ABSPATH') || exit;
                             </form>
                         <?php } ?>
 
-                        <?php if ($orphanAnalysisComplete && !empty($storage_analysis['used_attachment_files']) && !$usedAttachmentFilesRendered) { ?>
-                            <h3><?php echo esc_html__('Registered in the media library and found through references', 'rrze-multisite-manager'); ?></h3>
-                            <p><?php echo esc_html__('These media library files were detected through references in content, blocks, templates, widgets, or inspected meta fields.', 'rrze-multisite-manager'); ?></p>
-                            <div class="rrze-msm-site-table-wrap" data-table-id="used-attachment-files" data-default-per-page="20" data-current-page="1" data-sort-key="size" data-sort-direction="desc">
-                                <div class="tablenav top">
-                                    <div class="alignleft actions">
-                                        <label for="rrze-msm-used-attachment-files-per-page"><?php echo esc_html__('Show:', 'rrze-multisite-manager'); ?></label>
-                                        <select class="rrze-msm-site-table-per-page" id="rrze-msm-used-attachment-files-per-page">
-                                            <option value="20" selected><?php echo esc_html__('Standard (20)', 'rrze-multisite-manager'); ?></option>
-                                            <option value="10">10</option>
-                                            <option value="30">30</option>
-                                            <option value="50">50</option>
-                                            <option value="100">100</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <table class="widefat striped rrze-msm-table">
-                                    <thead>
-                                        <tr>
-                                            <th class="rrze-msm-col-numeric"><?php echo esc_html__('ID', 'rrze-multisite-manager'); ?></th>
-                                            <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="name" data-sort-direction="asc"><span><?php echo esc_html__('File', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
-                                            <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="type" data-sort-direction="asc"><span><?php echo esc_html__('Type', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
-                                            <th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="author" data-sort-direction="asc"><span><?php echo esc_html__('Uploaded by', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
-                                            <th class="rrze-msm-col-numeric"><button type="button" class="rrze-msm-site-table-sort" data-sort-key="size" data-sort-direction="desc"><span><?php echo esc_html__('Size', 'rrze-multisite-manager'); ?></span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>
-                                            <th><?php echo esc_html__('References', 'rrze-multisite-manager'); ?></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ((array)$storage_analysis['used_attachment_files'] as $orphan_row) { ?>
-                                            <?php $usedAttachmentDetailsUrl = !empty($orphan_row['attachment_id']) ? add_query_arg('debug_attachment_id', absint($orphan_row['attachment_id']), $debugTabUrl) : ''; ?>
-                                            <tr data-sort-name="<?php echo esc_attr(mb_strtolower((string)($orphan_row['path'] ?? ''))); ?>" data-sort-type="<?php echo esc_attr(mb_strtolower((string)($orphan_row['type_label'] ?? ''))); ?>" data-sort-author="<?php echo esc_attr(mb_strtolower($storageAttachmentAuthorLabel($orphan_row))); ?>" data-sort-size="<?php echo esc_attr((string)($orphan_row['size_bytes'] ?? 0)); ?>">
-                                                <td class="rrze-msm-col-numeric">
-                                                    <?php if (!empty($orphan_row['media_edit_url'])) { ?>
-                                                        <a href="<?php echo esc_url((string)$orphan_row['media_edit_url']); ?>"><?php echo esc_html((string)($orphan_row['attachment_id'] ?? '')); ?></a>
-                                                    <?php } else { ?>
-                                                        <?php echo esc_html((string)($orphan_row['attachment_id'] ?? '')); ?>
-                                                    <?php } ?>
-                                                </td>
-                                                <td class="rrze-msm-media-file-name">
-                                                    <?php if (!empty($orphan_row['media_edit_url'])) { ?>
-                                                        <a href="<?php echo esc_url((string)$orphan_row['media_edit_url']); ?>"><code><?php echo esc_html((string)($orphan_row['path'] ?? '')); ?></code></a>
-                                                    <?php } else { ?>
-                                                        <code><?php echo esc_html((string)($orphan_row['path'] ?? '')); ?></code>
-                                                    <?php } ?>
-                                                    <?php $usedAttachmentHoverActions = $storageMediaHoverActions($orphan_row, $usedAttachmentDetailsUrl); ?>
-                                                    <?php if ($usedAttachmentHoverActions !== '') { ?><div class="row-actions"><?php echo $usedAttachmentHoverActions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Links are escaped in the local template helper. ?></div><?php } ?>
-                                                </td>
-                                                <td><?php echo esc_html((string)($orphan_row['type_label'] ?? '')); ?></td>
-                                                <td><?php echo esc_html($storageAttachmentAuthorLabel($orphan_row)); ?></td>
-                                                <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($orphan_row['size_label'] ?? '')); ?></td>
-                                                <td><?php echo esc_html((string)($orphan_row['content_usage_label'] ?? '')); ?></td>
-                                            </tr>
-                                        <?php } ?>
-                                    </tbody>
-                                </table>
-                                <div class="tablenav bottom">
-                                    <div class="tablenav-pages rrze-msm-site-table-pagination" aria-label="<?php echo esc_attr__('Pagination', 'rrze-multisite-manager'); ?>"></div>
-                                </div>
-                            </div>
-                        <?php } ?>
-
                         <?php if ($orphanAnalysisComplete && !empty($storage_analysis['orphan_files_without_content_matches'])) { ?>
-                            <h3><?php echo esc_html__('Not found in references or active code registration anywhere', 'rrze-multisite-manager'); ?></h3>
-                            <p><?php echo esc_html__('These files are not attachments, and no direct references were found in content, blocks, templates, widgets, inspected meta fields, or register/enqueue calls in active code.', 'rrze-multisite-manager'); ?></p>
+                            <h3><?php echo esc_html__('No use found – review and delete if appropriate', 'rrze-multisite-manager'); ?></h3>
+                            <p><?php echo esc_html__('These files have no media library entry, and the analysis found no use on this website.', 'rrze-multisite-manager'); ?></p>
                             <form method="post" action="<?php echo esc_url((string)$orphan_file_delete_action); ?>">
                                 <input type="hidden" name="action" value="rrze_multisite_manager_delete_orphan_file">
                                 <input type="hidden" name="site_id" value="<?php echo esc_attr((string)$site_id); ?>">
@@ -899,7 +795,7 @@ defined('ABSPATH') || exit;
                                     <tbody>
                                         <?php foreach ((array)$storage_analysis['orphan_files_without_content_matches'] as $orphan_row) { ?>
                                             <tr data-sort-name="<?php echo esc_attr(mb_strtolower((string)($orphan_row['path'] ?? ''))); ?>" data-sort-type="<?php echo esc_attr(mb_strtolower((string)($orphan_row['type_label'] ?? ''))); ?>" data-sort-author="<?php echo esc_attr(mb_strtolower($storageAttachmentAuthorLabel($orphan_row))); ?>" data-sort-size="<?php echo esc_attr((string)($orphan_row['size_bytes'] ?? 0)); ?>" data-sort-modified="<?php echo esc_attr((string)($orphan_row['modified_timestamp'] ?? 0)); ?>">
-                                                <th class="check-column"><input type="checkbox" name="relative_paths[]" value="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>"></th>
+                                                <th class="check-column"><input type="checkbox" name="relative_paths[]" value="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: file path. */ __('Select %s', 'rrze-multisite-manager'), (string)($orphan_row['path'] ?? ''))); ?>"></th>
                                                 <td class="rrze-msm-media-file-name">
                                                     <code><?php echo esc_html((string)($orphan_row['path'] ?? '')); ?></code>
                                                     <div class="row-actions">
@@ -907,7 +803,7 @@ defined('ABSPATH') || exit;
                                                             <span class="view"><a href="<?php echo esc_url((string)$orphan_row['file_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Open file', 'rrze-multisite-manager'); ?></a></span> |
                                                             <span class="google"><a href="<?php echo esc_url('https://www.google.com/search?q=' . rawurlencode('"' . (string)$orphan_row['file_url'] . '"')); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Search on Google', 'rrze-multisite-manager'); ?></a></span> |
                                                         <?php } ?>
-                                                        <span class="delete"><a href="#" class="submitdelete rrze-msm-open-orphan-file-delete-modal" data-site-id="<?php echo esc_attr((string)$site_id); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_file_' . $site_id . '_' . (string)($orphan_row['path'] ?? ''))); ?>"><?php echo esc_html__('Delete', 'rrze-multisite-manager'); ?></a></span>
+                                                        <span class="delete"><a href="#" class="submitdelete rrze-msm-open-orphan-file-delete-modal" data-site-id="<?php echo esc_attr((string)$site_id); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>" data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_file_' . $site_id . '_' . (string)($orphan_row['path'] ?? ''))); ?>"><?php echo esc_html__('Delete', 'rrze-multisite-manager'); ?></a></span>
                                                     </div>
                                                 </td>
                                                 <td><?php echo esc_html((string)($orphan_row['type_label'] ?? '')); ?></td>
@@ -976,7 +872,7 @@ defined('ABSPATH') || exit;
                                     <tbody>
                                         <?php foreach ((array)$storage_analysis['largest_orphan_files'] as $orphan_row) { ?>
                                             <tr data-sort-name="<?php echo esc_attr(mb_strtolower((string)($orphan_row['path'] ?? ''))); ?>" data-sort-type="<?php echo esc_attr(mb_strtolower((string)($orphan_row['type_label'] ?? ''))); ?>" data-sort-author="<?php echo esc_attr(mb_strtolower($storageAttachmentAuthorLabel($orphan_row))); ?>" data-sort-size="<?php echo esc_attr((string)($orphan_row['size_bytes'] ?? 0)); ?>" data-sort-modified="<?php echo esc_attr((string)($orphan_row['modified_timestamp'] ?? 0)); ?>">
-                                                <td><input type="checkbox" name="relative_paths[]" value="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>"></td>
+                                                <td><input type="checkbox" name="relative_paths[]" value="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>" data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: file path. */ __('Select %s', 'rrze-multisite-manager'), (string)($orphan_row['path'] ?? ''))); ?>"></td>
                                                 <td><code><?php echo esc_html((string)($orphan_row['path'] ?? '')); ?></code></td>
                                                 <td><?php echo esc_html((string)($orphan_row['type_label'] ?? '')); ?></td>
                                                 <td><?php echo esc_html($storageAttachmentAuthorLabel($orphan_row)); ?></td>
@@ -992,6 +888,7 @@ defined('ABSPATH') || exit;
                                                                 class="button button-primary rrze-msm-open-orphan-file-delete-modal"
                                                                 data-site-id="<?php echo esc_attr((string)$site_id); ?>"
                                                                 data-file-path="<?php echo esc_attr((string)($orphan_row['path'] ?? '')); ?>"
+                                                                data-size-bytes="<?php echo esc_attr((string)(int)($orphan_row['size_bytes'] ?? 0)); ?>"
                                                                 data-delete-nonce="<?php echo esc_attr(wp_create_nonce('rrze_multisite_manager_delete_orphan_file_' . $site_id . '_' . (string)($orphan_row['path'] ?? ''))); ?>">
                                                                 <?php echo esc_html__('Delete file', 'rrze-multisite-manager'); ?>
                                                             </button>
@@ -1020,10 +917,10 @@ defined('ABSPATH') || exit;
                         <?php } ?>
                     <?php } elseif (!$orphanAnalysisComplete) { ?>
                         <div class="notice notice-info inline">
-                            <p><?php echo esc_html__('The base analysis has been completed. Start and complete the orphan check before a reliable statement about potentially orphaned files can be made.', 'rrze-multisite-manager'); ?></p>
+                            <p><?php echo esc_html__('The base analysis is complete. Only after the reference check can the page say reliably which files are no longer needed.', 'rrze-multisite-manager'); ?></p>
                         </div>
                     <?php } else { ?>
-                        <p><?php echo esc_html__('No potentially orphaned files were detected.', 'rrze-multisite-manager'); ?></p>
+                        <p><?php echo esc_html__('No files that may no longer be needed were found.', 'rrze-multisite-manager'); ?></p>
                     <?php } ?>
                 </section>
             <?php } else { ?>
@@ -1034,15 +931,38 @@ defined('ABSPATH') || exit;
                 </section>
             <?php } ?>
 
-                <div class="rrze-msm-modal" id="rrze-msm-orphan-file-delete-modal" hidden>
+                <?php // The JavaScript picks the wording from these attributes: kind of entry and whether media library entries go to the trash (MEDIA_TRASH). ?>
+                <div
+                    class="rrze-msm-modal"
+                    id="rrze-msm-orphan-file-delete-modal"
+                    data-media-trash="<?php echo !empty($media_trash_enabled) ? '1' : '0'; ?>"
+                    data-title-file="<?php echo esc_attr__('Permanently delete files', 'rrze-multisite-manager'); ?>"
+                    data-title-attachment="<?php echo esc_attr__('Permanently delete media library entries', 'rrze-multisite-manager'); ?>"
+                    data-title-attachment-trash="<?php echo esc_attr__('Move media library entries to the trash', 'rrze-multisite-manager'); ?>"
+                    data-message-file="<?php echo esc_attr__('These files have no media library entry and are removed directly from the uploads folder. This cannot be undone; they can only be restored from a backup.', 'rrze-multisite-manager'); ?>"
+                    data-message-attachment="<?php echo esc_attr__('The media library entries and their files are deleted permanently. This cannot be undone; they can only be restored from a backup.', 'rrze-multisite-manager'); ?>"
+                    data-message-attachment-trash="<?php echo esc_attr__('The media library entries are moved to the trash of the media library and can be restored there.', 'rrze-multisite-manager'); ?>"
+                    data-confirm-permanent="<?php echo esc_attr__('I understand that the selection will be deleted permanently.', 'rrze-multisite-manager'); ?>"
+                    data-confirm-trash="<?php echo esc_attr__('I understand that the selection will be moved to the trash.', 'rrze-multisite-manager'); ?>"
+                    data-submit-permanent="<?php echo esc_attr__('Delete permanently', 'rrze-multisite-manager'); ?>"
+                    data-submit-trash="<?php echo esc_attr__('Move to trash', 'rrze-multisite-manager'); ?>"
+                    data-count-one="<?php echo esc_attr__('1 entry', 'rrze-multisite-manager'); ?>"
+                    data-count-many="<?php
+                    /* translators: %s: number of selected entries (inserted by JavaScript). */
+                    echo esc_attr__('%s entries', 'rrze-multisite-manager');
+                    ?>"
+                    data-summary="<?php
+                    /* translators: 1: number of entries, 2: total size (both inserted by JavaScript). */
+                    echo esc_attr__('Selected: %1$s, together %2$s', 'rrze-multisite-manager');
+                    ?>"
+                    hidden>
                     <div class="rrze-msm-modal-backdrop rrze-msm-close-orphan-file-delete-modal"></div>
-                    <div class="rrze-msm-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="rrze-msm-orphan-file-delete-title">
-                        <h3 id="rrze-msm-orphan-file-delete-title"><?php echo esc_html__('Permanently delete file', 'rrze-multisite-manager'); ?></h3>
-                        <p class="rrze-msm-modal-text" id="rrze-msm-orphan-file-delete-message"><?php echo esc_html__('This file will be removed directly from the uploads folder. This cannot be undone.', 'rrze-multisite-manager'); ?></p>
-                        <p class="rrze-msm-modal-target">
-                            <strong><?php echo esc_html__('File:', 'rrze-multisite-manager'); ?></strong>
-                            <span id="rrze-msm-orphan-file-delete-target"></span>
-                        </p>
+                    <div class="rrze-msm-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="rrze-msm-orphan-file-delete-title" aria-describedby="rrze-msm-orphan-file-delete-message rrze-msm-orphan-file-delete-summary rrze-msm-orphan-file-delete-limits">
+                        <h3 id="rrze-msm-orphan-file-delete-title"><?php echo esc_html__('Permanently delete files', 'rrze-multisite-manager'); ?></h3>
+                        <p class="rrze-msm-modal-text" id="rrze-msm-orphan-file-delete-message"></p>
+                        <p class="rrze-msm-modal-summary" id="rrze-msm-orphan-file-delete-summary"></p>
+                        <p class="rrze-msm-modal-target"><span id="rrze-msm-orphan-file-delete-target"></span></p>
+                        <p class="rrze-msm-modal-limits" id="rrze-msm-orphan-file-delete-limits"><?php echo esc_html__('The analysis checked content, blocks, templates, widgets and selected additional fields of this website. Uses in theme options, in most other additional fields, on other websites or in external documents are not detected. If in doubt, look at the file first.', 'rrze-multisite-manager'); ?></p>
                         <form method="post" action="<?php echo esc_url((string)$orphan_file_delete_action); ?>">
                             <input type="hidden" name="action" value="rrze_multisite_manager_delete_orphan_file">
                             <input type="hidden" name="site_id" id="rrze-msm-orphan-file-delete-site-id" value="">
@@ -1051,186 +971,16 @@ defined('ABSPATH') || exit;
                             <div id="rrze-msm-orphan-file-delete-paths"></div>
                             <label class="rrze-msm-modal-checkbox">
                                 <input type="checkbox" id="rrze-msm-orphan-file-delete-confirm">
-                                <span><?php echo esc_html__('I understand that the file will be permanently deleted.', 'rrze-multisite-manager'); ?></span>
+                                <span id="rrze-msm-orphan-file-delete-confirm-label"><?php echo esc_html__('I understand that the selection will be deleted permanently.', 'rrze-multisite-manager'); ?></span>
                             </label>
                             <div class="rrze-msm-modal-actions">
                                 <button type="button" class="button button-secondary rrze-msm-close-orphan-file-delete-modal"><?php echo esc_html__('Cancel', 'rrze-multisite-manager'); ?></button>
-                                <button type="submit" class="button button-primary" id="rrze-msm-orphan-file-delete-submit"><?php echo esc_html__('Permanently delete file', 'rrze-multisite-manager'); ?></button>
+                                <button type="submit" class="button button-primary" id="rrze-msm-orphan-file-delete-submit"><?php echo esc_html__('Delete permanently', 'rrze-multisite-manager'); ?></button>
                             </div>
                         </form>
                     </div>
                 </div>
 
-                <script>
-                function rrzeMsmGetOrphanSelectionInputs(form, visibleOnly) {
-                    var inputs = [];
-                    var allInputs = [];
-                    var input = null;
-                    var row = null;
-                    var index = 0;
-
-                    if (!form) {
-                        return inputs;
-                    }
-
-                    allInputs = form.querySelectorAll('input[name="relative_paths[]"], input[name="attachment_ids[]"]');
-
-                    for (index = 0; index < allInputs.length; index++) {
-                        input = allInputs[index];
-                        row = input.closest('tr');
-
-                        if (visibleOnly && row && row.style.display === 'none') {
-                            continue;
-                        }
-
-                        inputs.push(input);
-                    }
-
-                    return inputs;
-                }
-
-                function rrzeMsmUpdateOrphanSelectionButtons(form) {
-                    var buttons = null;
-                    var selectAllCheckboxes = null;
-                    var inputs = [];
-                    var allSelected = false;
-                    var selectedCount = 0;
-                    var index = 0;
-                    var selectLabel = '';
-                    var unselectLabel = '';
-
-                    if (!form) {
-                        return;
-                    }
-
-                    buttons = form.querySelectorAll('.rrze-msm-toggle-orphan-file-selection');
-                    selectAllCheckboxes = form.querySelectorAll('.rrze-msm-orphan-select-all');
-                    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
-                    allSelected = inputs.length > 0;
-
-                    for (index = 0; index < inputs.length; index++) {
-                        if (!inputs[index].checked) {
-                            allSelected = false;
-                        } else {
-                            selectedCount++;
-                        }
-                    }
-
-                    for (index = 0; index < buttons.length; index++) {
-                        selectLabel = buttons[index].getAttribute('data-select-label') || '';
-                        unselectLabel = buttons[index].getAttribute('data-unselect-label') || '';
-                        buttons[index].textContent = allSelected ? unselectLabel : selectLabel;
-                        buttons[index].setAttribute('aria-pressed', allSelected ? 'true' : 'false');
-                    }
-
-                    for (index = 0; index < selectAllCheckboxes.length; index++) {
-                        selectAllCheckboxes[index].checked = allSelected;
-                        selectAllCheckboxes[index].indeterminate = selectedCount > 0 && !allSelected;
-                    }
-                }
-
-                function rrzeMsmToggleOrphanSelection(event) {
-                    var button = event.currentTarget;
-                    var form = null;
-                    var inputs = [];
-                    var shouldSelectAll = false;
-                    var index = 0;
-
-                    if (!button) {
-                        return;
-                    }
-
-                    form = button.closest('form');
-
-                    if (!form) {
-                        return;
-                    }
-
-                    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
-
-                    for (index = 0; index < inputs.length; index++) {
-                        if (!inputs[index].checked) {
-                            shouldSelectAll = true;
-                            break;
-                        }
-                    }
-
-                    for (index = 0; index < inputs.length; index++) {
-                        inputs[index].checked = shouldSelectAll;
-                    }
-
-                    rrzeMsmUpdateOrphanSelectionButtons(form);
-                }
-
-                function rrzeMsmHandleOrphanSelectionChange(event) {
-                    var input = event.currentTarget;
-                    var form = null;
-
-                    if (!input) {
-                        return;
-                    }
-
-                    form = input.closest('form');
-
-                    if (!form) {
-                        return;
-                    }
-
-                    rrzeMsmUpdateOrphanSelectionButtons(form);
-                }
-
-                function rrzeMsmHandleOrphanSelectAllChange(event) {
-                    var checkbox = event.currentTarget;
-                    var form = null;
-                    var inputs = [];
-                    var index = 0;
-
-                    if (!checkbox) {
-                        return;
-                    }
-
-                    form = checkbox.closest('form');
-
-                    if (!form) {
-                        return;
-                    }
-
-                    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
-
-                    for (index = 0; index < inputs.length; index++) {
-                        inputs[index].checked = checkbox.checked;
-                    }
-
-                    rrzeMsmUpdateOrphanSelectionButtons(form);
-                }
-
-                function rrzeMsmInitOrphanSelectionToggle() {
-                    var buttons = document.querySelectorAll('.rrze-msm-toggle-orphan-file-selection');
-                    var inputs = document.querySelectorAll('input[name="relative_paths[]"], input[name="attachment_ids[]"]');
-                    var selectAllCheckboxes = document.querySelectorAll('.rrze-msm-orphan-select-all');
-                    var index = 0;
-                    var form = null;
-
-                    for (index = 0; index < buttons.length; index++) {
-                        buttons[index].addEventListener('click', rrzeMsmToggleOrphanSelection);
-                        form = buttons[index].closest('form');
-
-                        if (form) {
-                            rrzeMsmUpdateOrphanSelectionButtons(form);
-                        }
-                    }
-
-                    for (index = 0; index < inputs.length; index++) {
-                        inputs[index].addEventListener('change', rrzeMsmHandleOrphanSelectionChange);
-                    }
-
-                    for (index = 0; index < selectAllCheckboxes.length; index++) {
-                        selectAllCheckboxes[index].addEventListener('change', rrzeMsmHandleOrphanSelectAllChange);
-                    }
-                }
-
-                document.addEventListener('DOMContentLoaded', rrzeMsmInitOrphanSelectionToggle);
-                </script>
 
             <?php } ?>
         <?php } ?>

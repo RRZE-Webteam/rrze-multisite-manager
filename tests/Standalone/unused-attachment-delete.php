@@ -116,7 +116,7 @@ class UnusedAttachmentMetrics extends RRZE\MultisiteManager\Metrics\MetricsImple
         return in_array($attachmentId, $this->referencedAttachmentIds, true) ? [['post_id' => 5]] : [];
     }
 
-    protected function isMediaTrashEnabled(): bool {
+    public function isMediaTrashEnabled(): bool {
         return $this->mediaTrash;
     }
 

@@ -230,6 +230,14 @@ final class OrphanRows {
     public string $options = 'options';
     public string $sitemeta = 'sitemeta';
     public string $referenceValue = '';
+    public int $featuredImageId = 0;
+    public function get_col(string $query): array {
+        // Featured images: _thumbnail_id holds the bare attachment ID.
+        if (str_contains($query, "meta_key = '_thumbnail_id'")) {
+            return $this->featuredImageId > 0 && preg_match('/IN \([^)]*\b' . $this->featuredImageId . '\b/', $query) ? [(string)$this->featuredImageId] : [];
+        }
+        return [];
+    }
     public function prepare(string $query, ...$args): string {
         return vsprintf($query, $args);
     }
@@ -261,6 +269,10 @@ final class OrphanRows {
 final class AttachmentPageRows {
     public string $posts = 'posts';
     public string $postmeta = 'postmeta';
+    public function get_col(string $query): array {
+        // No featured images in the paging scenario.
+        return [];
+    }
     public function prepare(string $query, ...$args): string {
         return vsprintf($query, $args);
     }
@@ -427,9 +439,15 @@ mkdir($temporary);
 $GLOBALS['test_uploads'] = $temporary;
 try {
     file_put_contents($temporary . '/new.pdf', 'unused media');
-    foreach (['', 'https://example.org/uploads/new.pdf', 'https:\/\/example.org\/uploads\/new.pdf', 'wp-image-30', '[gallery ids="30"]'] as $referenceValue) {
-        $GLOBALS['wpdb'] = new AnalysisDatabase(new OrphanRows());
-        $GLOBALS['wpdb']->referenceValue = $referenceValue;
+    // 'featured' marks the attachment as featured image (_thumbnail_id) without any URL reference.
+    foreach (['', 'https://example.org/uploads/new.pdf', 'https:\/\/example.org\/uploads\/new.pdf', 'wp-image-30', '[gallery ids="30"]', 'featured'] as $referenceValue) {
+        $orphanRows = new OrphanRows();
+        if ($referenceValue === 'featured') {
+            $orphanRows->featuredImageId = 30;
+        } else {
+            $orphanRows->referenceValue = $referenceValue;
+        }
+        $GLOBALS['wpdb'] = new AnalysisDatabase($orphanRows);
         $metrics = new ResourceMetrics();
         $state = $metrics->initialOrphan([
             'upload_basedir' => $temporary,
@@ -451,7 +469,7 @@ try {
                 'cursor' => $state['media_attachment_cursor'] ?? 0,
             ]));
         } while (($state['media_usage_stage'] ?? '') !== 'complete');
-        check((int)$state['unused_attachment_file_count'] === ($referenceValue !== '' ? 0 : 1), 'Media library reference classification is incorrect.');
+        check((int)$state['unused_attachment_file_count'] === ($referenceValue !== '' ? 0 : 1), 'Media library reference classification is incorrect for ' . $referenceValue . ': ' . $state['unused_attachment_file_count']);
         check(count($state['unused_attachment_files']) === ($referenceValue !== '' ? 0 : 1), 'Unused media detail list is incorrect.');
         if ($referenceValue === '') {
             check(str_contains((string)($state['unused_attachment_files'][0]['media_edit_url'] ?? ''), 'post=30&action=edit'), 'Unused media entry has no attachment detail URL.');

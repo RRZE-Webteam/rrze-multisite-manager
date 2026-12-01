@@ -7,10 +7,10 @@
 node_modules
 nbproject
 *.map
-
 *.po~
 
 
 ### LLM workbook and local measurements ###
 /LLM-WORKBOOK.md
 /doc/operational-measurements.md
+/.claude/

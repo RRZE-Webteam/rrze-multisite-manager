@@ -6345,6 +6345,7 @@ class MetricsImplementationService {
         ));
         $limit = min(250, $this->config->getStorageAnalysisOrphanFilesLimit());
         $baseUrl = (string)($state['upload_baseurl'] ?? '');
+        $featuredImageIds = $this->getCurrentSiteFeaturedImageIds($rows);
 
         foreach ($rows as $row) {
             $id = (int)($row->ID ?? 0);
@@ -6357,7 +6358,7 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('Attachment metadata exceeded the analysis input limit. The analysis was stopped to avoid incorrect orphan classifications.', 'rrze-multisite-manager'));
             }
             $path = $this->normalizeRelativeUploadPath((string)($row->attached_file ?? ''));
-            if ($path === '' || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
+            if ($path === '' || isset($featuredImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
                 continue;
             }
             $absolutePath = $this->getCurrentSiteStorageAbsolutePathFromRelative($state, $path);
@@ -6390,6 +6391,49 @@ class MetricsImplementationService {
         }
         $state['updated_at'] = current_time('mysql', true);
         $state['message'] = __('Media library usage is being checked.', 'rrze-multisite-manager');
+    }
+
+    /**
+     * Featured images are stored as a bare attachment ID in _thumbnail_id. The
+     * URL/path based reference index cannot see them, so they are checked
+     * directly, with the same criterion as the check before deletion
+     * (isCurrentSiteAttachmentUsedAsFeaturedImage(): any post, any status).
+     *
+     * @param array<int, object> $rows Attachment rows of the current batch.
+     * @return array<int, true> Attachment IDs used as featured image.
+     */
+    protected function getCurrentSiteFeaturedImageIds(array $rows): array {
+        global $wpdb;
+
+        $ids = [];
+        $row = null;
+        $featured = [];
+        $value = null;
+
+        foreach ($rows as $row) {
+            if ((int)($row->ID ?? 0) > 0) {
+                $ids[] = (string)(int)$row->ID;
+            }
+        }
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '%s'));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
+        $values = (array)$wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value IN ($placeholders)",
+            ...$ids
+        ));
+
+        foreach ($values as $value) {
+            if ((int)$value > 0) {
+                $featured[(int)$value] = true;
+            }
+        }
+
+        return $featured;
     }
 
     protected function finalizeCurrentSiteStorageAnalysisOrphanState(int $siteId, array $analysis, array &$state): void {
@@ -8133,7 +8177,8 @@ class MetricsImplementationService {
         return $postId !== null && (int)$postId > 0;
     }
 
-    protected function isMediaTrashEnabled(): bool {
+    /** Public because the storage analysis page words its delete dialog accordingly. */
+    public function isMediaTrashEnabled(): bool {
         return defined('MEDIA_TRASH') && MEDIA_TRASH;
     }
 

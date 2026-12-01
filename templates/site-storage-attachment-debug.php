@@ -19,11 +19,13 @@ defined('ABSPATH') || exit;
             <label for="rrze-msm-attachment-search-results" class="screen-reader-text"><?php echo esc_html__('Search results', 'rrze-multisite-manager'); ?></label>
             <select id="rrze-msm-attachment-search-results" size="5" hidden></select>
         </div>
+        <?php if (is_super_admin()) { ?>
         <div class="rrze-msm-attachment-id-lookup">
             <label for="rrze-msm-debug-attachment-id"><?php echo esc_html__('Attachment ID', 'rrze-multisite-manager'); ?></label>
             <input id="rrze-msm-debug-attachment-id" name="debug_attachment_id" type="number" min="1" value="<?php echo esc_attr($debug_attachment_id > 0 ? (string)$debug_attachment_id : ''); ?>">
             <button type="submit" class="button button-secondary"><?php echo esc_html__('Open media details', 'rrze-multisite-manager'); ?></button>
         </div>
+        <?php } ?>
     </form>
 </section>
 
@@ -89,11 +91,15 @@ defined('ABSPATH') || exit;
                     <tr><th><?php echo esc_html((string)$image_metadata_label); ?></th><td><?php echo esc_html((string)$image_metadata_value); ?></td></tr>
                 <?php } ?>
                 <tr><th><?php echo esc_html__('Attached file', 'rrze-multisite-manager'); ?></th><td><code><?php echo esc_html((string)($attachment_debug['attached_file'] ?? '')); ?></code></td></tr>
+                <?php if (is_super_admin()) { ?>
                 <tr><th><?php echo esc_html__('Normalized path', 'rrze-multisite-manager'); ?></th><td><code><?php echo esc_html((string)($attachment_debug['normalized_path'] ?? '')); ?></code></td></tr>
+                <?php } ?>
                 <tr><th><?php echo esc_html__('File URL', 'rrze-multisite-manager'); ?></th><td><?php if (!empty($attachment_debug['file_url'])) { ?><a href="<?php echo esc_url((string)$attachment_debug['file_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$attachment_debug['file_url']); ?></a><?php } ?></td></tr>
                 <tr><th><?php echo esc_html__('File exists in uploads', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['file_exists']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
                 <tr><th><?php echo esc_html__('Attachment metadata available', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['has_attachment_metadata']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
                 <tr><th><?php echo esc_html__('Image size variants in metadata', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)($attachment_debug['metadata_size_variants'] ?? 0)); ?></td></tr>
+                <?php // Internal classification of the analysis: only for super admins (diagnosis). ?>
+                <?php if (is_super_admin()) { ?>
                 <tr><th><?php echo esc_html__('In attachment candidate list', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_attachment_candidates']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
                 <tr><th><?php echo esc_html__('In attachment index', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_attachment_index']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
                 <tr><th><?php echo esc_html__('In cached used attachments', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html(!empty($attachment_debug['in_cached_used_attachments']) ? __('Yes', 'rrze-multisite-manager') : __('No', 'rrze-multisite-manager')); ?></td></tr>
@@ -102,6 +108,7 @@ defined('ABSPATH') || exit;
                 <tr><th><?php echo esc_html__('Cached generated at', 'rrze-multisite-manager'); ?></th><td><?php echo esc_html((string)($attachment_debug['cached_generated_at'] ?? '')); ?></td></tr>
                 <tr><th><?php echo esc_html__('Matches without code', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)count((array)($attachment_debug['matches_without_code'] ?? []))); ?></td></tr>
                 <tr><th><?php echo esc_html__('Matches with code', 'rrze-multisite-manager'); ?></th><td class="rrze-msm-col-numeric"><?php echo esc_html((string)count((array)($attachment_debug['matches_with_code'] ?? []))); ?></td></tr>
+                <?php } ?>
                     </tbody>
                 </table>
                 <?php if ($imageUrl !== '') { ?>

@@ -154,16 +154,141 @@ function updateSiteDeleteSubmitState() {
     submit.setAttribute('aria-disabled', 'true');
 }
 
+var orphanFileDeleteModalOpener = null;
+
+function getOrphanFileDeleteModal() {
+    return document.querySelector('#rrze-msm-orphan-file-delete-modal');
+}
+
 function closeOrphanFileDeleteModal() {
-    var modal = document.querySelector('#rrze-msm-orphan-file-delete-modal');
+    var modal = getOrphanFileDeleteModal();
 
     if (!modal) {
         return;
     }
 
     modal.setAttribute('hidden', 'hidden');
+    document.removeEventListener('keydown', onOrphanFileDeleteModalKeydown);
+
+    // Return the focus to the control that opened the dialog.
+    if (orphanFileDeleteModalOpener && typeof orphanFileDeleteModalOpener.focus === 'function') {
+        orphanFileDeleteModalOpener.focus();
+    }
+
+    orphanFileDeleteModalOpener = null;
 }
 
+function getOrphanFileDeleteModalFocusables(modal) {
+    var candidates = modal.querySelectorAll('button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
+    var focusables = [];
+    var i = 0;
+
+    for (i = 0; i < candidates.length; i++) {
+        if (!candidates[i].disabled && candidates[i].offsetParent !== null) {
+            focusables.push(candidates[i]);
+        }
+    }
+
+    return focusables;
+}
+
+function onOrphanFileDeleteModalKeydown(event) {
+    var modal = getOrphanFileDeleteModal();
+    var focusables = [];
+    var first = null;
+    var last = null;
+
+    if (!modal || modal.hasAttribute('hidden')) {
+        return;
+    }
+
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        closeOrphanFileDeleteModal();
+        return;
+    }
+
+    if (event.key !== 'Tab') {
+        return;
+    }
+
+    // Keep the focus inside the dialog.
+    focusables = getOrphanFileDeleteModalFocusables(modal);
+
+    if (!focusables.length) {
+        return;
+    }
+
+    first = focusables[0];
+    last = focusables[focusables.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
+function formatStorageBytes(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var value = Math.max(0, Number(bytes) || 0);
+    var unitIndex = 0;
+    var locale = document.documentElement.lang || undefined;
+
+    while (value >= 1024 && unitIndex < units.length - 1) {
+        value = value / 1024;
+        unitIndex++;
+    }
+
+    return value.toLocaleString(locale, { maximumFractionDigits: unitIndex === 0 ? 0 : 1 }) + ' ' + units[unitIndex];
+}
+
+function getOrphanFileDeleteModalText(modal, name) {
+    return modal.getAttribute('data-' + name) || '';
+}
+
+/**
+ * Words the dialog for what will really happen: files without a media
+ * library entry are always deleted permanently; media library entries go to
+ * the trash only if MEDIA_TRASH is enabled (data-media-trash).
+ */
+function openOrphanFileDeleteModal(opener, kind, count, totalBytes, targetText) {
+    var modal = getOrphanFileDeleteModal();
+    var title = document.querySelector('#rrze-msm-orphan-file-delete-title');
+    var message = document.querySelector('#rrze-msm-orphan-file-delete-message');
+    var summary = document.querySelector('#rrze-msm-orphan-file-delete-summary');
+    var target = document.querySelector('#rrze-msm-orphan-file-delete-target');
+    var confirmLabel = document.querySelector('#rrze-msm-orphan-file-delete-confirm-label');
+    var submit = document.querySelector('#rrze-msm-orphan-file-delete-submit');
+    var checkbox = document.querySelector('#rrze-msm-orphan-file-delete-confirm');
+    var toTrash = false;
+    var countText = '';
+
+    if (!modal || !title || !message || !summary || !target || !confirmLabel || !submit || !checkbox) {
+        return;
+    }
+
+    toTrash = kind === 'attachment' && modal.getAttribute('data-media-trash') === '1';
+    title.textContent = getOrphanFileDeleteModalText(modal, kind === 'attachment' ? (toTrash ? 'title-attachment-trash' : 'title-attachment') : 'title-file');
+    message.textContent = getOrphanFileDeleteModalText(modal, kind === 'attachment' ? (toTrash ? 'message-attachment-trash' : 'message-attachment') : 'message-file');
+    confirmLabel.textContent = getOrphanFileDeleteModalText(modal, toTrash ? 'confirm-trash' : 'confirm-permanent');
+    submit.textContent = getOrphanFileDeleteModalText(modal, toTrash ? 'submit-trash' : 'submit-permanent');
+    countText = count === 1
+        ? getOrphanFileDeleteModalText(modal, 'count-one')
+        : getOrphanFileDeleteModalText(modal, 'count-many').replace('%s', String(count));
+    summary.textContent = getOrphanFileDeleteModalText(modal, 'summary')
+        .replace('%1$s', countText)
+        .replace('%2$s', formatStorageBytes(totalBytes));
+    target.textContent = targetText;
+    checkbox.checked = false;
+    updateOrphanFileDeleteSubmitState();
+    orphanFileDeleteModalOpener = opener || null;
+    modal.removeAttribute('hidden');
+    document.addEventListener('keydown', onOrphanFileDeleteModalKeydown);
+    checkbox.focus();
+}
 function updateOrphanFileDeleteSubmitState() {
     var checkbox = document.querySelector('#rrze-msm-orphan-file-delete-confirm');
     var submit = document.querySelector('#rrze-msm-orphan-file-delete-submit');
@@ -247,14 +372,11 @@ function onOrphanFileDeleteButtonClick(event) {
         return;
     }
 
-    target.textContent = button.getAttribute('data-file-path') || '';
     pathInput.value = button.getAttribute('data-file-path') || '';
     pathsContainer.innerHTML = '';
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
-    checkbox.checked = false;
-    updateOrphanFileDeleteSubmitState();
-    modal.removeAttribute('hidden');
+    openOrphanFileDeleteModal(button, 'file', 1, button.getAttribute('data-size-bytes') || 0, button.getAttribute('data-file-path') || '');
 }
 
 function onOrphanFileBulkDeleteButtonClick(event) {
@@ -273,6 +395,7 @@ function onOrphanFileBulkDeleteButtonClick(event) {
     var selectionName = '';
     var bulkActionSelector = '';
     var bulkAction = null;
+    var totalBytes = 0;
 
     if (!button || !modal || !target || !pathInput || !pathsContainer || !siteInput || !nonceInput || !checkbox) {
         return;
@@ -302,9 +425,6 @@ function onOrphanFileBulkDeleteButtonClick(event) {
         return;
     }
 
-    target.textContent = checkboxes.length === 1
-        ? (checkboxes[0].value || '')
-        : (checkboxes.length + ' ' + getAdminI18nString('selectedFiles', 'selected files'));
     pathInput.value = '';
     pathsContainer.innerHTML = '';
 
@@ -314,13 +434,18 @@ function onOrphanFileBulkDeleteButtonClick(event) {
         hiddenInput.name = checkboxes[i].name || 'relative_paths[]';
         hiddenInput.value = checkboxes[i].value || '';
         pathsContainer.appendChild(hiddenInput);
+        totalBytes += Number(checkboxes[i].getAttribute('data-size-bytes') || 0);
     }
 
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
-    checkbox.checked = false;
-    updateOrphanFileDeleteSubmitState();
-    modal.removeAttribute('hidden');
+    openOrphanFileDeleteModal(
+        button,
+        selectionName === 'attachment_ids[]' ? 'attachment' : 'file',
+        checkboxes.length,
+        totalBytes,
+        checkboxes.length === 1 ? (checkboxes[0].getAttribute('data-file-path') || checkboxes[0].value || '') : ''
+    );
 }
 
 function onUnusedAttachmentDeleteButtonClick(event) {
@@ -338,7 +463,6 @@ function onUnusedAttachmentDeleteButtonClick(event) {
         return;
     }
 
-    target.textContent = button.getAttribute('data-file-path') || '';
     pathInput.value = '';
     pathsContainer.innerHTML = '';
     hiddenInput = document.createElement('input');
@@ -348,9 +472,7 @@ function onUnusedAttachmentDeleteButtonClick(event) {
     pathsContainer.appendChild(hiddenInput);
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
-    checkbox.checked = false;
-    updateOrphanFileDeleteSubmitState();
-    modal.removeAttribute('hidden');
+    openOrphanFileDeleteModal(button, 'attachment', 1, button.getAttribute('data-size-bytes') || 0, button.getAttribute('data-file-path') || '');
 }
 
 function onUnusedAttachmentDeleteDelegatedClick(event) {
@@ -767,9 +889,18 @@ function getSiteTableStatusFilter(wrapper) {
     return value === 'active' || value === 'inactive' ? value : 'all';
 }
 
+/**
+ * Folder filter (first level of the upload path), applied with the "Filter"
+ * button as in WordPress list tables. An empty value shows all folders.
+ */
+function getSiteTableFolderFilter(wrapper) {
+    return wrapper.hasAttribute('data-folder-filter') ? String(wrapper.getAttribute('data-folder-filter')) : null;
+}
+
 function filterSiteTableRows(wrapper, rows) {
     var query = getSiteTableSearchQuery(wrapper);
     var statusFilter = getSiteTableStatusFilter(wrapper);
+    var folderFilter = getSiteTableFolderFilter(wrapper);
     var filteredRows = [];
     var i = 0;
     var sortName = '';
@@ -782,6 +913,10 @@ function filterSiteTableRows(wrapper, rows) {
         }
 
         if (statusFilter !== 'all' && rows[i].getAttribute('data-site-status') !== statusFilter) {
+            continue;
+        }
+
+        if (folderFilter !== null && (rows[i].getAttribute('data-folder') || '') !== folderFilter) {
             continue;
         }
 
@@ -967,6 +1102,7 @@ function updateSiteTableSortButtons(wrapper) {
     var button = null;
     var buttonKey = '';
     var indicator = null;
+    var headerCell = null;
 
     for (i = 0; i < buttons.length; i++) {
         button = buttons[i];
@@ -977,7 +1113,12 @@ function updateSiteTableSortButtons(wrapper) {
 
         buttonKey = button.getAttribute('data-sort-key') || '';
         indicator = button.querySelector('.rrze-msm-site-table-sort-indicator');
+        headerCell = button.closest('th');
         button.classList.remove('is-active', 'is-asc', 'is-desc');
+
+        if (headerCell) {
+            headerCell.setAttribute('aria-sort', buttonKey === sortKey ? (sortDirection === 'desc' ? 'descending' : 'ascending') : 'none');
+        }
 
         if (indicator) {
             indicator.textContent = '';
@@ -1228,11 +1369,60 @@ function onSiteTableStatusFilterChange(event) {
     renderSiteTable(wrapper);
 }
 
+/**
+ * Applies the folder filter. Checked rows outside the chosen folder are
+ * unchecked, so that bulk actions only affect the filtered folder.
+ */
+function onSiteTableFolderFilterApply(event) {
+    var button = event.currentTarget;
+    var wrapper = button ? button.closest('.rrze-msm-site-table-wrap') : null;
+    var select = null;
+    var rows = [];
+    var checkbox = null;
+    var value = '';
+    var i = 0;
+
+    if (!wrapper) {
+        return;
+    }
+
+    select = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-folder-filter');
+
+    if (!select) {
+        return;
+    }
+
+    value = String(select.value);
+
+    if (value === '__all') {
+        wrapper.removeAttribute('data-folder-filter');
+    } else {
+        wrapper.setAttribute('data-folder-filter', value);
+        rows = getSiteTableRows(wrapper);
+
+        for (i = 0; i < rows.length; i++) {
+            checkbox = rows[i].querySelector('input[type="checkbox"]');
+
+            if (checkbox && (rows[i].getAttribute('data-folder') || '') !== value) {
+                checkbox.checked = false;
+            }
+        }
+    }
+
+    wrapper.setAttribute('data-current-page', '1');
+    renderSiteTable(wrapper);
+
+    if (typeof rrzeMsmUpdateOrphanSelectionButtons === 'function' && wrapper.closest('form')) {
+        rrzeMsmUpdateOrphanSelectionButtons(wrapper.closest('form'));
+    }
+}
+
 function initSiteTables() {
     var wrappers = document.querySelectorAll('.rrze-msm-site-table-wrap');
     var i = 0;
     var searchInput = null;
     var statusFilter = null;
+    var folderFilterButton = null;
     var perPageSelect = null;
 
     for (i = 0; i < wrappers.length; i++) {
@@ -1254,6 +1444,12 @@ function initSiteTables() {
 
         if (statusFilter) {
             statusFilter.addEventListener('change', onSiteTableStatusFilterChange);
+        }
+
+        folderFilterButton = getOwnedSiteTableElementBySelector(wrappers[i], '.rrze-msm-site-table-folder-filter-apply');
+
+        if (folderFilterButton) {
+            folderFilterButton.addEventListener('click', onSiteTableFolderFilterApply);
         }
 
         renderSiteTable(wrappers[i]);
@@ -2779,6 +2975,174 @@ function initAnalysisTaskRemovalDialogs() {
     });
 }
 
+/* Selection of files in the storage analysis tables (moved from the page template). */
+function rrzeMsmGetOrphanSelectionInputs(form, visibleOnly) {
+    var inputs = [];
+    var allInputs = [];
+    var input = null;
+    var row = null;
+    var index = 0;
+
+    if (!form) {
+        return inputs;
+    }
+
+    allInputs = form.querySelectorAll('input[name="relative_paths[]"], input[name="attachment_ids[]"]');
+
+    for (index = 0; index < allInputs.length; index++) {
+        input = allInputs[index];
+        row = input.closest('tr');
+
+        if (visibleOnly && row && row.style.display === 'none') {
+            continue;
+        }
+
+        inputs.push(input);
+    }
+
+    return inputs;
+}
+
+function rrzeMsmUpdateOrphanSelectionButtons(form) {
+    var buttons = null;
+    var selectAllCheckboxes = null;
+    var inputs = [];
+    var allSelected = false;
+    var selectedCount = 0;
+    var index = 0;
+    var selectLabel = '';
+    var unselectLabel = '';
+
+    if (!form) {
+        return;
+    }
+
+    buttons = form.querySelectorAll('.rrze-msm-toggle-orphan-file-selection');
+    selectAllCheckboxes = form.querySelectorAll('.rrze-msm-orphan-select-all');
+    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
+    allSelected = inputs.length > 0;
+
+    for (index = 0; index < inputs.length; index++) {
+        if (!inputs[index].checked) {
+            allSelected = false;
+        } else {
+            selectedCount++;
+        }
+    }
+
+    for (index = 0; index < buttons.length; index++) {
+        selectLabel = buttons[index].getAttribute('data-select-label') || '';
+        unselectLabel = buttons[index].getAttribute('data-unselect-label') || '';
+        buttons[index].textContent = allSelected ? unselectLabel : selectLabel;
+        buttons[index].setAttribute('aria-pressed', allSelected ? 'true' : 'false');
+    }
+
+    for (index = 0; index < selectAllCheckboxes.length; index++) {
+        selectAllCheckboxes[index].checked = allSelected;
+        selectAllCheckboxes[index].indeterminate = selectedCount > 0 && !allSelected;
+    }
+}
+
+function rrzeMsmToggleOrphanSelection(event) {
+    var button = event.currentTarget;
+    var form = null;
+    var inputs = [];
+    var shouldSelectAll = false;
+    var index = 0;
+
+    if (!button) {
+        return;
+    }
+
+    form = button.closest('form');
+
+    if (!form) {
+        return;
+    }
+
+    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
+
+    for (index = 0; index < inputs.length; index++) {
+        if (!inputs[index].checked) {
+            shouldSelectAll = true;
+            break;
+        }
+    }
+
+    for (index = 0; index < inputs.length; index++) {
+        inputs[index].checked = shouldSelectAll;
+    }
+
+    rrzeMsmUpdateOrphanSelectionButtons(form);
+}
+
+function rrzeMsmHandleOrphanSelectionChange(event) {
+    var input = event.currentTarget;
+    var form = null;
+
+    if (!input) {
+        return;
+    }
+
+    form = input.closest('form');
+
+    if (!form) {
+        return;
+    }
+
+    rrzeMsmUpdateOrphanSelectionButtons(form);
+}
+
+function rrzeMsmHandleOrphanSelectAllChange(event) {
+    var checkbox = event.currentTarget;
+    var form = null;
+    var inputs = [];
+    var index = 0;
+
+    if (!checkbox) {
+        return;
+    }
+
+    form = checkbox.closest('form');
+
+    if (!form) {
+        return;
+    }
+
+    inputs = rrzeMsmGetOrphanSelectionInputs(form, true);
+
+    for (index = 0; index < inputs.length; index++) {
+        inputs[index].checked = checkbox.checked;
+    }
+
+    rrzeMsmUpdateOrphanSelectionButtons(form);
+}
+
+function rrzeMsmInitOrphanSelectionToggle() {
+    var buttons = document.querySelectorAll('.rrze-msm-toggle-orphan-file-selection');
+    var inputs = document.querySelectorAll('input[name="relative_paths[]"], input[name="attachment_ids[]"]');
+    var selectAllCheckboxes = document.querySelectorAll('.rrze-msm-orphan-select-all');
+    var index = 0;
+    var form = null;
+
+    for (index = 0; index < buttons.length; index++) {
+        buttons[index].addEventListener('click', rrzeMsmToggleOrphanSelection);
+        form = buttons[index].closest('form');
+
+        if (form) {
+            rrzeMsmUpdateOrphanSelectionButtons(form);
+        }
+    }
+
+    for (index = 0; index < inputs.length; index++) {
+        inputs[index].addEventListener('change', rrzeMsmHandleOrphanSelectionChange);
+    }
+
+    for (index = 0; index < selectAllCheckboxes.length; index++) {
+        selectAllCheckboxes[index].addEventListener('change', rrzeMsmHandleOrphanSelectAllChange);
+    }
+}
+
 function initRrzeMultisiteManager() {
     var config = getAdminConfig();
     var savedMode = '';
@@ -2807,6 +3171,7 @@ function initRrzeMultisiteManager() {
     initPluginDeactivateModal();
     initSiteDeleteModal();
     initOrphanFileDeleteModal();
+    rrzeMsmInitOrphanSelectionToggle();
     initPluginSitesTextToggles();
     initPluginSitesPagers();
     initReadmeToggles();
