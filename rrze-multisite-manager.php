@@ -4,7 +4,7 @@
  * Plugin Name:     RRZE Multisite Manager
  * Plugin URI:      https://github.com/RRZE-Webteam/rrze-multisite-manager
  * Description:     Multisite management for WordPress 
- * Version:         1.4.4
+ * Version:         1.4.5
  * Requires at least: 6.9.4
  * Requires PHP:      8.3
  * Author:          RRZE-Webteam

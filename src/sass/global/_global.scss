@@ -1,0 +1,13 @@
+/*
+ * Styles shared by several admin pages that do not belong to a single
+ * widget. Custom properties stay in ../_settings.scss. This module is loaded
+ * after the widgets in ../rrze-multisite-manager.scss, so page-level rules
+ * keep overriding widget rules as before. Order matters: responsive rules last.
+ */
+@use "base";
+@use "navigation";
+@use "settings-page";
+@use "network-users";
+@use "processes";
+@use "dark-mode";
+@use "responsive";

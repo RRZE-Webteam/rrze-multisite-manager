@@ -20,7 +20,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
+    font-size: var(--rrze-msm-font-size-md);
     line-height: 1;
     appearance: none;
     -webkit-appearance: none;
@@ -62,7 +62,7 @@
     min-height: 42px;
     min-width: 0;
     width: auto;
-    padding: 0 14px;
+    padding: 0 var(--rrze-msm-space-14);
     text-align: center;
 }
 
@@ -152,7 +152,7 @@
 
 .rrze-msm-site-action .dashicons,
 .rrze-msm-site-action-state .dashicons {
-    font-size: 16px;
+    font-size: var(--rrze-msm-font-size-xl);
     width: 16px;
     height: 16px;
     line-height: 16px;

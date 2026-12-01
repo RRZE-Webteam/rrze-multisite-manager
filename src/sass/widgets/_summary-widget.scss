@@ -8,7 +8,7 @@
     background: var(--rrze-msm-surface-alt);
     border: 1px solid var(--rrze-msm-border);
     border-radius: var(--rrze-msm-widget-border-radius);
-    padding: 18px 20px;
+    padding: var(--rrze-msm-space-18) var(--rrze-msm-space-20);
     position: relative;
     overflow: hidden;
 }
@@ -95,21 +95,21 @@
 .rrze-msm-card-label {
     display: block;
     color: var(--rrze-msm-muted);
-    font-size: 13px;
-    margin-bottom: 10px;
+    font-size: var(--rrze-msm-font-size-sm);
+    margin-bottom: var(--rrze-msm-space-10);
 }
 
 .rrze-msm-card-value {
     display: block;
-    font-size: 34px;
+    font-size: var(--rrze-msm-font-size-5xl);
     line-height: 1;
     color: var(--rrze-msm-text);
 }
 
 .rrze-msm-card-detail {
     display: block;
-    margin-top: 10px;
+    margin-top: var(--rrze-msm-space-10);
     color: var(--rrze-msm-muted);
-    font-size: 13px;
+    font-size: var(--rrze-msm-font-size-sm);
     line-height: 1.4;
 }

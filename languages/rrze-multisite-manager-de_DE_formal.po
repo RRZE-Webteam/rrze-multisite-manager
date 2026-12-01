@@ -1422,7 +1422,7 @@ msgstr ""
 #: includes/Dashboard.php:2291 includes/Dashboard.php:2320
 #: includes/Dashboard.php:2365
 msgid "You are not allowed to view this page."
-msgstr "Du darfst diese Seite nicht anzeigen."
+msgstr "Sie dürfen diese Seite nicht anzeigen."
 
 #: includes/Dashboard.php:694
 msgid "No metrics run yet"
@@ -1438,7 +1438,7 @@ msgstr "Weiterleitung zum Multisite Manager"
 
 #: includes/Dashboard.php:747
 msgid "You are being redirected to the main instance of the Multisite Manager."
-msgstr "Du wirst zur Hauptinstanz des Multisite Managers weitergeleitet."
+msgstr "Sie werden zur Hauptinstanz des Multisite Managers weitergeleitet."
 
 #: includes/Dashboard.php:748
 msgid "Switch to the Multisite Manager now"
@@ -1623,9 +1623,7 @@ msgstr "Option \"%s\" wurde aktualisiert."
 msgid ""
 "Option \"%s\" could not be updated. In particular, check whether serialized "
 "raw values are still valid."
-msgstr ""
-"Option \"%s\" konnte nicht aktualisiert werden. Prüfe besonders, ob "
-"serialisierte Rohwerte noch gültig sind."
+msgstr "Option \"%s\" konnte nicht aktualisiert werden. Prüfen Sie besonders, ob serialisierte Rohwerte noch gültig sind."
 
 #. translators: 1: number of deleted options, 2: option-group name.
 #: includes/Dashboard.php:1593
@@ -1740,7 +1738,7 @@ msgstr "Der Betriebsstatus wurde aktualisiert."
 #: includes/Dashboard.php:2200 includes/Dashboard.php:2244
 #: includes/Dashboard.php:2706 includes/Dashboard.php:2710
 msgid "You are not allowed to perform this action."
-msgstr "Du bist nicht berechtigt, diese Aktion auszuführen."
+msgstr "Sie sind nicht berechtigt, diese Aktion auszuführen."
 
 #: includes/Dashboard.php:2006
 msgid "All plugins"
@@ -1804,7 +1802,7 @@ msgstr "Setzt den Site-Status auf gesperrt."
 
 #: includes/Dashboard.php:2405
 msgid "You are not allowed to manage these views."
-msgstr "Du darfst diese Ansichten nicht verwalten."
+msgstr "Sie dürfen diese Ansichten nicht verwalten."
 
 #: includes/Dashboard.php:2616 includes/Dashboard.php:2656
 msgid "This storage analysis is processed by scheduled background tasks only."
@@ -1814,7 +1812,7 @@ msgstr ""
 
 #: includes/Dashboard.php:2737
 msgid "You are not allowed to manage site statuses."
-msgstr "Du darfst Site-Status nicht verwalten."
+msgstr "Sie dürfen Site-Status nicht verwalten."
 
 #: includes/Dashboard.php:2741 includes/Dashboard.php:2809
 #: includes/Dashboard.php:3008
@@ -1838,7 +1836,7 @@ msgstr ""
 
 #: includes/Dashboard.php:2805
 msgid "You are not allowed to delete sites."
-msgstr "Du darfst Sites nicht löschen."
+msgstr "Sie dürfen Sites nicht löschen."
 
 #: includes/Dashboard.php:2813
 msgid "The main site cannot be permanently deleted."
@@ -1846,7 +1844,7 @@ msgstr "Die Hauptsite kann nicht endgültig gelöscht werden."
 
 #: includes/Dashboard.php:2843 includes/Dashboard.php:3177
 msgid "You are not allowed to delete site options."
-msgstr "Du darfst Site-Optionen nicht löschen."
+msgstr "Sie dürfen Site-Optionen nicht löschen."
 
 #: includes/Dashboard.php:2849 includes/Dashboard.php:2896
 #: includes/Dashboard.php:2967
@@ -1855,8 +1853,7 @@ msgstr "Ungültige Option."
 
 #: includes/Dashboard.php:2853
 msgid "This option is not visible to you and cannot be deleted here."
-msgstr ""
-"Diese Option ist für dich nicht sichtbar und kann hier nicht gelöscht werden."
+msgstr "Diese Option ist für Sie nicht sichtbar und kann hier nicht gelöscht werden."
 
 #: includes/Dashboard.php:2857
 msgid "WordPress core options cannot be deleted here."
@@ -1864,13 +1861,11 @@ msgstr "WordPress-Core-Optionen können hier nicht gelöscht werden."
 
 #: includes/Dashboard.php:2890
 msgid "You are not allowed to update site options."
-msgstr "Du darfst Site-Optionen nicht aktualisieren."
+msgstr "Sie dürfen Site-Optionen nicht aktualisieren."
 
 #: includes/Dashboard.php:2900
 msgid "This option is not visible to you and cannot be edited here."
-msgstr ""
-"Diese Option ist für dich nicht sichtbar und kann hier nicht bearbeitet "
-"werden."
+msgstr "Diese Option ist für Sie nicht sichtbar und kann hier nicht bearbeitet werden."
 
 #: includes/Dashboard.php:2904
 msgid "WordPress core options cannot be edited here."
@@ -1892,7 +1887,7 @@ msgstr "Die Option konnte nicht heruntergeladen werden."
 
 #: includes/Dashboard.php:3002
 msgid "You are not allowed to update monitoring data."
-msgstr "Du darfst Monitoring-Daten nicht aktualisieren."
+msgstr "Sie dürfen Monitoring-Daten nicht aktualisieren."
 
 #: includes/Dashboard.php:3012
 msgid "Invalid operational status."
@@ -1900,7 +1895,7 @@ msgstr "Ungültiger Betriebsstatus."
 
 #: includes/Dashboard.php:3072
 msgid "You are not allowed to delete upload files."
-msgstr "Du darfst Upload-Dateien nicht löschen."
+msgstr "Sie dürfen Upload-Dateien nicht löschen."
 
 #: includes/Dashboard.php:3082
 #: includes/Metrics/MetricsImplementationService.php:7541
@@ -1928,7 +1923,7 @@ msgstr "Die WordPress-Core-Gruppe kann hier nicht gelöscht werden."
 
 #: includes/Dashboard.php:3216
 msgid "You are not allowed to delete post type entries."
-msgstr "Du darfst Post-Type-Einträge nicht löschen."
+msgstr "Sie dürfen Post-Type-Einträge nicht löschen."
 
 #: includes/Dashboard.php:3222
 msgid "Invalid custom post type."
@@ -4158,7 +4153,7 @@ msgstr "%1$s (%2$s)"
 #: includes/Settings.php:1328 includes/Settings.php:1348
 #: includes/Settings.php:1380 includes/Settings.php:2183
 msgid "You are not allowed to manage these settings."
-msgstr "Du darfst diese Einstellungen nicht verwalten."
+msgstr "Sie dürfen diese Einstellungen nicht verwalten."
 
 #: includes/Settings.php:451
 msgid "Central settings for dashboard, overviews, and cache behavior."
@@ -4597,7 +4592,7 @@ msgstr ""
 
 #: includes/Settings.php:2285
 msgid "Please confirm the deletion of the dashboard metric statistics."
-msgstr "Bitte bestätige das Löschen der Dashboard-Metrikstatistik."
+msgstr "Bitte bestätigen Sie das Löschen der Dashboard-Metrikstatistik."
 
 #: includes/Settings.php:2289
 msgid ""
@@ -5789,9 +5784,7 @@ msgstr "Neue Ansicht anlegen"
 msgid ""
 "New views start with all widgets. You can then narrow the selection directly "
 "below."
-msgstr ""
-"Neue Ansichten starten mit allen Widgets. Danach kannst du die Auswahl "
-"direkt darunter einschranken."
+msgstr "Neue Ansichten starten mit allen Widgets. Danach können Sie die Auswahl direkt darunter einschränken."
 
 #: includes/Settings.php:3919 templates/views-page.php:26
 msgid "Name of the new view"
@@ -5964,9 +5957,7 @@ msgstr "Ich verstehe, dass der Prozess nicht automatisch erneut startet."
 #: includes/Settings.php:4536
 msgid ""
 "Dashboard metrics could not be assembled. Reset and restart the process."
-msgstr ""
-"Die Dashboard-Metriken konnten nicht zusammengeführt werden. Setze den "
-"Prozess zurück und starte ihn erneut."
+msgstr "Die Dashboard-Metriken konnten nicht zusammengeführt werden. Setzen Sie den Prozess zurück und starten Sie ihn erneut."
 
 #. translators: %s: cause reported by the failed composition step.
 #: includes/Settings.php:4541
@@ -7238,10 +7229,7 @@ msgid ""
 "This action permanently deletes the site using the normal WordPress network "
 "function. You should not do this in the browser for large websites. Keep the "
 "browser open until the process is complete."
-msgstr ""
-"Diese Aktion löscht die Site endgültig über die normale Netzwerkfunktion von "
-"WordPress. Für große Websites solltest du das nicht im Browser tun. Halte "
-"den Browser offen, bis der Vorgang abgeschlossen ist."
+msgstr "Diese Aktion löscht die Site endgültig über die normale Netzwerkfunktion von WordPress. Für große Websites sollten Sie das nicht im Browser tun. Halten Sie den Browser offen, bis der Vorgang abgeschlossen ist."
 
 #: templates/dashboard-page.php:59 templates/site-details-page.php:879
 #: templates/site-overview-page.php:67
@@ -7687,10 +7675,7 @@ msgstr[1] "%d Datenlimit-Ereignisse wurden erfasst."
 msgid ""
 "This result was generated before detailed data-limit diagnostics were "
 "available. Run the analysis again to identify the affected source."
-msgstr ""
-"Dieses Ergebnis wurde erstellt, bevor detaillierte Datenlimit-Diagnosen "
-"verfügbar waren. Führe die Analyse erneut aus, um die betroffene Quelle zu "
-"identifizieren."
+msgstr "Dieses Ergebnis wurde erstellt, bevor detaillierte Datenlimit-Diagnosen verfügbar waren. Führen Sie die Analyse erneut aus, um die betroffene Quelle zu identifizieren."
 
 #: templates/shortcode-block-analysis-page.php:267
 msgid "without title"
@@ -7828,9 +7813,7 @@ msgstr "Betriebsstatus manuell setzen"
 msgid ""
 "Here you only control the MSM operational status and the monitoring note. "
 "Core status flags such as archived or blocked remain unaffected."
-msgstr ""
-"Hier steuerst du nur den eigenen MSM-Betriebsstatus und die Monitoring-"
-"Notiz. Core-Statusflags wie Archiviert oder Gesperrt bleiben davon unberührt."
+msgstr "Hier steuern Sie nur den eigenen MSM-Betriebsstatus und die Monitoring-Notiz. Core-Statusflags wie Archiviert oder Gesperrt bleiben davon unberührt."
 
 #: templates/site-details-page.php:229
 msgid ""
@@ -8158,7 +8141,7 @@ msgstr "Dieser Wert ist nicht direkt bearbeitbar."
 
 #: templates/site-details-page.php:786
 msgid "Select a group above to display its related options."
-msgstr "Wähle oben eine Gruppe aus, um die zugehörigen Optionen anzuzeigen."
+msgstr "Wählen Sie oben eine Gruppe aus, um die zugehörigen Optionen anzuzeigen."
 
 #: templates/site-details-page.php:789
 msgid "No options were detected for this website."
@@ -8745,10 +8728,7 @@ msgstr "Es wurden keine möglicherweise nicht mehr benötigten Dateien gefunden.
 msgid ""
 "There is no completed storage analysis for this website yet. Start the base "
 "analysis above. As soon as it finishes, the detail tables will appear here."
-msgstr ""
-"Für diese Website liegt noch keine abgeschlossene Speicheranalyse vor. "
-"Starte die Basisanalyse oben. Sobald sie fertig ist, erscheinen hier die "
-"Detailtabellen."
+msgstr "Für diese Website liegt noch keine abgeschlossene Speicheranalyse vor. Starten Sie die Basisanalyse oben. Sobald sie fertig ist, erscheinen hier die Detailtabellen."
 
 #: templates/site-storage-analysis-page.php:939
 #: templates/site-storage-analysis-page.php:961
@@ -9104,9 +9084,7 @@ msgstr "Keine Theme-Daten vorhanden."
 msgid ""
 "Here you control which widgets are visible in the different dashboard views "
 "and create new views."
-msgstr ""
-"Hier steuerst du, welche Widgets in den verschiedenen Dashboard-Ansichten "
-"sichtbar sind, und legst neue Ansichten an."
+msgstr "Hier steuern Sie, welche Widgets in den verschiedenen Dashboard-Ansichten sichtbar sind, und legen neue Ansichten an."
 
 #: templates/widgets/archived-sites-widget.php:10
 #: templates/widgets/blocked-sites-widget.php:7

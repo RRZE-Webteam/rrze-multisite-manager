@@ -9,6 +9,9 @@ Key rules for this plugin:
 * Use WordPress APIs and multisite context; validate input, check permissions and nonces, and escape output only at the output point.
 * Do not introduce complete network scans in regular admin or frontend requests. Model network-wide work as a bounded, resumable batch.
 * Do not edit generated files directly. Change JavaScript and Sass in `src/`; build the results into `build/`.
+* `src/sass/_settings.scss` contains custom properties only, no CSS classes. Classes go into the matching file in `widgets/`, `_icons.scss` or `_badges.scss`, or, if several pages share them, into a file in `global/` that `global/_global.scss` loads.
+* Margins and paddings use only the spacing scale in `src/sass/_settings.scss` (`--rrze-msm-space-2` … `--rrze-msm-space-40`, named after the px size at the default root font size, values in `rem`) plus the special properties `--rrze-msm-space-overlap` (-1px), `--rrze-msm-modal-offset-top` (10vh) and `--rrze-msm-space-text-half` (0.5em). Only `0` and `auto` stay literal. Add a step to the scale instead of a one-off value.
+* Font sizes use only the custom properties of the font size scale defined at the top of `src/sass/_settings.scss` (`--rrze-msm-font-size-2xs` … `--rrze-msm-font-size-5xl`, values in `rem`), never fixed `px` or `rem` values. Add a new step to the scale instead of a one-off value. Exception: icon fonts that must match WordPress core, such as the Dashicons in the admin bar.
 * New visible strings must use the `rrze-multisite-manager` text domain and update language files.
 * New background processes require a clearly named hook, protected state, lock-expiry handling, and documentation in [Runtime state and scheduler](runtime-state.md).
 
@@ -22,7 +25,7 @@ Key rules for this plugin:
 | `includes/Support/` | Atomic locks, worker budget, worker runtime statistics and other shared helpers |
 | `templates/` | PHP templates for pages and widgets |
 | `src/js/` | JavaScript source files |
-| `src/sass/` | Sass source files |
+| `src/sass/` | Sass source files: `_settings.scss` holds only custom properties (colours, status colours, font size scale, light and dark mode); `rrze-multisite-manager.scss` only loads the partials; `global/` holds styles shared by several admin pages (`_global.scss` loads `_base.scss`, `_navigation.scss`, `_settings-page.scss`, `_network-users.scss`, `_processes.scss`, `_dark-mode.scss`, `_responsive.scss`, in this order) and is loaded after the widgets so that page-level rules can override widget rules; `widgets/` holds widget styles; `_icons.scss` and `_badges.scss` hold icons and badges |
 | `build/` | Generated JavaScript and CSS assets |
 | `languages/` | POT, PO, and MO language files |
 | `tests/` | WordPress PHPUnit tests (`tests/Unit/`) and isolated standalone regressions (`tests/Standalone/`) |

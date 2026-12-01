@@ -1,0 +1,34 @@
+/* Layout adjustments for narrow screens; loaded last so they override the rules above. */
+
+@media (max-width: 960px) {
+    .rrze-msm-page-header {
+        flex-direction: column;
+    }
+
+    .rrze-msm-header-controls {
+        justify-content: flex-start;
+        align-items: stretch;
+    }
+
+    .rrze-msm-site-header-search {
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .rrze-msm-detail-search-entry {
+        min-height: 0;
+        padding-top: var(--rrze-msm-space-24);
+    }
+
+    .rrze-msm-detail-search-entry-inner {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .rrze-msm-widget-selector {
+        grid-template-columns: 1fr;
+    }
+}
