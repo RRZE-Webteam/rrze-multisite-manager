@@ -9,7 +9,7 @@ defined('ABSPATH') || exit;
 
 /** Installation-wide derived data. Every query is network-scoped; no object-cache payloads. */
 class AnalysisStore {
-    public const SCHEMA_VERSION = 9;
+    public const SCHEMA_VERSION = 11;
     // Destructive legacy-data replacement is independent of additive schema repairs.
     public const DATA_VERSION = 1;
     public const CHECKPOINT_BYTES = 1048576;
@@ -118,6 +118,7 @@ class AnalysisStore {
             websites_blocked int(10) unsigned NOT NULL DEFAULT 0,
             websites_deleted int(10) unsigned NOT NULL DEFAULT 0,
             media_bytes bigint(20) unsigned NULL,
+            space_used_bytes bigint(20) unsigned NULL,
             database_bytes bigint(20) unsigned NULL,
             plugin_count int(10) unsigned NOT NULL DEFAULT 0,
             theme_count int(10) unsigned NOT NULL DEFAULT 0,
@@ -146,6 +147,7 @@ class AnalysisStore {
             ) ENGINE=InnoDB $charset;");
         }
         $this->verifySchema();
+        $this->dropObsoleteDashboardMetricColumns();
         // Obsolete derived data: source snapshots (schema 7 and earlier) and the
         // potential-shortcode catalog (schema 8), replaced by Config::KNOWN_SHORTCODES.
         foreach (['plugin_source_metrics', 'theme_source_metrics', 'plugin_source_metrics_staging', 'theme_source_metrics_staging', 'potential_shortcodes'] as $suffix) {
@@ -156,6 +158,31 @@ class AnalysisStore {
         if ((int)get_site_option('rrze_msm_analysis_schema', 0) !== self::SCHEMA_VERSION) {
             $this->fail('schema-install');
         }
+    }
+
+    /**
+     * A development build installed schema 10 with the column
+     * wp_space_used_bytes, later renamed to space_used_bytes. dbDelta() adds
+     * the new column but never drops the old one.
+     */
+    protected function dropObsoleteDashboardMetricColumns(): void {
+        global $wpdb;
+        $table = $this->table('dashboard_metrics');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        $column = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM $table LIKE %s", 'wp_space_used_bytes'));
+        if ($column !== null) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removes an obsolete column of a plugin-owned table; table name from the AnalysisStore::table() allowlist.
+            $this->check($wpdb->query("ALTER TABLE $table DROP COLUMN wp_space_used_bytes"), 'drop-column-wp_space_used_bytes');
+        }
+    }
+
+    /**
+     * Forces AnalysisStore::install() on the next request, e.g. after a write
+     * failed because a column is missing. The installation is serialized by
+     * AnalysisLifecycle::register() and only adds missing structures.
+     */
+    public function requestSchemaRepair(): void {
+        delete_site_option('rrze_msm_analysis_schema');
     }
 
     /** Never mark a partial dbDelta installation as current merely because its tables exist. */
@@ -173,7 +200,7 @@ class AnalysisStore {
                 $required = [
                     'entry_key', 'snapshot_status', 'recorded_at', 'site_status',
                     'websites_total', 'websites_active', 'websites_archived', 'websites_blocked', 'websites_deleted',
-                    'media_bytes', 'database_bytes', 'plugin_count', 'theme_count', 'user_count',
+                    'media_bytes', 'space_used_bytes', 'database_bytes', 'plugin_count', 'theme_count', 'user_count',
                     'page_count', 'post_count', 'media_count', 'custom_post_type_count',
                 ];
             } elseif (in_array($kind, ['plugin_metrics', 'theme_metrics', 'plugin_metrics_staging', 'theme_metrics_staging'], true)) {

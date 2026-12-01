@@ -189,8 +189,9 @@ class ResourceMetrics extends RRZE\MultisiteManager\Metrics\MetricsImplementatio
     public function payload(array $scan): array { return $this->buildStorageAnalysisPayload('', '', ['used_bytes' => null], $scan, current_time('mysql', true)); }
     public function aggregate(array $storage): array {
         $state = [];
-        $this->accumulateDashboardBatchStorageUsage($state, 1, 'Unknown', ['used_bytes' => null, 'max_bytes' => 100]);
-        $this->accumulateDashboardBatchStorageUsage($state, 2, 'Known', $storage);
+        // The network sum uses the WordPress value (5th argument), not used_bytes.
+        $this->accumulateDashboardBatchStorageUsage($state, 1, 'Unknown', ['used_bytes' => null, 'max_bytes' => 100], null);
+        $this->accumulateDashboardBatchStorageUsage($state, 2, 'Known', $storage, isset($storage['used_bytes']) ? (int)$storage['used_bytes'] : null);
         return $this->finalizeDashboardBatchStorageUsage($state);
     }
     protected function getDetailCacheVersion(): int { return 123; }

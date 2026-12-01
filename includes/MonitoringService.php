@@ -321,7 +321,8 @@ class MonitoringService {
                 'is_stale' => $isStale,
                 'batch_size' => $this->getBatchSize(),
                 'current_duration_seconds' => $currentDurationSeconds,
-                'last_duration_seconds' => $isRunning ? 0 : $lastDurationSeconds,
+                // Duration of the last completed run, also while a new run is active.
+                'last_duration_seconds' => $lastDurationSeconds,
                 'run_state' => $runState,
             ],
         ];

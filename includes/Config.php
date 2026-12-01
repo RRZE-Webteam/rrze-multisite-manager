@@ -298,6 +298,21 @@ class Config {
                         ],
                     ],
                     [
+                        'name' => 'dashboard_metrics_history_retention_months',
+                        'label' => __('Keep dashboard metric statistics', 'rrze-multisite-manager'),
+                        'desc' => __('Historical statistics older than this are deleted in small steps by the statistics run. Current snapshots of deleted websites are removed by the same run. Without a statistics cycle, nothing is deleted.', 'rrze-multisite-manager'),
+                        'type' => 'select',
+                        'default' => '24',
+                        'choices' => [
+                            '6' => __('6 months', 'rrze-multisite-manager'),
+                            '12' => __('12 months', 'rrze-multisite-manager'),
+                            '24' => __('24 months', 'rrze-multisite-manager'),
+                            '36' => __('36 months', 'rrze-multisite-manager'),
+                            '60' => __('60 months', 'rrze-multisite-manager'),
+                            '0' => __('Unlimited', 'rrze-multisite-manager'),
+                        ],
+                    ],
+                    [
                         'name' => 'plugin_theme_usage_frequency',
                         'label' => __('Plugin and theme usage cycle', 'rrze-multisite-manager'),
                         'desc' => __('How often the central index records which websites use each plugin and theme. Detail pages read this index instead of checking every website live.', 'rrze-multisite-manager'),

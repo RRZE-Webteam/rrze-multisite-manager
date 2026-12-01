@@ -146,6 +146,66 @@ function setPluginVersion(pluginRoot, pkg, newVersion) {
     }
 }
 
+function getPluginUri(pkg) {
+    var repository = pkg.repository && typeof pkg.repository === 'object' ? pkg.repository : {};
+    var url = typeof repository.url === 'string' ? repository.url.trim() : '';
+
+    // The header expects a web URL, not a clone URL such as git+https://….git.
+    url = url.replace(/^git\+/, '').replace(/\.git$/, '');
+
+    if (!/^https:\/\//.test(url)) {
+        return '';
+    }
+
+    return url;
+}
+
+function setPluginUri(pluginRoot, pkg) {
+    var pluginUri = getPluginUri(pkg);
+    var filePath = '';
+    var valueColumn = 0;
+    var replacements = 0;
+
+    if (pluginUri === '') {
+        return;
+    }
+
+    if (!pkg.main || typeof pkg.main !== 'string') {
+        throw new Error('package.json has no valid "main" entry');
+    }
+
+    filePath = path.join(pluginRoot, pkg.main);
+
+    if (!fs.existsSync(filePath)) {
+        throw new Error('Plugin main file not found: ' + filePath);
+    }
+
+    replaceInFile(filePath, function replacePluginUri(content) {
+        var versionLine = content.match(/^([ \t]*\*[ \t]*Version:[ \t]*)\S/m);
+
+        // Align the value with the other header fields.
+        valueColumn = versionLine ? versionLine[1].length : 0;
+
+        return content.replace(
+            /^([ \t]*\*[ \t]*Plugin URI:)[ \t]*(.*)$/m,
+            function replaceHeaderPluginUri(match, p1) {
+                var padding = ' ';
+
+                if (valueColumn > p1.length + 1) {
+                    padding = ' '.repeat(valueColumn - p1.length);
+                }
+
+                replacements++;
+                return p1 + padding + pluginUri;
+            }
+        );
+    });
+
+    if (replacements === 0) {
+        throw new Error('No Plugin URI field found in the plugin header of ' + pkg.main);
+    }
+}
+
 function setPluginCompatibility(pluginRoot, pkg) {
     if (!pkg.main || typeof pkg.main !== 'string') {
         throw new Error('package.json has no valid "main" entry');
@@ -413,6 +473,7 @@ function main() {
 
     setReadmeTxtVersion(pluginRoot, next);
     setPluginVersion(pluginRoot, pkg, next);
+    setPluginUri(pluginRoot, pkg);
     setPluginCompatibility(pluginRoot, pkg);
     setConfigCompatibility(pluginRoot, pkg);
     setPotMetadata(pluginRoot, pkg, next);

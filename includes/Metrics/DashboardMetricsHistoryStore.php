@@ -41,6 +41,7 @@ class DashboardMetricsHistoryStore {
                 'websites_blocked' => max(0, (int)($snapshot['websites_blocked'] ?? 0)),
                 'websites_deleted' => max(0, (int)($snapshot['websites_deleted'] ?? 0)),
                 'media_bytes' => $this->nullableInt($snapshot['media_bytes'] ?? null),
+                'space_used_bytes' => $this->nullableInt($snapshot['space_used_bytes'] ?? null),
                 'database_bytes' => $this->nullableInt($snapshot['database_bytes'] ?? null),
                 'plugin_count' => max(0, (int)($snapshot['plugin_count'] ?? 0)),
                 'theme_count' => max(0, (int)($snapshot['theme_count'] ?? 0)),
@@ -50,38 +51,43 @@ class DashboardMetricsHistoryStore {
                 'media_count' => max(0, (int)($snapshot['media_count'] ?? 0)),
                 'custom_post_type_count' => max(0, (int)($snapshot['custom_post_type_count'] ?? 0)),
             ];
-            $formats = [
-                '%d', '%d', '%s', '%s', '%d', '%s', '%d', '%d', '%d', '%d', '%d',
-                $data['media_bytes'] === null ? null : '%d', $data['database_bytes'] === null ? null : '%d',
-                '%d', '%d', '%d', '%d', '%d', '%d', '%d',
-            ];
+            // Columns added by later schema versions are only written if the
+            // table already has them. A run started before the schema upgrade
+            // can therefore still save its snapshots instead of failing.
+            if (!$this->hasColumn('space_used_bytes')) {
+                unset($data['space_used_bytes']);
+            }
 
-            // The fixed table name comes from AnalysisStore; current rows are
-            // intentionally overwritten only after a complete dashboard run.
-            $sql = "INSERT INTO $table (network_id,blog_id,entry_key,snapshot_status,recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count)
-                VALUES (%d,%d,%s,%s,%d,%s,%d,%d,%d,%d,%d," . ($data['media_bytes'] === null ? 'NULL' : '%d') . ',' . ($data['database_bytes'] === null ? 'NULL' : '%d') . ",%d,%d,%d,%d,%d,%d,%d)
-                ON DUPLICATE KEY UPDATE snapshot_status = VALUES(snapshot_status), recorded_at = VALUES(recorded_at), site_status = VALUES(site_status), websites_total = VALUES(websites_total), websites_active = VALUES(websites_active), websites_archived = VALUES(websites_archived), websites_blocked = VALUES(websites_blocked), websites_deleted = VALUES(websites_deleted), media_bytes = VALUES(media_bytes), database_bytes = VALUES(database_bytes), plugin_count = VALUES(plugin_count), theme_count = VALUES(theme_count), user_count = VALUES(user_count), page_count = VALUES(page_count), post_count = VALUES(post_count), media_count = VALUES(media_count), custom_post_type_count = VALUES(custom_post_type_count)";
-            $values = [
-                $data['network_id'], $data['blog_id'], $data['entry_key'], $data['snapshot_status'], $data['recorded_at'],
-                $data['site_status'], $data['websites_total'], $data['websites_active'], $data['websites_archived'],
-                $data['websites_blocked'], $data['websites_deleted'],
-            ];
-            if ($data['media_bytes'] !== null) {
-                $values[] = $data['media_bytes'];
+            $placeholders = [];
+            $updates = [];
+            $values = [];
+            $column = '';
+            $value = null;
+
+            foreach ($data as $column => $value) {
+                if ($value === null) {
+                    $placeholders[] = 'NULL';
+                } else {
+                    $placeholders[] = is_int($value) ? '%d' : '%s';
+                    $values[] = $value;
+                }
+
+                if (!in_array($column, ['network_id', 'blog_id', 'entry_key'], true)) {
+                    $updates[] = $column . ' = VALUES(' . $column . ')';
+                }
             }
-            if ($data['database_bytes'] !== null) {
-                $values[] = $data['database_bytes'];
-            }
-            $values = array_merge($values, [
-                $data['plugin_count'], $data['theme_count'], $data['user_count'], $data['page_count'],
-                $data['post_count'], $data['media_count'], $data['custom_post_type_count'],
-            ]);
-            unset($formats);
+
+            // The fixed table name comes from AnalysisStore and the column
+            // names from the fixed list above; current rows are intentionally
+            // overwritten only after a complete dashboard run.
+            $sql = "INSERT INTO $table (" . implode(',', array_keys($data)) . ')
+                VALUES (' . implode(',', $placeholders) . ')
+                ON DUPLICATE KEY UPDATE ' . implode(', ', $updates);
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $result = $wpdb->query($wpdb->prepare($sql, ...$values));
             if ($result === false || $wpdb->last_error) {
-                throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be saved.', 'rrze-multisite-manager'));
+                throw new \RuntimeException(esc_html($this->describeSaveError((string)$wpdb->last_error, $blogId)));
             }
         }
     }
@@ -104,6 +110,8 @@ class DashboardMetricsHistoryStore {
         }
 
         $created = 0;
+        // Optional column of schema 10; copied only if it already exists.
+        $optionalColumns = $this->hasColumn('space_used_bytes') ? 'space_used_bytes,' : '';
         foreach ((array)$currentRows as $row) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $lastStatisticAt = (int)$wpdb->get_var($wpdb->prepare(
@@ -118,8 +126,8 @@ class DashboardMetricsHistoryStore {
             $entryKey = 'statistic-' . (int)$row['recorded_at'] . '-' . (int)$row['blog_id'];
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $insert = $wpdb->query($wpdb->prepare(
-                "INSERT IGNORE INTO $table (network_id,blog_id,entry_key,snapshot_status,recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count)
-                SELECT network_id,blog_id,%s,'statistic',recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count
+                "INSERT IGNORE INTO $table (network_id,blog_id,entry_key,snapshot_status,recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,$optionalColumns database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count)
+                SELECT network_id,blog_id,%s,'statistic',recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,$optionalColumns database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count
                 FROM $table WHERE network_id = %d AND blog_id = %d AND entry_key = 'current'",
                 $entryKey,
                 $networkId,
@@ -258,6 +266,100 @@ class DashboardMetricsHistoryStore {
         return max(0, (int)$deleted);
     }
 
+    /**
+     * Deletes statistic rows recorded before $cutoffTimestamp in bounded steps.
+     * Older rows that remain after $maxBatches steps are removed by later runs.
+     */
+    public function pruneStatisticsOlderThan(int $cutoffTimestamp, int $batchSize = 1000, int $maxBatches = 20): int {
+        global $wpdb;
+
+        $table = $this->store->table('dashboard_metrics');
+        $networkId = get_current_network_id();
+        $batchSize = max(1, $batchSize);
+        $total = 0;
+        $batch = 0;
+        $deleted = 0;
+
+        if ($cutoffTimestamp <= 0) {
+            return 0;
+        }
+
+        for ($batch = 0; $batch < max(1, $maxBatches); $batch++) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            $deleted = $wpdb->query($wpdb->prepare(
+                "DELETE FROM $table WHERE network_id = %d AND snapshot_status = 'statistic' AND recorded_at < %d LIMIT %d",
+                $networkId,
+                $cutoffTimestamp,
+                $batchSize
+            ));
+            if ($deleted === false || $wpdb->last_error) {
+                throw new \RuntimeException(esc_html__('Old dashboard metric statistics could not be removed.', 'rrze-multisite-manager'));
+            }
+
+            $total += max(0, (int)$deleted);
+
+            if ((int)$deleted < $batchSize) {
+                break;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Removes the current snapshot rows of websites that no longer exist in
+     * the network. Their statistic rows age out with the retention period.
+     */
+    public function removeCurrentSnapshotsOfDeletedSites(): int {
+        global $wpdb;
+
+        $table = $this->store->table('dashboard_metrics');
+        $networkId = get_current_network_id();
+        $storedIds = [];
+        $existingIds = [];
+        $orphanIds = [];
+        $placeholders = '';
+        $deleted = 0;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        $storedIds = array_map('intval', (array)$wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT blog_id FROM $table WHERE network_id = %d AND snapshot_status = 'current' AND blog_id > 0",
+            $networkId
+        )));
+        if ($wpdb->last_error) {
+            throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
+        }
+
+        if (empty($storedIds)) {
+            return 0;
+        }
+
+        $existingIds = array_map('intval', (array)get_sites([
+            'fields' => 'ids',
+            'network_id' => $networkId,
+            'number' => 0,
+            'site__in' => $storedIds,
+        ]));
+        $orphanIds = array_values(array_diff($storedIds, $existingIds));
+
+        if (empty($orphanIds)) {
+            return 0;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($orphanIds), '%d'));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, the IN list consists only of %d placeholders.
+        $deleted = $wpdb->query($wpdb->prepare(
+            "DELETE FROM $table WHERE network_id = %d AND snapshot_status = 'current' AND blog_id IN ($placeholders)",
+            $networkId,
+            ...$orphanIds
+        ));
+        if ($deleted === false || $wpdb->last_error) {
+            throw new \RuntimeException(esc_html__('Dashboard metric snapshots of deleted websites could not be removed.', 'rrze-multisite-manager'));
+        }
+
+        return max(0, (int)$deleted);
+    }
+
     /** Deletes a bounded number of history rows for the explicit full-data cleanup. */
     public function purgeBatch(int $limit = 1000): bool {
         global $wpdb;
@@ -270,6 +372,44 @@ class DashboardMetricsHistoryStore {
         }
 
         return (int)$deleted >= max(1, $limit);
+    }
+
+    /**
+     * Builds a message that names the website and the database error. If a
+     * column is missing, the table structure is outdated (schema upgrade did
+     * not run or failed); a repair is then requested for the next request.
+     */
+    protected function describeSaveError(string $databaseError, int $blogId): string {
+        $databaseError = trim($databaseError) !== '' ? trim($databaseError) : __('no error text from the database', 'rrze-multisite-manager');
+        $message = sprintf(
+            /* translators: 1: website ID (0 = network row), 2: database error message. */
+            __('Dashboard metric snapshots could not be saved (website ID %1$d): %2$s', 'rrze-multisite-manager'),
+            $blogId,
+            $databaseError
+        );
+
+        if (stripos($databaseError, 'Unknown column') !== false || stripos($databaseError, "doesn't exist") !== false) {
+            $this->store->requestSchemaRepair();
+            $message .= ' ' . __('The metrics table does not match the current plugin version. Its structure is repaired automatically on the next page request; then reset the process and start it again.', 'rrze-multisite-manager');
+        }
+
+        return $message;
+    }
+
+    /** @var array<string, bool> Request-local cache of existing columns. */
+    protected array $columnExists = [];
+
+    /** True if the metrics table already has the column (checked once per request). */
+    public function hasColumn(string $column): bool {
+        global $wpdb;
+
+        if (!array_key_exists($column, $this->columnExists)) {
+            $table = $this->store->table('dashboard_metrics');
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            $this->columnExists[$column] = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM $table LIKE %s", $wpdb->esc_like($column))) !== null;
+        }
+
+        return $this->columnExists[$column];
     }
 
     protected function nullableInt(mixed $value): ?int {
