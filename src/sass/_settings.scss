@@ -32,6 +32,7 @@ body.rrze-msm-mode-dark {
     --rrze-msm-space-overlap: -1px; /* pulls an element over the neighbouring 1px border */
     --rrze-msm-modal-offset-top: 10vh; /* distance of dialogs from the top of the window */
     --rrze-msm-space-text-half: 0.5em; /* half of the font size of the element itself */
+    --rrze-msm-widget-controls-space: 6rem; /* room for the two widget move buttons (2 x 42px + 6px gap + 14px offset - 20px widget padding + 12px distance = 96px) */
 }
 
 /*

@@ -58,6 +58,9 @@ class Config {
     // Websites with a share up to this value are combined into "Other
     // websites" in the network storage chart.
     public const NETWORK_STORAGE_OTHER_SHARE_THRESHOLD = 0.05;
+    // Longest website URL in the legend of the network storage chart (in
+    // characters); longer URLs are shortened in the middle.
+    public const NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH = 40;
     // Time limit per website for WordPress' get_dirsize() in the dashboard
     // metric run (SiteSpaceUsageService).
     public const SITE_SPACE_USAGE_TIME_LIMIT_SECONDS = 5.0;

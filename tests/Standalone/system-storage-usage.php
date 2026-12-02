@@ -196,7 +196,7 @@ check(count(array_unique($colors)) === 8, 'Every row needs its own colour.');
 check($chart['summary_label'] === '1200 B of 2000 B used (60%)', 'Summary: ' . $chart['summary_label']);
 check($chart['notes'] === [], 'Without special cases there is no note above the chart: ' . implode(' ', $chart['notes']));
 $templateData = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, ['system_storage_usage' => $usage, 'network_storage_usage' => $network]);
-check($templateData['mode_note'] === '' && !array_key_exists('footer_note', $templateData), 'The widget must not show a line below the chart.');
+check($templateData['mode_note'] === '' && $templateData['footer_note'] === '', 'Without overbooking the widget shows no line below the chart.');
 
 // Unknown websites and an unknown volume.
 $chart = $build->invoke($widget, array_merge($usage, ['volume_total_bytes' => null, 'volume_free_bytes' => null]), ['total_used_bytes' => 500, 'unknown_site_count' => 2]);
@@ -207,6 +207,15 @@ check(str_contains(implode(' ', $chart['notes']), 'The uploads of 2 websites are
 // Uploads on another volume: no free space, no other data.
 $chart = $build->invoke($widget, array_merge($usage, ['uploads_on_same_volume' => false]), $network);
 check(!in_array('Free storage', array_column($chart['items'], 'label'), true) && str_contains(implode(' ', $chart['notes']), 'different storage volume'), 'Uploads on another volume must be explained.');
+
+// Overbooked quotas: note below the system chart, marked as warning.
+$overrun = new ReflectionMethod($widget, 'getQuotaOverrunNote');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 66, 'volume_total_bytes' => 42]) === 'Note: Assigned quota (66 B) exceeds the available storage space on the system (42 B)', 'The overbooking note is wrong.');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 3000]) === 'Note: Assigned quota (3000 B) exceeds the available storage space on the system (2000 B)', 'Without the upload volume the installation volume is used.');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 40, 'volume_total_bytes' => 42]) === '', 'Without overbooking there is no note.');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 66, 'volume_total_bytes' => 42, 'has_unlimited_site' => true]) === '', 'With unlimited websites there is no note.');
+$systemData = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, ['system_storage_usage' => $usage, 'network_storage_usage' => ['total_used_bytes' => 500, 'total_max_bytes' => 66, 'volume_total_bytes' => 42]]);
+check($systemData['footer_note_is_warning'] === true && str_starts_with($systemData['footer_note'], 'Note: Assigned quota'), 'The system widget must show the note as a warning.');
 
 // No measurement yet.
 check($build->invoke($widget, ['result' => [], 'is_running' => true], $network)['items'] === [], 'Without a result there are no rows.');

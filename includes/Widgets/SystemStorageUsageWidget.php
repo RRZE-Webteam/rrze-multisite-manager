@@ -51,6 +51,8 @@ class SystemStorageUsageWidget extends Widgets {
                 ? __('Storage volume', 'rrze-multisite-manager')
                 : __('Measured', 'rrze-multisite-manager'),
             'center_value' => size_format($chart['volume_total'] > 0 ? $chart['volume_total'] : $chart['measured_total']),
+            'footer_note' => $this->getQuotaOverrunNote($usage, $network),
+            'footer_note_is_warning' => true,
             'empty_message' => !empty($usage['is_running'])
                 ? __('The first measurement is running. It is shown when it is complete.', 'rrze-multisite-manager')
                 : __('Not measured yet. The measurement runs after the next dashboard metric run.', 'rrze-multisite-manager'),
@@ -181,6 +183,34 @@ class SystemStorageUsageWidget extends Widgets {
             'volume_total' => $uploadsOnVolume ? $volumeTotal : 0,
             'measured_total' => $measuredTotal,
         ];
+    }
+
+    /**
+     * Line below the chart when the sum of the website quotas exceeds the
+     * storage volume of the upload directories (overbooked quotas). Not shown
+     * while a website has unlimited storage, because the quota sum is then
+     * meaningless. The volume of the upload directories is preferred; without
+     * it, the volume of the installation is used.
+     *
+     * @param array<string, mixed> $usage system_storage_usage from the dashboard data
+     * @param array<string, mixed> $network network_storage_usage from the dashboard data
+     */
+    protected function getQuotaOverrunNote(array $usage, array $network): string {
+        $quotaBytes = max(0, (int)($network['total_max_bytes'] ?? 0));
+        $volumeBytes = is_numeric($network['volume_total_bytes'] ?? null)
+            ? max(0, (int)$network['volume_total_bytes'])
+            : (is_numeric($usage['volume_total_bytes'] ?? null) ? max(0, (int)$usage['volume_total_bytes']) : 0);
+
+        if (!empty($network['has_unlimited_site']) || $volumeBytes <= 0 || $quotaBytes <= $volumeBytes) {
+            return '';
+        }
+
+        return sprintf(
+            /* translators: 1: sum of all website storage quotas, 2: size of the storage volume. */
+            __('Note: Assigned quota (%1$s) exceeds the available storage space on the system (%2$s)', 'rrze-multisite-manager'),
+            size_format($quotaBytes),
+            size_format($volumeBytes)
+        );
     }
 
     protected function getSummaryLabel(int $volumeTotal, ?int $volumeFree, bool $uploadsOnVolume, int $measuredTotal): string {
