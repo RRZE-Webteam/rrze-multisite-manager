@@ -27,6 +27,74 @@ class Config {
         'wp_caption' => ['plugin' => 'WordPress', 'file' => ''],
     ];
 
+    // Colours of the storage pie charts (NetworkStorageUsageWidget,
+    // SystemStorageUsageWidget). Colours follow the entity, not its rank.
+    // - network_sites: eight-slot categorical palette for the individually
+    //   shown websites, in order of size; checked with the dataviz validator
+    //   for colour-vision deficiencies (adjacent pairs). At most this many
+    //   websites are shown individually, a colour is never reused.
+    // - system_categories: own palette of the system widget, one fixed colour
+    //   per category. Set by the user: WordPress core blue. The other slots
+    //   were chosen with the validator against all pairs (the order changes
+    //   with the sizes) on a white surface; worst colour-vision distance 6.1
+    //   (uploads/themes) needs secondary encoding, which legend and slice
+    //   percentages provide. Not validated for the dark mode.
+    // - other_websites, volume_other, free: neutral greys from dark to light;
+    //   free storage uses the same grey in both widgets.
+    public const STORAGE_CHART_COLORS = [
+        'network_sites' => ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+        'system_categories' => [
+            'core' => '#2a78d6',
+            'plugins' => '#c25d00',
+            'themes' => '#1baf7a',
+            'logs' => '#eda100',
+            'uploads' => '#e87ba4',
+            'content_other' => '#5b3f8c',
+        ],
+        'other_websites' => '#667085',
+        'volume_other' => '#98a2b3',
+        'free' => '#d0d5dd',
+    ];
+    // Websites with a share up to this value are combined into "Other
+    // websites" in the network storage chart.
+    public const NETWORK_STORAGE_OTHER_SHARE_THRESHOLD = 0.05;
+    // Longest website URL in the legend of the network storage chart (in
+    // characters); longer URLs are shortened in the middle.
+    public const NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH = 40;
+    // Time limit per website for WordPress' get_dirsize() in the dashboard
+    // metric run (SiteSpaceUsageService).
+    public const SITE_SPACE_USAGE_TIME_LIMIT_SECONDS = 5.0;
+    // Timing of the system storage measurement (SystemStorageScanService):
+    // time budget per Cron step, delay after the metric run, pause between
+    // steps, retry when no worker slot is free, and the age after which a
+    // stored scan state is discarded (one day).
+    public const SYSTEM_STORAGE_SCAN = [
+        'step_seconds' => 10.0,
+        'start_delay_seconds' => 30,
+        'continuation_delay_seconds' => 15,
+        'busy_retry_seconds' => 120,
+        'stale_state_seconds' => 86400,
+    ];
+    // Log files for the system storage measurement (SystemStorageScanService).
+    // "directories" are relative to WP_CONTENT_DIR; everything below them
+    // counts as logs. "files" are case-insensitive fnmatch() patterns for file
+    // names anywhere in the scanned WordPress directories. The file named in
+    // WP_DEBUG_LOG is always added.
+    public const SYSTEM_STORAGE_LOG_PATTERNS = [
+        'directories' => ['log', 'logs'],
+        'files' => [
+            'debug.log',
+            'error_log',
+            'php_error.log',
+            'php_errors.log',
+            'error.log',
+            'access.log',
+            '*.log',
+            '*.log.[0-9]*',
+            '*.log.gz',
+        ],
+    ];
+
     private array $config = [];
 
     public function __construct() {

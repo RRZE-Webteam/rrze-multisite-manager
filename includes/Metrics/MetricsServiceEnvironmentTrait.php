@@ -150,9 +150,28 @@ trait MetricsServiceEnvironmentTrait {
                 ['label' => __('Websites marked for deletion', 'rrze-multisite-manager'), 'value' => (string)((int)($summary['deleted_sites'] ?? 0)), 'numeric' => true],
                 ['label' => __('Total users', 'rrze-multisite-manager'), 'value' => (string)$siteUserCount, 'numeric' => true],
                 ['label' => __('Used network storage', 'rrze-multisite-manager'), 'value' => (string)($networkStorage['total_used_label'] ?? '')],
-                ['label' => __('Maximum network storage', 'rrze-multisite-manager'), 'value' => !empty($networkStorage['has_unlimited_site']) ? __('Not meaningfully calculable (unlimited sites present)', 'rrze-multisite-manager') : (string)($networkStorage['total_max_label'] ?? '')],
+                ['label' => __('Maximum network storage', 'rrze-multisite-manager'), 'value' => !empty($networkStorage['has_unlimited_site']) ? __('Not meaningfully calculable (unlimited sites present)', 'rrze-multisite-manager') : (string)($networkStorage['capacity_label'] ?? $networkStorage['total_max_label'] ?? '')],
             ],
         ];
+
+        // Quota and volume behind the maximum; payloads of older versions
+        // lack these values, so the rows only appear when they are known.
+        if ((string)($networkStorage['site_quota_label'] ?? '') !== '') {
+            $sections[count($sections) - 1]['rows'][] = ['label' => __('Storage quota per website', 'rrze-multisite-manager'), 'value' => (string)$networkStorage['site_quota_label']];
+        }
+
+        if ((string)($networkStorage['total_max_label'] ?? '') !== '') {
+            $sections[count($sections) - 1]['rows'][] = ['label' => __('Sum of website storage quotas', 'rrze-multisite-manager'), 'value' => (string)$networkStorage['total_max_label']];
+        }
+
+        if ((string)($networkStorage['volume_total_label'] ?? '') !== '') {
+            $sections[count($sections) - 1]['rows'][] = [
+                'label' => __('Storage volume of the upload directories', 'rrze-multisite-manager'),
+                'value' => (string)($networkStorage['volume_free_label'] ?? '') !== ''
+                    ? sprintf(/* translators: 1: size of the storage volume, 2: free space on it. */ __('%1$s, of which %2$s free', 'rrze-multisite-manager'), (string)$networkStorage['volume_total_label'], (string)$networkStorage['volume_free_label'])
+                    : (string)$networkStorage['volume_total_label'],
+            ];
+        }
 
         // Operational diagnostics for locks, background runtime and Cron. They
         // answer questions that cannot be measured from outside production.

@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\Metrics;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -22,8 +24,6 @@ defined('ABSPATH') || exit;
  * for background runs such as the dashboard metric batch.
  */
 class SiteSpaceUsageService {
-    public const DEFAULT_TIME_LIMIT_SECONDS = 5.0;
-
     protected StorageAnalysisResultService $storageAnalysisResults;
     /** @var callable(int): bool|null */
     protected $isStorageAnalysisAssigned;
@@ -42,7 +42,7 @@ class SiteSpaceUsageService {
      * Returns the used storage in bytes, or null if it cannot be determined
      * within the time limit.
      */
-    public function getSiteSpaceUsedBytes(int $siteId, float $timeLimitSeconds = self::DEFAULT_TIME_LIMIT_SECONDS): ?int {
+    public function getSiteSpaceUsedBytes(int $siteId, float $timeLimitSeconds = Config::SITE_SPACE_USAGE_TIME_LIMIT_SECONDS): ?int {
         $usedBytes = null;
 
         if ($siteId <= 0) {

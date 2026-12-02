@@ -186,30 +186,66 @@ $accumulate->invokeArgs($metrics, $args);
 $usage = $finalize->invoke($metrics, $state);
 check($usage['unknown_site_count'] === 1 && $usage['percent'] === null, 'A website without WordPress value must be unknown.');
 
-// 3. Widget builds the chart rows
+// Quota per website: one size, or a range if websites differ; partial
+// states of a batch are merged, states without the fields are tolerated.
+check($usage['site_quota_label'] === '1000 B' && $usage['site_quota_count'] === 3, 'Equal quotas must be shown as one size.');
+$quotaState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$args = [&$quotaState, 20, 'Small quota', ['max_bytes' => 500], 1];
+$accumulate->invokeArgs($metrics, $args);
+$partialState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$args = [&$partialState, 21, 'Large quota', ['max_bytes' => 4000], 1];
+$accumulate->invokeArgs($metrics, $args);
+$args = [&$partialState, 22, 'Unlimited', ['max_bytes' => 0, 'is_unlimited' => true], 1];
+$accumulate->invokeArgs($metrics, $args);
+$merge = new ReflectionMethod($metrics, 'mergeDashboardStorageUsageState');
+$mergeArgs = [&$quotaState, $partialState];
+$merge->invokeArgs($metrics, $mergeArgs);
+$quotaUsage = $finalize->invoke($metrics, $quotaState);
+check($quotaUsage['site_quota_label'] === '500 B to 4000 B' && $quotaUsage['site_quota_count'] === 2, 'Different quotas must be shown as a range: ' . $quotaUsage['site_quota_label']);
+$oldState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$mergeArgs = [&$oldState, ['total_max_bytes' => 10]];
+$merge->invokeArgs($metrics, $mergeArgs);
+check($finalize->invoke($metrics, $oldState)['site_quota_label'] === '', 'States without quota fields must not produce a quota label.');
+// Overbooked quotas: 11 websites x 6 GB on a 42 GB volume. The capacity is
+// the volume, not the quota sum; an unknown volume keeps the quota sum.
+class TestVolumeMetrics extends RRZE\MultisiteManager\Metrics\MetricsImplementationService {
+    public array $volume = ['total' => null, 'free' => null];
+
+    public function __construct() {
+    }
+
+    protected function getUploadVolumeCapacity(): array {
+        return $this->volume;
+    }
+}
+
+$volumeMetrics = new TestVolumeMetrics();
+$volumeState = ['items' => [], 'total_used_bytes' => 30, 'total_max_bytes' => 66, 'has_unlimited_site' => false, 'unknown_site_count' => 0];
+$volumeMetrics->volume = ['total' => 42, 'free' => 8];
+$volumeUsage = $finalize->invoke($volumeMetrics, $volumeState);
+check($volumeUsage['capacity_bytes'] === 42 && $volumeUsage['total_max_bytes'] === 66, 'A volume smaller than the quota sum must become the capacity.');
+check($volumeUsage['percent'] === 71 && $volumeUsage['capacity_label'] === '42 B', 'The percentage must refer to the volume: ' . var_export($volumeUsage['percent'], true));
+$volumeMetrics->volume = ['total' => 500, 'free' => 400];
+check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'A larger volume must not raise the capacity above the quota sum.');
+$volumeMetrics->volume = ['total' => null, 'free' => null];
+check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'Without a volume size the quota sum stays the capacity.');
+// 3. Widget builds the chart rows: websites only, 100 % = all websites.
 $widget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget::class))->newInstanceWithoutConstructor();
 $build = new ReflectionMethod($widget, 'buildStorageUsageItems');
 $group = new ReflectionMethod($widget, 'groupSmallStorageUsageItems');
-$capacity = [
-    'items' => [
-        ['label' => 'Small', 'value' => 10, 'site_id' => 3],
-        ['label' => 'Big', 'value' => 700, 'site_id' => 1],
-        ['label' => 'Middle', 'value' => 200, 'site_id' => 2],
-        ['label' => 'Free storage', 'value' => 50, 'accent' => 'free-storage'],
-    ],
-    'total_used_bytes' => 910,
-    'total_max_bytes' => 1000,
-    'has_unlimited_site' => false,
-    'unknown_site_count' => 0,
-];
-$items = $build->invoke($widget, $capacity, $capacity['items']);
-check(array_column($items, 'label') === ['Big', 'Middle', 'Small', 'Free storage'], 'Unexpected chart rows: ' . implode(', ', array_column($items, 'label')));
-check($items[3]['value'] === 90 && !empty($items[3]['is_free_storage']) && empty($items[3]['hide_legend']), 'The free storage row must be rebuilt from the totals and appear in the legend.');
+$items = $build->invoke($widget, [
+    ['label' => 'Small', 'value' => 10, 'site_id' => 3],
+    ['label' => 'Big', 'value' => 700, 'site_id' => 1],
+    ['label' => 'Middle', 'value' => 200, 'site_id' => 2],
+    ['label' => 'Free storage', 'value' => 50, 'accent' => 'free-storage'],
+]);
+check(array_column($items, 'label') === ['Big', 'Middle', 'Small'], 'Only website rows, ordered by size; old free storage rows are dropped: ' . implode(', ', array_column($items, 'label')));
 
 $grouped = $group->invoke($widget, $items);
-check(array_column($grouped, 'label') === ['Big', 'Middle', 'Other websites (1)', 'Free storage'], 'Unexpected order: ' . implode(', ', array_column($grouped, 'label')));
+check(array_column($grouped, 'label') === ['Big', 'Middle', 'Other websites (1)'], 'Unexpected order: ' . implode(', ', array_column($grouped, 'label')));
+check(array_sum(array_column($grouped, 'value')) === 910, 'The chart must add up to the storage used by all websites.');
 
-// The combined row takes its place by size; free storage stays last.
+// The combined row takes its place by size.
 $mixed = [
     ['label' => 'Large', 'value' => 400, 'site_id' => 1],
     ['label' => 'Medium', 'value' => 100, 'site_id' => 2],
@@ -217,27 +253,61 @@ $mixed = [
 for ($i = 3; $i <= 12; $i++) {
     $mixed[] = ['label' => 'Tiny ' . $i, 'value' => 20, 'site_id' => $i];
 }
-$mixedUsage = ['total_used_bytes' => 700, 'total_max_bytes' => 1200, 'has_unlimited_site' => false, 'unknown_site_count' => 0];
-$mixedRows = $group->invoke($widget, $build->invoke($widget, $mixedUsage, $mixed));
-check(array_column($mixedRows, 'label') === ['Large', 'Other websites (10)', 'Medium', 'Free storage'], 'Rows must be ordered by size with free storage last: ' . implode(', ', array_column($mixedRows, 'label')));
-check($mixedRows[0]['color'] === '#2a78d6' && $mixedRows[2]['color'] === '#eb6834', 'Site colours must follow the site rank, not the position after sorting.');
-$colors = array_column($grouped, 'color');
-check(count($colors) === 4 && count(array_unique($colors)) === 4, 'Every row needs its own colour: ' . implode(', ', $colors));
-check($colors[2] === '#667085' && $colors[3] === '#d0d5dd', 'Other websites and free storage must use the two neutral greys.');
+$mixedRows = $group->invoke($widget, $build->invoke($widget, $mixed));
+check(array_column($mixedRows, 'label') === ['Large', 'Other websites (10)', 'Medium'], 'Rows must be ordered by size: ' . implode(', ', array_column($mixedRows, 'label')));
+check($mixedRows[0]['color'] === '#2a78d6' && $mixedRows[2]['color'] === '#eb6834' && $mixedRows[1]['color'] === '#667085', 'Site colours follow the site rank; other websites are dark grey.');
 
 // More large websites than colours: the rest is combined, no colour repeats.
 $many = [];
 for ($i = 1; $i <= 10; $i++) {
     $many[] = ['label' => 'Site ' . $i, 'value' => 100, 'site_id' => $i];
 }
-$manyUsage = ['total_used_bytes' => 1000, 'total_max_bytes' => 0, 'has_unlimited_site' => true, 'unknown_site_count' => 0];
-$manyRows = $group->invoke($widget, $build->invoke($widget, $manyUsage, $many));
+$manyRows = $group->invoke($widget, $build->invoke($widget, $many));
 check(count($manyRows) === 9 && in_array('Other websites (2)', array_column($manyRows, 'label'), true), 'At most eight websites may be shown individually.');
 check(count(array_unique(array_column($manyRows, 'color'))) === 9, 'Colours must not repeat.');
 
-$unknown = $capacity;
-$unknown['unknown_site_count'] = 2;
-$items = $build->invoke($widget, $unknown, $unknown['items']);
-check(!in_array('Free storage', array_column($items, 'label'), true), 'Free storage must not be shown while websites are unknown.');
+// Template data: no capacity, no free storage, no note below the chart.
+$templateData = new ReflectionMethod($widget, 'getTemplateData');
+$networkData = $templateData->invoke($widget, ['site_overview' => [['id' => 1, 'url' => 'https://www.example.org/institute/'], ['id' => 2, 'url' => 'http://b.example.org/']], 'network_storage_usage' => [
+    'items' => [['label' => 'A', 'value' => 600, 'site_id' => 1], ['label' => 'B', 'value' => 350, 'site_id' => 2]],
+    'total_used_bytes' => 950,
+    'total_used_label' => '950 B',
+    'total_max_bytes' => 66000,
+    'capacity_bytes' => 42000,
+    'volume_total_bytes' => 42000,
+    'volume_free_bytes' => 30000,
+    'unknown_site_count' => 0,
+]]);
+check($networkData['center_title'] === 'Used' && $networkData['center_value'] === '950 B' && $networkData['summary_label'] === 'Total used storage space: 950 B of 42000 B', 'The chart is limited to the websites, the line above names the volume: ' . $networkData['summary_label']);
+check(!in_array('Free storage', array_column($networkData['items'], 'label'), true) && empty($networkData['footer_note']), 'No free storage and no system note in the network widget.');
+check(array_column($networkData['items'], 'label') === ['www.example.org/institute', 'b.example.org'], 'The legend must show the URL without scheme: ' . implode(', ', array_column($networkData['items'], 'label')));
+check(array_column($build->invoke($widget, [['label' => 'Name only', 'value' => 5, 'site_id' => 9]], [1 => 'https://x.org/']), 'label') === ['Name only'], 'Without a URL the site name stays.');
+// URLs longer than 40 characters: host and last segment stay.
+$siteLabel = new ReflectionMethod($widget, 'formatSiteLabel');
+$shortLabels = [
+    'https://www.example.org/institute/' => 'www.example.org/institute',
+    'https://www.wiso.uni-erlangen.de/fachbereiche/lehrstuhl/forschung/' => 'www.wiso.uni-erlangen.de/…/forschung',
+    'https://www.example.org/a-very-long-single-path-segment-name/' => 'www.example.org/a-very-long-…egment-name',
+    'https://www.example.org/one/two/a-very-long-last-segment-of-the-path/' => 'www.example.org/…/a-very-long…f-the-path',
+    'https://a-very-long-subdomain-name.of-some-faculty.uni-erlangen.de/x/' => 'a-very-long-subdomai…y.uni-erlangen.de/x',
+];
+foreach ($shortLabels as $longUrl => $expectedLabel) {
+    $shortLabel = $siteLabel->invoke($widget, $longUrl, 'Name');
+    check($shortLabel === $expectedLabel && mb_strlen($shortLabel) <= 40, 'URL shortened wrongly: ' . $shortLabel . ' (' . mb_strlen($shortLabel) . ')');
+}
+check($networkData['mode_note'] === '' && str_contains($widget->getDescription(), 'share of each website'), 'The explanation belongs to the description.');
+$unknownData = $templateData->invoke($widget, ['network_storage_usage' => ['items' => [], 'total_used_bytes' => 5, 'total_used_label' => 'At least 5 B', 'unknown_site_count' => 2]]);
+check($unknownData['center_value'] === 'At least 5 B' && str_contains($unknownData['mode_note'], 'the total is incomplete'), 'Unknown websites must be named.');
+check($unknownData['summary_label'] === 'Total used storage space: At least 5 B', 'Without a volume size the line names only the sum.');
+// Key figures: "of X" names the storage volume, not the quota sum.
+$summaryWidget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\SummaryWidget::class))->newInstanceWithoutConstructor();
+$storageDetail = new ReflectionMethod($summaryWidget, 'getStorageDetail');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 42 GB, quota per website 6 GB', 'The key figure must name the volume size.');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'has_unlimited_site' => true]) === 'of 42 GB', 'With a known volume, unlimited websites do not hide the size.');
+check($storageDetail->invoke($summaryWidget, ['capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 66 GB, quota per website 6 GB', 'Without a volume size the previous maximum stays.');
+check($storageDetail->invoke($summaryWidget, ['has_unlimited_site' => true]) === 'at least one site is unlimited', 'Unlimited websites without volume size keep their note.');
+$storageUsage = new ReflectionMethod($summaryWidget, 'getStorageUsage');
+check($storageUsage->invoke($summaryWidget, ['network_storage_usage' => ['total_used_bytes' => 5], 'summary' => ['total_storage_used_bytes' => 9]])['total_used_bytes'] === 5, 'The key figure must read network_storage_usage.');
+check($storageUsage->invoke($summaryWidget, ['summary' => ['total_storage_used_bytes' => 9, 'storage_volume_total_label' => '42 GB']])['volume_total_label'] === '42 GB', 'Old payloads must fall back to the summary copies.');
 
-echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, widget chart rows.\n";
+echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, network widget shows websites only, key figure names the volume.\n";

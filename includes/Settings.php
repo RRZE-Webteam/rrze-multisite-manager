@@ -17,6 +17,7 @@ use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveSitesWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
 use RRZE\MultisiteManager\Widgets\OperationalStatusWidget;
 use RRZE\MultisiteManager\Widgets\PluginUsageWidget;
@@ -3975,6 +3976,7 @@ class Settings {
             'status' => new StatusWidget($this->plugin, $this->config),
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
+            'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
             'storage_analysis_monitoring' => new StorageAnalysisMonitoringWidget(
                 $this->plugin,
                 $this->config,
