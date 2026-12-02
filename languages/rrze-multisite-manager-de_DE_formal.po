@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-02T10:25:36+00:00\n"
+"POT-Creation-Date: 2026-12-02T10:50:45+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -1198,7 +1198,7 @@ msgstr "Es liegen noch keine Ergebnisse vor."
 #: includes/Presentation/StatusFormatter.php:41
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1745
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1826
-#: includes/Widgets/NetworkStorageUsageWidget.php:283
+#: includes/Widgets/NetworkStorageUsageWidget.php:286
 #: includes/Widgets/Widgets.php:1085 includes/Widgets/Widgets.php:1349
 #: includes/Widgets/Widgets.php:1372 includes/Widgets/Widgets.php:1613
 #: includes/Widgets/Widgets.php:1621
@@ -6301,13 +6301,13 @@ msgid "Default"
 msgstr "Default"
 
 #: includes/ViewManager.php:186 includes/Widgets/SummaryWidget.php:54
-#: includes/Widgets/SystemStorageUsageWidget.php:218
+#: includes/Widgets/SystemStorageUsageWidget.php:210
 #: templates/site-details-page.php:107
 msgid "Plugins"
 msgstr "Plugins"
 
 #: includes/ViewManager.php:195 includes/Widgets/SummaryWidget.php:64
-#: includes/Widgets/SystemStorageUsageWidget.php:219
+#: includes/Widgets/SystemStorageUsageWidget.php:211
 #: templates/theme-overview-page.php:29
 msgid "Themes"
 msgstr "Themes"
@@ -6501,52 +6501,54 @@ msgstr "Maximal"
 msgid "Used"
 msgstr "Verwendet"
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:55
+#: includes/Widgets/NetworkStorageUsageWidget.php:58
 msgid "No storage usage data available."
 msgstr "Keine Speicherverbrauchsdaten vorhanden."
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:94
-#: includes/Widgets/SystemStorageUsageWidget.php:125
+#: includes/Widgets/NetworkStorageUsageWidget.php:97
+#: includes/Widgets/SystemStorageUsageWidget.php:118
 msgid "Other data on the storage volume"
 msgstr "Andere Daten auf dem Datenträger"
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:104
-#: includes/Widgets/SystemStorageUsageWidget.php:134
+#: includes/Widgets/NetworkStorageUsageWidget.php:107
+#: includes/Widgets/SystemStorageUsageWidget.php:127
 msgid "Free storage"
 msgstr "Freier Speicher"
 
 #. translators: %s: number of websites combined in this row.
-#: includes/Widgets/NetworkStorageUsageWidget.php:246
+#: includes/Widgets/NetworkStorageUsageWidget.php:249
 msgid "Other websites (%s)"
 msgid_plural "Other websites (%s)"
 msgstr[0] "Weitere Websites (%s)"
 msgstr[1] "Weitere Websites (%s)"
 
 #. translators: %s: total used storage label.
-#: includes/Widgets/NetworkStorageUsageWidget.php:282
+#: includes/Widgets/NetworkStorageUsageWidget.php:285
 msgid "Total used storage space: %s"
 msgstr "Verwendeter Speicherplatz gesamt: %s"
 
 #. translators: 1: used storage label, 2: maximum storage label, 3: used percentage.
-#: includes/Widgets/NetworkStorageUsageWidget.php:290
-#: includes/Widgets/SystemStorageUsageWidget.php:200
+#: includes/Widgets/NetworkStorageUsageWidget.php:293
+#: includes/Widgets/SystemStorageUsageWidget.php:192
 msgid "%1$s of %2$s used (%3$d%%)"
 msgstr "%1$s von %2$s belegt (%3$d%%)"
 
 #. translators: 1: used storage label, 2: maximum storage label.
-#: includes/Widgets/NetworkStorageUsageWidget.php:300
+#: includes/Widgets/NetworkStorageUsageWidget.php:303
 msgid "%1$s of %2$s used"
 msgstr "%1$s von %2$s belegt"
 
-#. translators: 1: storage quota per website (one size or a range), 2: number of websites, 3: sum of all quotas.
-#: includes/Widgets/NetworkStorageUsageWidget.php:325
-msgid "Storage quota per website: %1$s (%2$s website, together %3$s)."
-msgid_plural "Storage quota per website: %1$s (%2$s websites, together %3$s)."
-msgstr[0] "Speicherkontingent je Website: %1$s (%2$s Website, zusammen %3$s)."
-msgstr[1] "Speicherkontingent je Website: %1$s (%2$s Websites, zusammen %3$s)."
+#. translators: 1: sum of all website storage quotas, 2: size of the storage volume.
+#: includes/Widgets/NetworkStorageUsageWidget.php:334
+msgid ""
+"Note: Assigned quota (%1$s) exceeds the available storage space on the "
+"system (%2$s)"
+msgstr ""
+"Hinweis: Zugewiesenes Kontingent (%1$s) überschreitet den verfügbaren "
+"Speicherplatz auf dem System (%2$s)"
 
 #. translators: %d: number of websites without a storage value.
-#: includes/Widgets/NetworkStorageUsageWidget.php:341
+#: includes/Widgets/NetworkStorageUsageWidget.php:344
 msgid ""
 "The storage usage of %d website could not be determined in the last metric "
 "run (no storage analysis, and WordPress exceeded the time limit). The next "
@@ -6568,18 +6570,7 @@ msgstr[1] ""
 "überschritten). Der nächste Lauf setzt die Berechnung fort; bis dahin lässt "
 "sich die freie Kapazität nicht berechnen."
 
-#. translators: 1: sum of all website quotas, 2: size of the storage volume.
-#: includes/Widgets/NetworkStorageUsageWidget.php:356
-msgid ""
-"The storage quotas of all websites add up to %1$s, more than the %2$s of the "
-"storage volume. The pie chart therefore uses the size of the storage volume; "
-"space taken there by other data is shown separately."
-msgstr ""
-"Die Speicherkontingente aller Websites ergeben zusammen %1$s, mehr als die "
-"%2$s des Datenträgers. Das Kreisdiagramm verwendet deshalb die Größe des "
-"Datenträgers; dort von anderen Daten belegter Platz wird gesondert gezeigt."
-
-#: includes/Widgets/NetworkStorageUsageWidget.php:362
+#: includes/Widgets/NetworkStorageUsageWidget.php:355
 msgid ""
 "The pie chart shows the used storage share per website relative to the total "
 "available storage capacity of the network."
@@ -6587,7 +6578,7 @@ msgstr ""
 "Die Tortengrafik zeigt die belegten Speicheranteile je Website bezogen auf "
 "die gesamte verfügbare Speicherkapazität des Netzwerks."
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:365
+#: includes/Widgets/NetworkStorageUsageWidget.php:358
 msgid ""
 "At least one website has unlimited storage. Therefore, the pie chart shows "
 "only the distribution of currently used storage per website."
@@ -7074,35 +7065,30 @@ msgstr "Datenträger"
 msgid "Measured"
 msgstr "Gemessen"
 
-#. translators: %s: date and time of the measurement.
-#: includes/Widgets/SystemStorageUsageWidget.php:57
-msgid "As of: %s"
-msgstr "Stand: %s"
-
-#: includes/Widgets/SystemStorageUsageWidget.php:62
+#: includes/Widgets/SystemStorageUsageWidget.php:55
 msgid "The first measurement is running. It is shown when it is complete."
 msgstr ""
 "Die erste Messung läuft. Sie wird angezeigt, sobald sie abgeschlossen ist."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:63
+#: includes/Widgets/SystemStorageUsageWidget.php:56
 msgid ""
 "Not measured yet. The measurement runs after the next dashboard metric run."
 msgstr ""
 "Noch nicht gemessen. Die Messung läuft nach dem nächsten Lauf der Dashboard-"
 "Metriken."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:154
+#: includes/Widgets/SystemStorageUsageWidget.php:147
 msgid "A new measurement is running."
 msgstr "Eine neue Messung läuft."
 
 #. translators: %d: number of websites without a storage value.
-#: includes/Widgets/SystemStorageUsageWidget.php:160
+#: includes/Widgets/SystemStorageUsageWidget.php:153
 msgid "The uploads of %d website are not included yet."
 msgid_plural "The uploads of %d websites are not included yet."
 msgstr[0] "Die Uploads von %d Website sind noch nicht enthalten."
 msgstr[1] "Die Uploads von %d Websites sind noch nicht enthalten."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:171
+#: includes/Widgets/SystemStorageUsageWidget.php:164
 msgid ""
 "The upload directories are on a different storage volume. The chart "
 "therefore shows no free space and no other data on the volume."
@@ -7110,7 +7096,7 @@ msgstr ""
 "Die Upload-Verzeichnisse liegen auf einem anderen Datenträger. Das Diagramm "
 "zeigt deshalb weder freien Speicher noch andere Daten auf dem Datenträger."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:173
+#: includes/Widgets/SystemStorageUsageWidget.php:166
 msgid ""
 "The size of the storage volume cannot be determined on this server. The "
 "chart shows only the measured files."
@@ -7119,28 +7105,28 @@ msgstr ""
 "Diagramm zeigt nur die gemessenen Dateien."
 
 #. translators: %s: number of files or directories that could not be read.
-#: includes/Widgets/SystemStorageUsageWidget.php:179
+#: includes/Widgets/SystemStorageUsageWidget.php:172
 msgid "%s files or directories could not be read and are missing."
 msgstr "%s Dateien oder Verzeichnisse konnten nicht gelesen werden und fehlen."
 
 #. translators: %s: total size of the measured WordPress files.
-#: includes/Widgets/SystemStorageUsageWidget.php:209
+#: includes/Widgets/SystemStorageUsageWidget.php:201
 msgid "WordPress files: %s"
 msgstr "WordPress-Dateien: %s"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:217
+#: includes/Widgets/SystemStorageUsageWidget.php:209
 msgid "WordPress core"
 msgstr "WordPress-Core"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:220
+#: includes/Widgets/SystemStorageUsageWidget.php:212
 msgid "Log files"
 msgstr "Logdateien"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:221
+#: includes/Widgets/SystemStorageUsageWidget.php:213
 msgid "Uploads"
 msgstr "Uploads"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:222
+#: includes/Widgets/SystemStorageUsageWidget.php:214
 msgid "Other WordPress files"
 msgstr "Sonstige WordPress-Dateien"
 
@@ -9356,6 +9342,27 @@ msgstr "Langsamste Laufzeit"
 #: templates/widgets/storage-analysis-batch-performance-widget.php:25
 msgid "Last execution"
 msgstr "Letzte Ausführung"
+
+#~ msgid "As of: %s"
+#~ msgstr "Stand: %s"
+
+#~ msgid "Storage quota per website: %1$s (%2$s website, together %3$s)."
+#~ msgid_plural ""
+#~ "Storage quota per website: %1$s (%2$s websites, together %3$s)."
+#~ msgstr[0] ""
+#~ "Speicherkontingent je Website: %1$s (%2$s Website, zusammen %3$s)."
+#~ msgstr[1] ""
+#~ "Speicherkontingent je Website: %1$s (%2$s Websites, zusammen %3$s)."
+
+#~ msgid ""
+#~ "The storage quotas of all websites add up to %1$s, more than the %2$s of "
+#~ "the storage volume. The pie chart therefore uses the size of the storage "
+#~ "volume; space taken there by other data is shown separately."
+#~ msgstr ""
+#~ "Die Speicherkontingente aller Websites ergeben zusammen %1$s, mehr als "
+#~ "die %2$s des Datenträgers. Das Kreisdiagramm verwendet deshalb die Größe "
+#~ "des Datenträgers; dort von anderen Daten belegter Platz wird gesondert "
+#~ "gezeigt."
 
 #~ msgid ""
 #~ "Measured on %1$s (%2$s files, without uploads; scan time %3$s s, %4$s s "

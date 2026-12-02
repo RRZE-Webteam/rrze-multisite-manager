@@ -291,10 +291,17 @@
     color: var(--rrze-msm-muted);
 }
 
-.rrze-msm-widget-as-of {
+.rrze-msm-widget-footnote {
     margin: var(--rrze-msm-space-12) 0 0;
     font-size: var(--rrze-msm-font-size-sm);
     color: var(--rrze-msm-muted);
+}
+
+// Warning below a chart, e.g. overbooked storage quotas. Red text on the
+// surface has about 4.5:1 contrast in light and dark mode; yellow would not.
+.rrze-msm-widget-footnote-warning {
+    color: var(--rrze-msm-danger);
+    font-weight: 600;
 }
 
 .rrze-msm-table th,

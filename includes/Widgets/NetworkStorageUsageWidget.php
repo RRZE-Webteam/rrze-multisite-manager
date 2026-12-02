@@ -52,6 +52,9 @@ class NetworkStorageUsageWidget extends Widgets {
             'center_value' => $this->hasCapacityMode($storageUsage)
                 ? $this->getCapacityLabel($storageUsage)
                 : (string)($storageUsage['total_used_label'] ?? ''),
+            'footer_note' => $this->getQuotaOverrunNote($storageUsage),
+            // The only footnote of this widget is the overbooking warning.
+            'footer_note_is_warning' => true,
             'empty_message' => __('No storage usage data available.', 'rrze-multisite-manager'),
         ];
     }
@@ -307,30 +310,30 @@ class NetworkStorageUsageWidget extends Widgets {
     }
 
     /**
-     * Adds the storage quota per website and the number of websites with a
-     * quota, so that the maximum can be traced. Older payloads lack the values.
+     * Line below the chart when the sum of the website quotas exceeds the
+     * storage volume (overbooked quotas). Not shown while a website has
+     * unlimited storage, because the quota sum is then meaningless.
      *
      * @param array<string, mixed> $storageUsage
      */
-    protected function appendQuotaNote(array $storageUsage, string $note): string {
-        $quotaLabel = (string)($storageUsage['site_quota_label'] ?? '');
-        $quotaCount = (int)($storageUsage['site_quota_count'] ?? 0);
+    protected function getQuotaOverrunNote(array $storageUsage): string {
+        $capacity = [];
 
-        if ($quotaLabel === '' || $quotaCount <= 0) {
-            return $note;
+        if (!empty($storageUsage['has_unlimited_site'])) {
+            return '';
         }
 
-        return $note . ' ' . sprintf(
-            /* translators: 1: storage quota per website (one size or a range), 2: number of websites, 3: sum of all quotas. */
-            _n(
-                'Storage quota per website: %1$s (%2$s website, together %3$s).',
-                'Storage quota per website: %1$s (%2$s websites, together %3$s).',
-                $quotaCount,
-                'rrze-multisite-manager'
-            ),
-            $quotaLabel,
-            number_format_i18n($quotaCount),
-            size_format(max(0, (int)($storageUsage['total_max_bytes'] ?? 0)))
+        $capacity = $this->resolveCapacity($storageUsage);
+
+        if (!$capacity['volume_limited']) {
+            return '';
+        }
+
+        return sprintf(
+            /* translators: 1: sum of all website storage quotas, 2: size of the storage volume. */
+            __('Note: Assigned quota (%1$s) exceeds the available storage space on the system (%2$s)', 'rrze-multisite-manager'),
+            size_format($capacity['quota_max']),
+            size_format($capacity['max'])
         );
     }
 
@@ -348,18 +351,8 @@ class NetworkStorageUsageWidget extends Widgets {
             );
         }
         if (empty($storageUsage['has_unlimited_site'])) {
-            $capacity = $this->resolveCapacity($storageUsage);
-
-            if ($capacity['volume_limited']) {
-                return $this->appendQuotaNote($storageUsage, sprintf(
-                    /* translators: 1: sum of all website quotas, 2: size of the storage volume. */
-                    __('The storage quotas of all websites add up to %1$s, more than the %2$s of the storage volume. The pie chart therefore uses the size of the storage volume; space taken there by other data is shown separately.', 'rrze-multisite-manager'),
-                    size_format($capacity['quota_max']),
-                    size_format($capacity['max'])
-                ));
-            }
-
-            return $this->appendQuotaNote($storageUsage, __('The pie chart shows the used storage share per website relative to the total available storage capacity of the network.', 'rrze-multisite-manager'));
+            // Overbooked quotas are named below the chart (getQuotaOverrunNote()).
+            return __('The pie chart shows the used storage share per website relative to the total available storage capacity of the network.', 'rrze-multisite-manager');
         }
 
         return __('At least one website has unlimited storage. Therefore, the pie chart shows only the distribution of currently used storage per website.', 'rrze-multisite-manager');

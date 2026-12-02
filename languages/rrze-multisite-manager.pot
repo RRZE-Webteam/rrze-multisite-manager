@@ -2,15 +2,15 @@
 # This file is distributed under the GNU General Public License v3.
 msgid ""
 msgstr ""
-"Project-Id-Version: RRZE Multisite Manager 1.4.6\n"
+"Project-Id-Version: RRZE Multisite Manager 1.4.7\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/issues\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T10:33:38+00:00\n"
-"PO-Revision-Date: 2026-12-02 10:33+0000\n"
+"POT-Creation-Date: 2026-12-02T10:51:23+00:00\n"
+"PO-Revision-Date: 2026-12-02 10:51+0000\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: rrze-multisite-manager\n"
 
@@ -923,7 +923,7 @@ msgstr ""
 #: includes/Presentation/StatusFormatter.php:41
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1745
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1826
-#: includes/Widgets/NetworkStorageUsageWidget.php:283
+#: includes/Widgets/NetworkStorageUsageWidget.php:286
 #: includes/Widgets/Widgets.php:1085
 #: includes/Widgets/Widgets.php:1349
 #: includes/Widgets/Widgets.php:1372
@@ -5590,14 +5590,14 @@ msgstr ""
 
 #: includes/ViewManager.php:186
 #: includes/Widgets/SummaryWidget.php:54
-#: includes/Widgets/SystemStorageUsageWidget.php:218
+#: includes/Widgets/SystemStorageUsageWidget.php:210
 #: templates/site-details-page.php:107
 msgid "Plugins"
 msgstr ""
 
 #: includes/ViewManager.php:195
 #: includes/Widgets/SummaryWidget.php:64
-#: includes/Widgets/SystemStorageUsageWidget.php:219
+#: includes/Widgets/SystemStorageUsageWidget.php:211
 #: templates/theme-overview-page.php:29
 msgid "Themes"
 msgstr ""
@@ -5773,67 +5773,60 @@ msgstr ""
 msgid "Used"
 msgstr ""
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:55
+#: includes/Widgets/NetworkStorageUsageWidget.php:58
 msgid "No storage usage data available."
 msgstr ""
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:94
-#: includes/Widgets/SystemStorageUsageWidget.php:125
+#: includes/Widgets/NetworkStorageUsageWidget.php:97
+#: includes/Widgets/SystemStorageUsageWidget.php:118
 msgid "Other data on the storage volume"
 msgstr ""
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:104
-#: includes/Widgets/SystemStorageUsageWidget.php:134
+#: includes/Widgets/NetworkStorageUsageWidget.php:107
+#: includes/Widgets/SystemStorageUsageWidget.php:127
 msgid "Free storage"
 msgstr ""
 
 #. translators: %s: number of websites combined in this row.
-#: includes/Widgets/NetworkStorageUsageWidget.php:246
+#: includes/Widgets/NetworkStorageUsageWidget.php:249
 msgid "Other websites (%s)"
 msgid_plural "Other websites (%s)"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: total used storage label.
-#: includes/Widgets/NetworkStorageUsageWidget.php:282
+#: includes/Widgets/NetworkStorageUsageWidget.php:285
 msgid "Total used storage space: %s"
 msgstr ""
 
 #. translators: 1: used storage label, 2: maximum storage label, 3: used percentage.
-#: includes/Widgets/NetworkStorageUsageWidget.php:290
-#: includes/Widgets/SystemStorageUsageWidget.php:200
+#: includes/Widgets/NetworkStorageUsageWidget.php:293
+#: includes/Widgets/SystemStorageUsageWidget.php:192
 msgid "%1$s of %2$s used (%3$d%%)"
 msgstr ""
 
 #. translators: 1: used storage label, 2: maximum storage label.
-#: includes/Widgets/NetworkStorageUsageWidget.php:300
+#: includes/Widgets/NetworkStorageUsageWidget.php:303
 msgid "%1$s of %2$s used"
 msgstr ""
 
-#. translators: 1: storage quota per website (one size or a range), 2: number of websites, 3: sum of all quotas.
-#: includes/Widgets/NetworkStorageUsageWidget.php:325
-msgid "Storage quota per website: %1$s (%2$s website, together %3$s)."
-msgid_plural "Storage quota per website: %1$s (%2$s websites, together %3$s)."
-msgstr[0] ""
-msgstr[1] ""
+#. translators: 1: sum of all website storage quotas, 2: size of the storage volume.
+#: includes/Widgets/NetworkStorageUsageWidget.php:334
+msgid "Note: Assigned quota (%1$s) exceeds the available storage space on the system (%2$s)"
+msgstr ""
 
 #. translators: %d: number of websites without a storage value.
-#: includes/Widgets/NetworkStorageUsageWidget.php:341
+#: includes/Widgets/NetworkStorageUsageWidget.php:344
 msgid "The storage usage of %d website could not be determined in the last metric run (no storage analysis, and WordPress exceeded the time limit). The next run continues the calculation; until then, free capacity cannot be calculated."
 msgid_plural "The storage usage of %d websites could not be determined in the last metric run (no storage analysis, and WordPress exceeded the time limit). The next run continues the calculation; until then, free capacity cannot be calculated."
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: 1: sum of all website quotas, 2: size of the storage volume.
-#: includes/Widgets/NetworkStorageUsageWidget.php:356
-msgid "The storage quotas of all websites add up to %1$s, more than the %2$s of the storage volume. The pie chart therefore uses the size of the storage volume; space taken there by other data is shown separately."
-msgstr ""
-
-#: includes/Widgets/NetworkStorageUsageWidget.php:362
+#: includes/Widgets/NetworkStorageUsageWidget.php:355
 msgid "The pie chart shows the used storage share per website relative to the total available storage capacity of the network."
 msgstr ""
 
-#: includes/Widgets/NetworkStorageUsageWidget.php:365
+#: includes/Widgets/NetworkStorageUsageWidget.php:358
 msgid "At least one website has unlimited storage. Therefore, the pie chart shows only the distribution of currently used storage per website."
 msgstr ""
 
@@ -6249,61 +6242,56 @@ msgstr ""
 msgid "Measured"
 msgstr ""
 
-#. translators: %s: date and time of the measurement.
-#: includes/Widgets/SystemStorageUsageWidget.php:57
-msgid "As of: %s"
-msgstr ""
-
-#: includes/Widgets/SystemStorageUsageWidget.php:62
+#: includes/Widgets/SystemStorageUsageWidget.php:55
 msgid "The first measurement is running. It is shown when it is complete."
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:63
+#: includes/Widgets/SystemStorageUsageWidget.php:56
 msgid "Not measured yet. The measurement runs after the next dashboard metric run."
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:154
+#: includes/Widgets/SystemStorageUsageWidget.php:147
 msgid "A new measurement is running."
 msgstr ""
 
 #. translators: %d: number of websites without a storage value.
-#: includes/Widgets/SystemStorageUsageWidget.php:160
+#: includes/Widgets/SystemStorageUsageWidget.php:153
 msgid "The uploads of %d website are not included yet."
 msgid_plural "The uploads of %d websites are not included yet."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:171
+#: includes/Widgets/SystemStorageUsageWidget.php:164
 msgid "The upload directories are on a different storage volume. The chart therefore shows no free space and no other data on the volume."
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:173
+#: includes/Widgets/SystemStorageUsageWidget.php:166
 msgid "The size of the storage volume cannot be determined on this server. The chart shows only the measured files."
 msgstr ""
 
 #. translators: %s: number of files or directories that could not be read.
-#: includes/Widgets/SystemStorageUsageWidget.php:179
+#: includes/Widgets/SystemStorageUsageWidget.php:172
 msgid "%s files or directories could not be read and are missing."
 msgstr ""
 
 #. translators: %s: total size of the measured WordPress files.
-#: includes/Widgets/SystemStorageUsageWidget.php:209
+#: includes/Widgets/SystemStorageUsageWidget.php:201
 msgid "WordPress files: %s"
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:217
+#: includes/Widgets/SystemStorageUsageWidget.php:209
 msgid "WordPress core"
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:220
+#: includes/Widgets/SystemStorageUsageWidget.php:212
 msgid "Log files"
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:221
+#: includes/Widgets/SystemStorageUsageWidget.php:213
 msgid "Uploads"
 msgstr ""
 
-#: includes/Widgets/SystemStorageUsageWidget.php:222
+#: includes/Widgets/SystemStorageUsageWidget.php:214
 msgid "Other WordPress files"
 msgstr ""
 

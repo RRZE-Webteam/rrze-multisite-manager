@@ -300,13 +300,17 @@ check(count(array_unique(array_column($volumeRows, 'color'))) === 4, 'The other-
 $summaryLabel = new ReflectionMethod($widget, 'getSummaryLabel');
 check($summaryLabel->invoke($widget, $volumeLimited + ['total_used_label' => '30 B']) === '30 B of 42 B used (71%)', 'The summary must name the volume as maximum.');
 $modeNote = new ReflectionMethod($widget, 'getModeNote');
-check(str_contains($modeNote->invoke($widget, $volumeLimited), 'add up to 66 B, more than the 42 B'), 'The note must explain the overbooked quotas.');
+$overrun = new ReflectionMethod($widget, 'getQuotaOverrunNote');
 $withQuota = $volumeLimited + ['site_quota_label' => '6 B', 'site_quota_count' => 11];
-check(str_contains($modeNote->invoke($widget, $withQuota), 'Storage quota per website: 6 B (11 websites, together 66 B).'), 'The note must name the quota per website.');
-$plainQuota = $withQuota;
+check(!str_contains($modeNote->invoke($widget, $withQuota), '66 B') && !str_contains($modeNote->invoke($widget, $withQuota), 'Storage quota per website'), 'Above the chart there must be no quota or overbooking note.');
+check($overrun->invoke($widget, $volumeLimited) === 'Note: Assigned quota (66 B) exceeds the available storage space on the system (42 B)', 'The overbooking note below the chart is wrong.');
+$networkTemplateData = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, ['network_storage_usage' => $volumeLimited]);
+check($networkTemplateData['footer_note_is_warning'] === true && str_starts_with($networkTemplateData['footer_note'], 'Note: Assigned quota'), 'The overbooking note must be marked as a warning.');
+$plainQuota = $volumeLimited;
 unset($plainQuota['capacity_bytes']);
 $plainQuota['total_max_bytes'] = 40;
-check(str_contains($modeNote->invoke($widget, $plainQuota), 'relative to the total available storage capacity of the network. Storage quota per website'), 'The quota note must also follow the regular note.');
+check($overrun->invoke($widget, $plainQuota) === '', 'Without overbooking there is no note below the chart.');
+check($overrun->invoke($widget, array_merge($volumeLimited, ['has_unlimited_site' => true])) === '', 'With unlimited websites there is no overbooking note.');
 $bigOther = $volumeLimited;
 $bigOther['volume_free_bytes'] = 1;
 $bigOtherRows = $group->invoke($widget, $build->invoke($widget, $bigOther, [

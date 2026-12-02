@@ -23,6 +23,6 @@ if ( ! defined( 'ABSPATH' ) ) {
     <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Internal trusted renderer output. ?>
     <?php echo $this->renderPieChart($items, $empty_message, ['center_title' => $center_title ?? '', 'center_value' => $center_value ?? '', 'aggregate_small_items' => false]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Internal trusted renderer output. ?>
     <?php if (!empty($footer_note) && !empty($items)) { ?>
-        <p class="rrze-msm-widget-as-of"><?php echo esc_html($footer_note); ?></p>
+        <p class="rrze-msm-widget-footnote<?php echo !empty($footer_note_is_warning) ? ' rrze-msm-widget-footnote-warning' : ''; ?>"><?php echo esc_html($footer_note); ?></p>
     <?php } ?>
 </section>

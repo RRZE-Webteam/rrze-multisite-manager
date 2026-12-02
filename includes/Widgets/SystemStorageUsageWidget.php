@@ -51,13 +51,6 @@ class SystemStorageUsageWidget extends Widgets {
                 ? __('Storage volume', 'rrze-multisite-manager')
                 : __('Measured', 'rrze-multisite-manager'),
             'center_value' => size_format($chart['volume_total'] > 0 ? $chart['volume_total'] : $chart['measured_total']),
-            'footer_note' => $chart['measured_at'] > 0
-                ? sprintf(
-                    /* translators: %s: date and time of the measurement. */
-                    __('As of: %s', 'rrze-multisite-manager'),
-                    wp_date(get_option('date_format') . ' ' . get_option('time_format'), $chart['measured_at'])
-                )
-                : '',
             'empty_message' => !empty($usage['is_running'])
                 ? __('The first measurement is running. It is shown when it is complete.', 'rrze-multisite-manager')
                 : __('Not measured yet. The measurement runs after the next dashboard metric run.', 'rrze-multisite-manager'),
@@ -67,12 +60,12 @@ class SystemStorageUsageWidget extends Widgets {
     /**
      * @param array<string, mixed> $usage system_storage_usage from the dashboard data
      * @param array<string, mixed> $network network_storage_usage from the dashboard data
-     * @return array{items: array<int, array<string, mixed>>, summary_label: string, notes: array<int, string>, volume_total: int, measured_total: int, measured_at: int}
+     * @return array{items: array<int, array<string, mixed>>, summary_label: string, notes: array<int, string>, volume_total: int, measured_total: int}
      */
     protected function buildChart(array $usage, array $network): array {
         $result = is_array($usage['result'] ?? null) ? $usage['result'] : [];
         $totals = is_array($result['totals'] ?? null) ? $result['totals'] : [];
-        $empty = ['items' => [], 'summary_label' => '', 'notes' => [], 'volume_total' => 0, 'measured_total' => 0, 'measured_at' => 0];
+        $empty = ['items' => [], 'summary_label' => '', 'notes' => [], 'volume_total' => 0, 'measured_total' => 0];
 
         if ($result === [] || $totals === []) {
             return $empty;
@@ -148,8 +141,8 @@ class SystemStorageUsageWidget extends Widgets {
         }
 
         // Scan time, file count and the origin of the upload values are in the
-        // info log (SystemStorageScanService) and the documentation; the chart
-        // only shows the date of the measurement below it.
+        // info log (SystemStorageScanService) and the documentation; the page
+        // header shows the date of the data.
         if (!empty($usage['is_running'])) {
             $notes[] = __('A new measurement is running.', 'rrze-multisite-manager');
         }
@@ -187,7 +180,6 @@ class SystemStorageUsageWidget extends Widgets {
             'notes' => $notes,
             'volume_total' => $uploadsOnVolume ? $volumeTotal : 0,
             'measured_total' => $measuredTotal,
-            'measured_at' => max(0, (int)($result['generated_at'] ?? 0)),
         ];
     }
 

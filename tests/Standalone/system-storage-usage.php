@@ -194,9 +194,9 @@ check($colors['WordPress core'] === '#2a78d6' && $colors['Plugins'] === '#c25d00
 check($colors['Free storage'] === '#d0d5dd' && $colors['Other data on the storage volume'] === '#98a2b3', 'Free storage must use the grey of the network widget.');
 check(count(array_unique($colors)) === 8, 'Every row needs its own colour.');
 check($chart['summary_label'] === '1200 B of 2000 B used (60%)', 'Summary: ' . $chart['summary_label']);
-check($chart['notes'] === [] && $chart['measured_at'] === 1764500000, 'Without special cases there is no note above the chart, only the measurement date: ' . implode(' ', $chart['notes']));
+check($chart['notes'] === [], 'Without special cases there is no note above the chart: ' . implode(' ', $chart['notes']));
 $templateData = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, ['system_storage_usage' => $usage, 'network_storage_usage' => $network]);
-check($templateData['mode_note'] === '' && $templateData['footer_note'] === 'As of: 30.11.2025 10:53', 'The as-of line is wrong: ' . $templateData['footer_note']);
+check($templateData['mode_note'] === '' && !array_key_exists('footer_note', $templateData), 'The widget must not show a line below the chart.');
 
 // Unknown websites and an unknown volume.
 $chart = $build->invoke($widget, array_merge($usage, ['volume_total_bytes' => null, 'volume_free_bytes' => null]), ['total_used_bytes' => 500, 'unknown_site_count' => 2]);
