@@ -134,7 +134,12 @@ trait MetricsServiceSiteTrait {
         return array_slice($results, 0, $limit);
     }
 
-    protected function getSummary(array $networkStorageUsage = []): array {
+    /**
+     * Network counters for the key figures, the website tabs and the
+     * Environment page. They are collected in the metric run because
+     * get_plugins() and wp_get_themes() read the plugin and theme files.
+     */
+    protected function getSummary(): array {
         $totalUsers = function_exists('get_user_count') ? (int)get_user_count() : 0;
         $superAdmins = function_exists('get_super_admins') ? count((array)get_super_admins()) : 0;
         $networkActivePlugins = (array)get_site_option('active_sitewide_plugins', []);
@@ -172,11 +177,6 @@ trait MetricsServiceSiteTrait {
             'network_active_plugins' => count($networkActivePlugins),
             'total_themes' => $totalThemes,
             'network_enabled_themes' => count($allowedThemes),
-            'total_storage_used_bytes' => (int)($networkStorageUsage['total_used_bytes'] ?? 0),
-            'total_storage_used_label' => (string)($networkStorageUsage['total_used_label'] ?? ''),
-            'total_storage_max_bytes' => (int)($networkStorageUsage['total_max_bytes'] ?? 0),
-            'total_storage_max_label' => (string)($networkStorageUsage['total_max_label'] ?? ''),
-            'has_unlimited_storage_site' => !empty($networkStorageUsage['has_unlimited_site']),
         ];
     }
 

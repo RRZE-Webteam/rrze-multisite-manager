@@ -93,6 +93,7 @@ class MetricsImplementationService {
     protected DashboardMetricsRefreshService $dashboardRefresh;
     protected DashboardMetricsBatchService $dashboardBatch;
     protected DashboardMetricsHistoryStore $dashboardHistory;
+    protected SystemStorageScanService $systemStorageScan;
     protected PluginThemeUsageMetricsService $pluginThemeUsageMetrics;
     /** @var array<int, array<string, mixed>>|null Request-local site rows from the dashboard cache. */
     protected ?array $dashboardSiteRowsById = null;
@@ -151,6 +152,7 @@ class MetricsImplementationService {
         );
         $this->dashboardBatch = new DashboardMetricsBatchService($this->dashboardRefresh);
         $this->dashboardHistory = new DashboardMetricsHistoryStore();
+        $this->systemStorageScan = new SystemStorageScanService($this->config);
         $this->pluginThemeUsageMetrics = new PluginThemeUsageMetricsService($this->settings, $this->config);
         $this->pluginThemeUsageMetrics->setUsageChangedCallback(fn(): int => $this->bumpDetailCacheVersion());
         $this->storageUploadScanner = new StorageUploadScannerService();
@@ -188,6 +190,7 @@ class MetricsImplementationService {
         add_action('init', [$this, 'ensureDetailCacheMaintenance'], 24);
         $this->pluginThemeUsageMetrics->register();
         $this->storageResources->register();
+        $this->systemStorageScan->register();
         $this->registerInvalidationHooks();
     }
 
@@ -710,9 +713,16 @@ class MetricsImplementationService {
                 $this->scheduleDashboardRefresh();
             }
 
-            return $this->hydrateDashboardThemeRuntimeState(
+            $dashboardData = $this->hydrateDashboardThemeRuntimeState(
                 $this->hydrateDashboardMetricSnapshots((array)($cached['data'] ?? []))
             );
+            $dashboardData['system_storage_usage'] = $this->systemStorageScan->getUsage();
+
+            if ($this->isCentralNetworkCronSite() && $this->isDashboardSchedulingEnabled()) {
+                $this->systemStorageScan->ensureFirstScan();
+            }
+
+            return $dashboardData;
         }
 
         $this->scheduleDashboardRefresh(5, true);
@@ -768,8 +778,7 @@ class MetricsImplementationService {
         $dashboardData['network_storage_usage'] = $this->buildDashboardStorageUsageFromSnapshots($siteOverview);
         $dashboardData['summary'] = $this->hydrateDashboardSummarySnapshot(
             (array)($dashboardData['summary'] ?? []),
-            $networkSnapshot,
-            (array)$dashboardData['network_storage_usage']
+            $networkSnapshot
         );
         // Website statuses can be changed directly from the overview and by
         // Core hooks between two complete dashboard metric runs. Keep their
@@ -864,18 +873,18 @@ class MetricsImplementationService {
         return $this->finalizeDashboardBatchStorageUsage($state);
     }
 
-    /** @param array<string, mixed> $summary @param array<string, mixed> $snapshot @param array<string, mixed> $storage */
-    protected function hydrateDashboardSummarySnapshot(array $summary, array $snapshot, array $storage): array {
+    /**
+     * Site counters from the persisted network snapshot. The storage values
+     * of the key figures are read by SummaryWidget from network_storage_usage.
+     *
+     * @param array<string, mixed> $summary @param array<string, mixed> $snapshot
+     */
+    protected function hydrateDashboardSummarySnapshot(array $summary, array $snapshot): array {
         $summary['total_sites'] = max(0, (int)($snapshot['websites_total'] ?? 0));
         $summary['active_sites'] = max(0, (int)($snapshot['websites_active'] ?? 0));
         $summary['archived_sites'] = max(0, (int)($snapshot['websites_archived'] ?? 0));
         $summary['spam_sites'] = max(0, (int)($snapshot['websites_blocked'] ?? 0));
         $summary['deleted_sites'] = max(0, (int)($snapshot['websites_deleted'] ?? 0));
-        $summary['total_storage_used_bytes'] = max(0, (int)($storage['total_used_bytes'] ?? 0));
-        $summary['total_storage_used_label'] = (string)($storage['total_used_label'] ?? '');
-        $summary['total_storage_max_bytes'] = max(0, (int)($storage['total_max_bytes'] ?? 0));
-        $summary['total_storage_max_label'] = (string)($storage['total_max_label'] ?? '');
-        $summary['has_unlimited_storage_site'] = !empty($storage['has_unlimited_site']);
 
         return $summary;
     }
@@ -1462,6 +1471,9 @@ class MetricsImplementationService {
 
             $this->finalizeDashboardRefreshBatchState($state);
             $this->clearDashboardCompositionEvents($runId);
+            // The system storage measurement (core, plugins, themes, logs)
+            // follows every completed metric run, in its own bounded steps.
+            $this->systemStorageScan->requestScan();
             $this->dashboardRefresh->resetBatchState();
             $this->scheduleDashboardRefresh(60, false);
             LoggingService::info(
@@ -1785,7 +1797,7 @@ class MetricsImplementationService {
         $this->themeSiteAggregate = null;
 
         return [
-            'summary' => $this->getSummary($networkStorageUsage),
+            'summary' => $this->getSummary(),
             'site_table_default_limit' => $this->getActivitySiteLimit(),
             'status_distribution' => $this->getStatusDistribution(),
             'operational_status_distribution' => $this->getOperationalStatusDistribution(),
@@ -2163,6 +2175,17 @@ class MetricsImplementationService {
         $state['total_used_bytes'] = (int)($state['total_used_bytes'] ?? 0) + (int)($partialState['total_used_bytes'] ?? 0);
         $state['total_max_bytes'] = (int)($state['total_max_bytes'] ?? 0) + (int)($partialState['total_max_bytes'] ?? 0);
         $state['has_unlimited_site'] = !empty($state['has_unlimited_site']) || !empty($partialState['has_unlimited_site']);
+        // Quota range per website; states of batches started before this
+        // field existed simply lack it.
+        foreach ([(int)($state['site_quota_min_bytes'] ?? 0), (int)($partialState['site_quota_min_bytes'] ?? 0)] as $quotaMin) {
+            if ($quotaMin > 0) {
+                $state['site_quota_min_bytes'] = isset($state['site_quota_min_bytes']) && (int)$state['site_quota_min_bytes'] > 0
+                    ? min((int)$state['site_quota_min_bytes'], $quotaMin)
+                    : $quotaMin;
+            }
+        }
+        $state['site_quota_max_bytes'] = max((int)($state['site_quota_max_bytes'] ?? 0), (int)($partialState['site_quota_max_bytes'] ?? 0));
+        $state['site_quota_count'] = (int)($state['site_quota_count'] ?? 0) + (int)($partialState['site_quota_count'] ?? 0);
         $state['unknown_site_count'] = (int)($state['unknown_site_count'] ?? 0) + (int)($partialState['unknown_site_count'] ?? 0);
     }
 
@@ -10818,6 +10841,14 @@ class MetricsImplementationService {
         $storageState['total_used_bytes'] = (int)($storageState['total_used_bytes'] ?? 0) + max(0, $usedBytes);
         $storageState['total_max_bytes'] = (int)($storageState['total_max_bytes'] ?? 0) + max(0, $maxBytes);
 
+        if ($maxBytes > 0) {
+            $storageState['site_quota_min_bytes'] = isset($storageState['site_quota_min_bytes']) && (int)$storageState['site_quota_min_bytes'] > 0
+                ? min((int)$storageState['site_quota_min_bytes'], $maxBytes)
+                : $maxBytes;
+            $storageState['site_quota_max_bytes'] = max((int)($storageState['site_quota_max_bytes'] ?? 0), $maxBytes);
+            $storageState['site_quota_count'] = (int)($storageState['site_quota_count'] ?? 0) + 1;
+        }
+
         if (!empty($storage['is_unlimited'])) {
             $storageState['has_unlimited_site'] = true;
         }
@@ -10849,6 +10880,19 @@ class MetricsImplementationService {
         $totalMaxBytes = (int)($storageState['total_max_bytes'] ?? 0);
         $hasUnlimitedSite = !empty($storageState['has_unlimited_site']);
         $unknownSiteCount = (int)($storageState['unknown_site_count'] ?? 0);
+        $volume = $this->getUploadVolumeCapacity();
+        // Quotas are often overbooked: their sum can exceed the storage volume
+        // that holds the upload directories. The smaller value is the limit.
+        $capacityBytes = ($volume['total'] !== null && $volume['total'] < $totalMaxBytes) ? $volume['total'] : $totalMaxBytes;
+        $siteQuotaMin = max(0, (int)($storageState['site_quota_min_bytes'] ?? 0));
+        $siteQuotaMax = max(0, (int)($storageState['site_quota_max_bytes'] ?? 0));
+        $siteQuotaLabel = '';
+
+        if ($siteQuotaMax > 0) {
+            $siteQuotaLabel = ($siteQuotaMin > 0 && $siteQuotaMin < $siteQuotaMax)
+                ? sprintf(/* translators: 1: smallest storage quota of a website, 2: largest storage quota of a website. */ __('%1$s to %2$s', 'rrze-multisite-manager'), size_format($siteQuotaMin), size_format($siteQuotaMax))
+                : size_format($siteQuotaMax);
+        }
 
         return [
             'items' => $items,
@@ -10859,11 +10903,37 @@ class MetricsImplementationService {
             'unknown_site_count' => $unknownSiteCount,
             'total_max_bytes' => $totalMaxBytes,
             'total_max_label' => $totalMaxBytes > 0 ? size_format($totalMaxBytes) : '',
-            'percent' => (!$hasUnlimitedSite && $unknownSiteCount === 0 && $totalMaxBytes > 0)
-                ? (int)round(($totalUsedBytes / $totalMaxBytes) * 100)
+            'percent' => (!$hasUnlimitedSite && $unknownSiteCount === 0 && $capacityBytes > 0)
+                ? (int)round(($totalUsedBytes / $capacityBytes) * 100)
                 : null,
             'has_unlimited_site' => $hasUnlimitedSite,
+            'capacity_bytes' => $capacityBytes,
+            'capacity_label' => $capacityBytes > 0 ? size_format($capacityBytes) : '',
+            'site_quota_count' => max(0, (int)($storageState['site_quota_count'] ?? 0)),
+            'site_quota_label' => $siteQuotaLabel,
+            'volume_total_bytes' => $volume['total'],
+            'volume_total_label' => $volume['total'] !== null ? size_format($volume['total']) : '',
+            'volume_free_label' => $volume['free'] !== null ? size_format($volume['free']) : '',
+            'volume_free_bytes' => $volume['free'],
         ];
+    }
+
+    /**
+     * Size and free space of the file system that holds the upload directory,
+     * or null where PHP cannot determine them (function disabled, open_basedir,
+     * remote file systems that do not report a size).
+     *
+     * @return array{total: ?int, free: ?int}
+     */
+    protected function getUploadVolumeCapacity(): array {
+        $uploads = function_exists('wp_upload_dir') ? wp_upload_dir(null, false) : [];
+        $path = is_array($uploads) ? (string)($uploads['basedir'] ?? '') : '';
+
+        if ($path === '' && defined('WP_CONTENT_DIR')) {
+            $path = (string)WP_CONTENT_DIR;
+        }
+
+        return SystemStorageScanService::getVolumeCapacity($path);
     }
 
     protected function accumulateDashboardBatchEditorUsage(array &$editorState, int $siteId): void {

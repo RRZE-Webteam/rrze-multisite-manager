@@ -291,6 +291,12 @@
     color: var(--rrze-msm-muted);
 }
 
+.rrze-msm-widget-as-of {
+    margin: var(--rrze-msm-space-12) 0 0;
+    font-size: var(--rrze-msm-font-size-sm);
+    color: var(--rrze-msm-muted);
+}
+
 .rrze-msm-table th,
 .rrze-msm-table td {
     vertical-align: top;

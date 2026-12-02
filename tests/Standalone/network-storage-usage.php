@@ -186,6 +186,49 @@ $accumulate->invokeArgs($metrics, $args);
 $usage = $finalize->invoke($metrics, $state);
 check($usage['unknown_site_count'] === 1 && $usage['percent'] === null, 'A website without WordPress value must be unknown.');
 
+// Quota per website: one size, or a range if websites differ; partial
+// states of a batch are merged, states without the fields are tolerated.
+check($usage['site_quota_label'] === '1000 B' && $usage['site_quota_count'] === 3, 'Equal quotas must be shown as one size.');
+$quotaState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$args = [&$quotaState, 20, 'Small quota', ['max_bytes' => 500], 1];
+$accumulate->invokeArgs($metrics, $args);
+$partialState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$args = [&$partialState, 21, 'Large quota', ['max_bytes' => 4000], 1];
+$accumulate->invokeArgs($metrics, $args);
+$args = [&$partialState, 22, 'Unlimited', ['max_bytes' => 0, 'is_unlimited' => true], 1];
+$accumulate->invokeArgs($metrics, $args);
+$merge = new ReflectionMethod($metrics, 'mergeDashboardStorageUsageState');
+$mergeArgs = [&$quotaState, $partialState];
+$merge->invokeArgs($metrics, $mergeArgs);
+$quotaUsage = $finalize->invoke($metrics, $quotaState);
+check($quotaUsage['site_quota_label'] === '500 B to 4000 B' && $quotaUsage['site_quota_count'] === 2, 'Different quotas must be shown as a range: ' . $quotaUsage['site_quota_label']);
+$oldState = ['items' => [], 'total_used_bytes' => 0, 'total_max_bytes' => 0];
+$mergeArgs = [&$oldState, ['total_max_bytes' => 10]];
+$merge->invokeArgs($metrics, $mergeArgs);
+check($finalize->invoke($metrics, $oldState)['site_quota_label'] === '', 'States without quota fields must not produce a quota label.');
+// Overbooked quotas: 11 websites x 6 GB on a 42 GB volume. The capacity is
+// the volume, not the quota sum; an unknown volume keeps the quota sum.
+class TestVolumeMetrics extends RRZE\MultisiteManager\Metrics\MetricsImplementationService {
+    public array $volume = ['total' => null, 'free' => null];
+
+    public function __construct() {
+    }
+
+    protected function getUploadVolumeCapacity(): array {
+        return $this->volume;
+    }
+}
+
+$volumeMetrics = new TestVolumeMetrics();
+$volumeState = ['items' => [], 'total_used_bytes' => 30, 'total_max_bytes' => 66, 'has_unlimited_site' => false, 'unknown_site_count' => 0];
+$volumeMetrics->volume = ['total' => 42, 'free' => 8];
+$volumeUsage = $finalize->invoke($volumeMetrics, $volumeState);
+check($volumeUsage['capacity_bytes'] === 42 && $volumeUsage['total_max_bytes'] === 66, 'A volume smaller than the quota sum must become the capacity.');
+check($volumeUsage['percent'] === 71 && $volumeUsage['capacity_label'] === '42 B', 'The percentage must refer to the volume: ' . var_export($volumeUsage['percent'], true));
+$volumeMetrics->volume = ['total' => 500, 'free' => 400];
+check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'A larger volume must not raise the capacity above the quota sum.');
+$volumeMetrics->volume = ['total' => null, 'free' => null];
+check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'Without a volume size the quota sum stays the capacity.');
 // 3. Widget builds the chart rows
 $widget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget::class))->newInstanceWithoutConstructor();
 $build = new ReflectionMethod($widget, 'buildStorageUsageItems');
@@ -235,9 +278,59 @@ $manyRows = $group->invoke($widget, $build->invoke($widget, $manyUsage, $many));
 check(count($manyRows) === 9 && in_array('Other websites (2)', array_column($manyRows, 'label'), true), 'At most eight websites may be shown individually.');
 check(count(array_unique(array_column($manyRows, 'color'))) === 9, 'Colours must not repeat.');
 
+// Volume limit: free space is the smaller of remaining capacity and free
+// space on the volume; the rest of the volume is other data, shown before
+// the free storage. Old payloads without capacity_bytes keep the quota sum.
+$volumeLimited = [
+    'total_used_bytes' => 30,
+    'total_max_bytes' => 66,
+    'capacity_bytes' => 42,
+    'volume_total_bytes' => 42,
+    'volume_free_bytes' => 8,
+    'has_unlimited_site' => false,
+    'unknown_site_count' => 0,
+];
+$volumeRows = $group->invoke($widget, $build->invoke($widget, $volumeLimited, [
+    ['label' => 'A', 'value' => 20, 'site_id' => 1],
+    ['label' => 'B', 'value' => 10, 'site_id' => 2],
+]));
+check(array_column($volumeRows, 'label') === ['A', 'B', 'Other data on the storage volume', 'Free storage'], 'Unexpected volume rows: ' . implode(', ', array_column($volumeRows, 'label')));
+check(array_sum(array_column($volumeRows, 'value')) === 42 && $volumeRows[3]['value'] === 8 && $volumeRows[2]['value'] === 4, 'The chart must add up to the volume size.');
+check(count(array_unique(array_column($volumeRows, 'color'))) === 4, 'The other-data row needs its own colour.');
+$summaryLabel = new ReflectionMethod($widget, 'getSummaryLabel');
+check($summaryLabel->invoke($widget, $volumeLimited + ['total_used_label' => '30 B']) === '30 B of 42 B used (71%)', 'The summary must name the volume as maximum.');
+$modeNote = new ReflectionMethod($widget, 'getModeNote');
+check(str_contains($modeNote->invoke($widget, $volumeLimited), 'add up to 66 B, more than the 42 B'), 'The note must explain the overbooked quotas.');
+$withQuota = $volumeLimited + ['site_quota_label' => '6 B', 'site_quota_count' => 11];
+check(str_contains($modeNote->invoke($widget, $withQuota), 'Storage quota per website: 6 B (11 websites, together 66 B).'), 'The note must name the quota per website.');
+$plainQuota = $withQuota;
+unset($plainQuota['capacity_bytes']);
+$plainQuota['total_max_bytes'] = 40;
+check(str_contains($modeNote->invoke($widget, $plainQuota), 'relative to the total available storage capacity of the network. Storage quota per website'), 'The quota note must also follow the regular note.');
+$bigOther = $volumeLimited;
+$bigOther['volume_free_bytes'] = 1;
+$bigOtherRows = $group->invoke($widget, $build->invoke($widget, $bigOther, [
+    ['label' => 'A', 'value' => 20, 'site_id' => 1],
+    ['label' => 'B', 'value' => 10, 'site_id' => 2],
+]));
+check(array_column($bigOtherRows, 'label') === ['A', 'Other data on the storage volume', 'B', 'Free storage'], 'Other data on the volume must take its place by size: ' . implode(', ', array_column($bigOtherRows, 'label')));
+$oldPayload = $volumeLimited;
+unset($oldPayload['capacity_bytes'], $oldPayload['volume_total_bytes'], $oldPayload['volume_free_bytes']);
+$oldRows = $build->invoke($widget, $oldPayload, [['label' => 'A', 'value' => 30, 'site_id' => 1]]);
+check(end($oldRows)['value'] === 36 && count($oldRows) === 2, 'Old payloads must keep the quota sum as capacity.');
+// Key figures: "of X" names the storage volume, not the quota sum.
+$summaryWidget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\SummaryWidget::class))->newInstanceWithoutConstructor();
+$storageDetail = new ReflectionMethod($summaryWidget, 'getStorageDetail');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 42 GB, quota per website 6 GB', 'The key figure must name the volume size.');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'has_unlimited_site' => true]) === 'of 42 GB', 'With a known volume, unlimited websites do not hide the size.');
+check($storageDetail->invoke($summaryWidget, ['capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 66 GB, quota per website 6 GB', 'Without a volume size the previous maximum stays.');
+check($storageDetail->invoke($summaryWidget, ['has_unlimited_site' => true]) === 'at least one site is unlimited', 'Unlimited websites without volume size keep their note.');
+$storageUsage = new ReflectionMethod($summaryWidget, 'getStorageUsage');
+check($storageUsage->invoke($summaryWidget, ['network_storage_usage' => ['total_used_bytes' => 5], 'summary' => ['total_storage_used_bytes' => 9]])['total_used_bytes'] === 5, 'The key figure must read network_storage_usage.');
+check($storageUsage->invoke($summaryWidget, ['summary' => ['total_storage_used_bytes' => 9, 'storage_volume_total_label' => '42 GB']])['volume_total_label'] === '42 GB', 'Old payloads must fall back to the summary copies.');
 $unknown = $capacity;
 $unknown['unknown_site_count'] = 2;
 $items = $build->invoke($widget, $unknown, $unknown['items']);
 check(!in_array('Free storage', array_column($items, 'label'), true), 'Free storage must not be shown while websites are unknown.');
 
-echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, widget chart rows.\n";
+echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, widget chart rows, capacity limited by the storage volume.\n";

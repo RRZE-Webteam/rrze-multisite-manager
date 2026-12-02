@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\Widgets;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -11,21 +13,8 @@ defined('ABSPATH') || exit;
  * dashboard metric run; this class shapes them for the chart.
  */
 class NetworkStorageUsageWidget extends Widgets {
-    protected const OTHER_SHARE_THRESHOLD = 0.05;
-    /**
-     * Distinct colours for the individually shown websites, in order of size.
-     * Eight-slot categorical palette, checked for colour-vision deficiencies
-     * (adjacent CVD separation and normal-vision distance pass). Some slots
-     * have less than 3:1 contrast to the surface; the legend and the percentage
-     * labels on the slices carry the values, so identity never relies on
-     * colour alone. At most this many websites are shown individually; all
-     * others are combined, a colour is never reused.
-     */
-    protected const SITE_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
-    /** "Other websites": dark neutral grey, clearly apart from the free storage. */
-    protected const OTHER_COLOR = '#667085';
-    /** Free storage: light grey, as in the WordPress storage display. */
-    protected const FREE_COLOR = '#d0d5dd';
+    // Colours and the grouping threshold are in Config::STORAGE_CHART_COLORS
+    // and Config::NETWORK_STORAGE_OTHER_SHARE_THRESHOLD.
 
     public function getId(): string {
         return 'network_storage_usage';
@@ -61,7 +50,7 @@ class NetworkStorageUsageWidget extends Widgets {
                 ? __('Maximum', 'rrze-multisite-manager')
                 : __('Used', 'rrze-multisite-manager'),
             'center_value' => $this->hasCapacityMode($storageUsage)
-                ? (string)($storageUsage['total_max_label'] ?? '')
+                ? $this->getCapacityLabel($storageUsage)
                 : (string)($storageUsage['total_used_label'] ?? ''),
             'empty_message' => __('No storage usage data available.', 'rrze-multisite-manager'),
         ];
@@ -80,9 +69,7 @@ class NetworkStorageUsageWidget extends Widgets {
         $siteItems = [];
         $item = [];
         $index = 0;
-        $totalUsedBytes = max(0, (int)($storageUsage['total_used_bytes'] ?? 0));
-        $totalMaxBytes = max(0, (int)($storageUsage['total_max_bytes'] ?? 0));
-        $freeBytes = 0;
+        $capacity = $this->resolveCapacity($storageUsage);
 
         foreach ($items as $item) {
             // Cached payloads of older versions already contain the free
@@ -101,21 +88,75 @@ class NetworkStorageUsageWidget extends Widgets {
 
         usort($siteItems, [self::class, 'compareStorageUsageItems']);
 
-        if ($this->hasCapacityMode($storageUsage) && $totalMaxBytes > 0) {
-            $freeBytes = max(0, $totalMaxBytes - $totalUsedBytes);
+        if ($this->hasCapacityMode($storageUsage) && $capacity['max'] > 0) {
+            if ($capacity['other'] > 0) {
+                $siteItems[] = [
+                    'label' => __('Other data on the storage volume', 'rrze-multisite-manager'),
+                    'value' => $capacity['other'],
+                    'value_label' => size_format($capacity['other']),
+                    'color' => Config::STORAGE_CHART_COLORS['volume_other'],
+                    'is_volume_other' => true,
+                ];
+            }
 
-            if ($freeBytes > 0) {
+            if ($capacity['free'] > 0) {
                 $siteItems[] = [
                     'label' => __('Free storage', 'rrze-multisite-manager'),
-                    'value' => $freeBytes,
-                    'value_label' => size_format($freeBytes),
-                    'color' => self::FREE_COLOR,
+                    'value' => $capacity['free'],
+                    'value_label' => size_format($capacity['free']),
+                    'color' => Config::STORAGE_CHART_COLORS['free'],
                     'is_free_storage' => true,
                 ];
             }
         }
 
         return $siteItems;
+    }
+
+    /**
+     * Capacity for the chart. The sum of the website quotas can exceed the
+     * storage volume (overbooked quotas, e.g. 11 websites x 6 GB on a 42 GB
+     * volume); the aggregation passes the smaller value as capacity_bytes. Free storage is limited by
+     * both the remaining quota and the free space on the volume. If the volume
+     * is the limit, space taken there by other data (WordPress, other files)
+     * is shown as its own row, so that the chart adds up to the capacity.
+     * Payloads of older versions have no volume values and keep the quota sum.
+     *
+     * @param array<string, mixed> $storageUsage
+     * @return array{max: int, free: int, other: int, quota_max: int, volume_limited: bool}
+     */
+    protected function resolveCapacity(array $storageUsage): array {
+        $usedBytes = max(0, (int)($storageUsage['total_used_bytes'] ?? 0));
+        $quotaMax = max(0, (int)($storageUsage['total_max_bytes'] ?? 0));
+        // capacity_bytes is the smaller of quota sum and volume size, set by
+        // the metric aggregation; older payloads lack it.
+        $max = array_key_exists('capacity_bytes', $storageUsage) && is_numeric($storageUsage['capacity_bytes'])
+            ? max(0, (int)$storageUsage['capacity_bytes'])
+            : $quotaMax;
+        $volumeFree = array_key_exists('volume_free_bytes', $storageUsage) && is_numeric($storageUsage['volume_free_bytes'])
+            ? max(0, (int)$storageUsage['volume_free_bytes'])
+            : null;
+        $volumeLimited = $max > 0 && $max < $quotaMax;
+        $free = max(0, $max - $usedBytes);
+
+        if ($volumeFree !== null) {
+            $free = min($free, $volumeFree);
+        }
+
+        return [
+            'max' => $max,
+            'free' => $free,
+            'other' => $volumeLimited ? max(0, $max - $usedBytes - $free) : 0,
+            'quota_max' => $quotaMax,
+            'volume_limited' => $volumeLimited,
+        ];
+    }
+
+    /** @param array<string, mixed> $storageUsage */
+    protected function getCapacityLabel(array $storageUsage): string {
+        $capacity = $this->resolveCapacity($storageUsage);
+
+        return $capacity['max'] > 0 ? size_format($capacity['max']) : '';
     }
 
     /** @param array<string, mixed> $left @param array<string, mixed> $right */
@@ -159,6 +200,7 @@ class NetworkStorageUsageWidget extends Widgets {
         $share = 0.0;
         $siteRows = [];
         $freeRow = [];
+        $volumeOtherRow = [];
         $rows = [];
 
         foreach ($items as $item) {
@@ -177,11 +219,16 @@ class NetworkStorageUsageWidget extends Widgets {
                 continue;
             }
 
+            if (!empty($item['is_volume_other'])) {
+                $volumeOtherRow = $item;
+                continue;
+            }
+
             $value = max(0, (int)($item['value'] ?? 0));
             $share = $totalBytes > 0 ? $value / $totalBytes : 0.0;
 
-            if ($share > self::OTHER_SHARE_THRESHOLD && count($siteRows) < count(self::SITE_COLORS)) {
-                $item['color'] = self::SITE_COLORS[count($siteRows)];
+            if ($share > Config::NETWORK_STORAGE_OTHER_SHARE_THRESHOLD && count($siteRows) < count(Config::STORAGE_CHART_COLORS['network_sites'])) {
+                $item['color'] = Config::STORAGE_CHART_COLORS['network_sites'][count($siteRows)];
                 $siteRows[] = $item;
                 continue;
             }
@@ -201,12 +248,17 @@ class NetworkStorageUsageWidget extends Widgets {
                 ),
                 'value' => $otherBytes,
                 'value_label' => size_format($otherBytes),
-                'color' => self::OTHER_COLOR,
+                'color' => Config::STORAGE_CHART_COLORS['other_websites'],
             ];
         }
 
+        if (!empty($volumeOtherRow)) {
+            $rows[] = $volumeOtherRow;
+        }
+
         // Site colours were assigned by site rank above; sorting afterwards
-        // only moves the combined row to its place by size.
+        // only moves the combined row and other data on the volume to their
+        // place by size. Free storage stays last.
         usort($rows, [self::class, 'compareStorageUsageItems']);
 
         if (!empty($freeRow)) {
@@ -218,9 +270,10 @@ class NetworkStorageUsageWidget extends Widgets {
 
     protected function getSummaryLabel(array $storageUsage): string {
         $usedLabel = (string)($storageUsage['total_used_label'] ?? '');
-        $maxLabel = (string)($storageUsage['total_max_label'] ?? '');
-        $percent = isset($storageUsage['percent']) && is_int($storageUsage['percent'])
-            ? (int)$storageUsage['percent']
+        $capacity = $this->resolveCapacity($storageUsage);
+        $maxLabel = $this->getCapacityLabel($storageUsage);
+        $percent = $capacity['max'] > 0
+            ? (int)round((max(0, (int)($storageUsage['total_used_bytes'] ?? 0)) / $capacity['max']) * 100)
             : null;
 
         if (!$this->hasCapacityMode($storageUsage)) {
@@ -253,6 +306,34 @@ class NetworkStorageUsageWidget extends Widgets {
         return '';
     }
 
+    /**
+     * Adds the storage quota per website and the number of websites with a
+     * quota, so that the maximum can be traced. Older payloads lack the values.
+     *
+     * @param array<string, mixed> $storageUsage
+     */
+    protected function appendQuotaNote(array $storageUsage, string $note): string {
+        $quotaLabel = (string)($storageUsage['site_quota_label'] ?? '');
+        $quotaCount = (int)($storageUsage['site_quota_count'] ?? 0);
+
+        if ($quotaLabel === '' || $quotaCount <= 0) {
+            return $note;
+        }
+
+        return $note . ' ' . sprintf(
+            /* translators: 1: storage quota per website (one size or a range), 2: number of websites, 3: sum of all quotas. */
+            _n(
+                'Storage quota per website: %1$s (%2$s website, together %3$s).',
+                'Storage quota per website: %1$s (%2$s websites, together %3$s).',
+                $quotaCount,
+                'rrze-multisite-manager'
+            ),
+            $quotaLabel,
+            number_format_i18n($quotaCount),
+            size_format(max(0, (int)($storageUsage['total_max_bytes'] ?? 0)))
+        );
+    }
+
     protected function getModeNote(array $storageUsage): string {
         if (!empty($storageUsage['unknown_site_count'])) {
             return sprintf(
@@ -267,7 +348,18 @@ class NetworkStorageUsageWidget extends Widgets {
             );
         }
         if (empty($storageUsage['has_unlimited_site'])) {
-            return __('The pie chart shows the used storage share per website relative to the total available storage capacity of the network.', 'rrze-multisite-manager');
+            $capacity = $this->resolveCapacity($storageUsage);
+
+            if ($capacity['volume_limited']) {
+                return $this->appendQuotaNote($storageUsage, sprintf(
+                    /* translators: 1: sum of all website quotas, 2: size of the storage volume. */
+                    __('The storage quotas of all websites add up to %1$s, more than the %2$s of the storage volume. The pie chart therefore uses the size of the storage volume; space taken there by other data is shown separately.', 'rrze-multisite-manager'),
+                    size_format($capacity['quota_max']),
+                    size_format($capacity['max'])
+                ));
+            }
+
+            return $this->appendQuotaNote($storageUsage, __('The pie chart shows the used storage share per website relative to the total available storage capacity of the network.', 'rrze-multisite-manager'));
         }
 
         return __('At least one website has unlimited storage. Therefore, the pie chart shows only the distribution of currently used storage per website.', 'rrze-multisite-manager');

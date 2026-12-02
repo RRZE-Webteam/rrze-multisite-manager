@@ -12,5 +12,6 @@ nbproject
 
 ### LLM workbook and local measurements ###
 /LLM-WORKBOOK.md
+/LLM-CHANGELOG.md
 /doc/operational-measurements.md
 /.claude/
