@@ -61,6 +61,9 @@ class Config {
     // Longest website URL in the legend of the network storage chart (in
     // characters); longer URLs are shortened in the middle.
     public const NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH = 40;
+    // Shortest search term of the website search above website tables
+    // (SiteOverviewWidget); shorter terms are ignored.
+    public const SITE_TABLE_SEARCH_MIN_LENGTH = 3;
     // Time limit per website for WordPress' get_dirsize() in the dashboard
     // metric run (SiteSpaceUsageService).
     public const SITE_SPACE_USAGE_TIME_LIMIT_SECONDS = 5.0;
@@ -75,6 +78,37 @@ class Config {
         'busy_retry_seconds' => 120,
         'stale_state_seconds' => 86400,
     ];
+    // Folders that plugins create in the uploads directory for their own files
+    // (first level below the upload base directory, e.g. uploads/ws-form or
+    // uploads/sites/7/ws-form). The storage analysis does not list their
+    // files as unused but assigns them to the plugin; a folder may only be
+    // deleted while its plugin is not active on the website. Default of the
+    // network setting "Plugin folders in the uploads directory": exactly one
+    // plugin directory (slug) per folder. Editions of the same plugin count
+    // as the plugin, too: "ws-form" also covers "ws-form-pro", "wpforms"
+    // also "wpforms-lite" (PluginUploadFolderService::matchesPluginSlug()).
+    public const STORAGE_PLUGIN_UPLOAD_FOLDER_DEFAULTS = [
+        ['folder' => 'ws-form', 'plugin' => 'ws-form'],
+        ['folder' => 'elementor', 'plugin' => 'elementor'],
+        ['folder' => 'wpforms', 'plugin' => 'wpforms'],
+        ['folder' => 'gravity_forms', 'plugin' => 'gravityforms'],
+        ['folder' => 'wpcf7_uploads', 'plugin' => 'contact-form-7'],
+        ['folder' => 'woocommerce_uploads', 'plugin' => 'woocommerce'],
+        ['folder' => 'wc-logs', 'plugin' => 'woocommerce'],
+    ];
+    // Upload folders that must never be assigned to a plugin: "sites" holds
+    // the uploads of all other websites on the main site.
+    public const STORAGE_PLUGIN_UPLOAD_FOLDER_RESERVED = ['sites', '.', '..'];
+    // Upload folders in which a plugin keeps media library attachments that it
+    // protects (folder => plugin directory). rrze-ac moves protected
+    // attachments to uploads/_protected and serves them through rewrite
+    // rules. The storage analysis marks these folders and warns if their
+    // plugin is not active; they are never deletable as a whole and cannot
+    // be assigned as plugin folders.
+    public const STORAGE_PROTECTED_UPLOAD_FOLDERS = ['_protected' => 'rrze-ac'];
+    // Time budget for deleting a plugin folder in one request; a larger folder
+    // is deleted in several requests.
+    public const STORAGE_PLUGIN_UPLOAD_FOLDER_DELETE_SECONDS = 20.0;
     // Log files for the system storage measurement (SystemStorageScanService).
     // "directories" are relative to WP_CONTENT_DIR; everything below them
     // counts as logs. "files" are case-insensitive fnmatch() patterns for file
@@ -712,6 +746,13 @@ class Config {
                         'max' => 720,
                     ],
                     [
+                        'name' => 'storage_analysis_plugin_upload_folders',
+                        'label' => __('Plugin folders in the uploads directory', 'rrze-multisite-manager'),
+                        'desc' => __('Folders that plugins create in the uploads directory of a website for their own files. The storage analysis assigns their files to the plugin instead of listing them as unused. A folder can only be deleted while its plugin is not active on the website; editions such as "-pro" or "-lite" count as the plugin. One plugin per folder; empty rows are ignored.', 'rrze-multisite-manager'),
+                        'type' => 'plugin_folder_map',
+                        'default' => self::STORAGE_PLUGIN_UPLOAD_FOLDER_DEFAULTS,
+                    ],
+                    [
                         'name' => 'storage_analysis_orphan_files_limit',
                         'label' => __('Maximum number of files for the orphan check', 'rrze-multisite-manager'),
                         'desc' => __('Only the largest potentially orphaned files up to this limit are checked for references in post and page content. The total number of detected files remains visible.', 'rrze-multisite-manager'),
@@ -914,6 +955,38 @@ class Config {
 
     public function getStorageAnalysisLargeBatchHook(): string {
         return (string)($this->config['constants']['storage_analysis_large_batch_hook'] ?? 'rrze_msm_run_site_storage_analysis_large_batch');
+    }
+
+    /**
+     * Plugin folders in the uploads directory: folder => plugin directory
+     * (slug), one assignment per folder. Without a saved setting the defaults
+     * apply. Older saved lists with several rows for one folder keep the
+     * first row.
+     *
+     * @return array<string, string>
+     */
+    public function getStoragePluginUploadFolders(): array {
+        $options = get_site_option($this->getOptionName(), []);
+        $rows = is_array($options) && array_key_exists('monitoring_storage_analysis_plugin_upload_folders', $options) && is_array($options['monitoring_storage_analysis_plugin_upload_folders'])
+            ? $options['monitoring_storage_analysis_plugin_upload_folders']
+            : self::STORAGE_PLUGIN_UPLOAD_FOLDER_DEFAULTS;
+        $map = [];
+        $row = [];
+        $folder = '';
+        $plugin = '';
+
+        foreach ($rows as $row) {
+            $folder = is_array($row) ? (string)($row['folder'] ?? '') : '';
+            $plugin = is_array($row) ? (string)($row['plugin'] ?? '') : '';
+
+            if ($folder === '' || $plugin === '' || isset($map[$folder]) || in_array($folder, self::STORAGE_PLUGIN_UPLOAD_FOLDER_RESERVED, true) || isset(self::STORAGE_PROTECTED_UPLOAD_FOLDERS[$folder])) {
+                continue;
+            }
+
+            $map[$folder] = $plugin;
+        }
+
+        return $map;
     }
 
     public function getStorageAnalysisOrphanFilesLimit(): int {

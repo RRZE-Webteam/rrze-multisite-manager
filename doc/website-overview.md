@@ -6,7 +6,7 @@ The Website overview lists network sites with their most recently known metrics 
 
 ## Contents and filters
 
-The page provides status views for active, archived, blocked, and marked-for-deletion sites, as well as technical states such as provisioning, missing DNS, or unavailability. Search filters by title or URL.
+The page provides status views for active, archived, blocked, and marked-for-deletion sites, as well as technical states such as provisioning, missing DNS, or unavailability. Search filters by title or URL (at least three characters, `Config::SITE_TABLE_SEARCH_MIN_LENGTH`; search functions in `Widgets\SiteOverviewWidget`).
 
 The table shows, among other things, site, registration, last activity, administrator, role and content counts, storage use, and quick actions. The exact columns can vary by view and permission.
 

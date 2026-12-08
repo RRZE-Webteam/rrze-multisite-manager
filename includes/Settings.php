@@ -1518,6 +1518,11 @@ class Settings {
             return;
         }
 
+        if ($type === 'plugin_folder_map') {
+            $this->renderPluginFolderMapInput($fieldId, $inputName, is_array($value) ? $value : []);
+            return;
+        }
+
         if ($type === 'multiselect') {
             $choices = is_array($field['choices'] ?? null) ? $field['choices'] : [];
             $selectedValues = array_map('strval', is_array($value) ? $value : []);
@@ -1544,6 +1549,142 @@ class Settings {
         }
 
         echo '<input class="regular-text" type="text" id="' . esc_attr($fieldId) . '" name="' . esc_attr($inputName) . '" value="' . esc_attr((string)$value) . '">';
+    }
+
+    /**
+     * Rows "folder in the uploads directory → plugin", one per folder, each
+     * with a remove button. "Add folder" appends a row from the <template>
+     * (initPluginFolderMap() in the admin script). Without JavaScript, a row
+     * is removed by clearing its folder name; an empty list shows one empty
+     * row so that a first entry is possible.
+     *
+     * @param array<int, mixed> $rows
+     */
+    protected function renderPluginFolderMapInput(string $fieldId, string $inputName, array $rows): void {
+        $plugins = $this->getInstalledPluginDirectories();
+        $row = [];
+        $index = 0;
+
+        $rows = array_values(array_filter($rows, 'is_array'));
+
+        if ($rows === []) {
+            $rows = [[]];
+        }
+
+        echo '<div class="rrze-msm-plugin-folder-map-wrap">';
+        // Marks the field as submitted, so that removing every row saves an
+        // empty list instead of keeping the stored one.
+        echo '<input type="hidden" name="' . esc_attr($inputName . '[__present]') . '" value="1">';
+        echo '<table class="widefat striped rrze-msm-plugin-folder-map" id="' . esc_attr($fieldId) . '">';
+        echo '<thead><tr><th scope="col">' . esc_html__('Folder in the uploads directory', 'rrze-multisite-manager') . '</th><th scope="col">' . esc_html__('Plugin', 'rrze-multisite-manager') . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__('Action', 'rrze-multisite-manager') . '</span></th></tr></thead>';
+        echo '<tbody>';
+
+        foreach ($rows as $row) {
+            $this->renderPluginFolderMapRow($fieldId, $inputName, (string)$index, (string)($row['folder'] ?? ''), (string)($row['plugin'] ?? ''), $plugins);
+            $index++;
+        }
+
+        echo '</tbody></table>';
+        echo '<template class="rrze-msm-plugin-folder-map-template">';
+        $this->renderPluginFolderMapRow($fieldId, $inputName, '__INDEX__', '', '', $plugins);
+        echo '</template>';
+        echo '<p><button type="button" class="button rrze-msm-plugin-folder-map-add" data-next-index="' . esc_attr((string)$index) . '">' . esc_html__('Add folder', 'rrze-multisite-manager') . '</button></p>';
+        echo '</div>';
+    }
+
+    /** @param array<string, string> $plugins installed plugin directories */
+    protected function renderPluginFolderMapRow(string $fieldId, string $inputName, string $index, string $folder, string $plugin, array $plugins): void {
+        $choices = $plugins;
+        $choiceValue = '';
+        $choiceLabel = '';
+
+        if ($plugin !== '' && !isset($choices[$plugin])) {
+            /* translators: %s: plugin directory. */
+            $choices[$plugin] = sprintf(__('%s (not installed)', 'rrze-multisite-manager'), $plugin);
+        }
+
+        echo '<tr>';
+        echo '<td><label class="screen-reader-text" for="' . esc_attr($fieldId . '-folder-' . $index) . '">' . esc_html__('Folder in the uploads directory', 'rrze-multisite-manager') . '</label>';
+        echo '<input class="regular-text" type="text" id="' . esc_attr($fieldId . '-folder-' . $index) . '" name="' . esc_attr($inputName . '[' . $index . '][folder]') . '" value="' . esc_attr($folder) . '" pattern="[A-Za-z0-9._\-]+"></td>';
+        echo '<td><label class="screen-reader-text" for="' . esc_attr($fieldId . '-plugin-' . $index) . '">' . esc_html__('Plugin', 'rrze-multisite-manager') . '</label>';
+        echo '<select id="' . esc_attr($fieldId . '-plugin-' . $index) . '" name="' . esc_attr($inputName . '[' . $index . '][plugin]') . '">';
+        echo '<option value="">' . esc_html__('— Select plugin —', 'rrze-multisite-manager') . '</option>';
+
+        foreach ($choices as $choiceValue => $choiceLabel) {
+            echo '<option value="' . esc_attr((string)$choiceValue) . '" ' . selected($plugin, (string)$choiceValue, false) . '>' . esc_html((string)$choiceLabel) . '</option>';
+        }
+
+        echo '</select></td>';
+        echo '<td><button type="button" class="button-link rrze-msm-plugin-folder-map-remove">' . esc_html__('Remove', 'rrze-multisite-manager') . '</button></td>';
+        echo '</tr>';
+    }
+    /**
+     * Installed plugins by directory (slug) => name; single-file plugins by
+     * file name.
+     *
+     * @return array<string, string>
+     */
+    protected function getInstalledPluginDirectories(): array {
+        $plugins = [];
+        $pluginFile = '';
+        $pluginData = [];
+        $slug = '';
+
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        foreach ((array)get_plugins() as $pluginFile => $pluginData) {
+            $slug = str_contains((string)$pluginFile, '/') ? strstr((string)$pluginFile, '/', true) : (string)$pluginFile;
+
+            if ($slug !== '' && !isset($plugins[$slug])) {
+                $plugins[$slug] = sprintf('%1$s (%2$s)', (string)($pluginData['Name'] ?? $slug), $slug);
+            }
+        }
+
+        asort($plugins, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $plugins;
+    }
+
+    /**
+     * Keeps rows with a valid folder name (one level, letters, digits, dot,
+     * underscore, hyphen; not a reserved folder such as "sites") and a valid
+     * plugin directory; removes empty rows. One assignment per folder: a
+     * later row for the same folder is dropped.
+     *
+     * @return array<int, array{folder: string, plugin: string}>
+     */
+    protected function sanitizePluginFolderMap(mixed $value): array {
+        $rows = [];
+        $seen = [];
+        $row = [];
+        $folder = '';
+        $plugin = '';
+
+        foreach ((is_array($value) ? $value : []) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $folder = trim(sanitize_text_field((string)($row['folder'] ?? '')), " /\\");
+            $plugin = trim(sanitize_text_field((string)($row['plugin'] ?? '')));
+
+            if ($folder === '' || $plugin === ''
+                || preg_match('/^[A-Za-z0-9._-]+$/', $folder) !== 1
+                || preg_match('/^[A-Za-z0-9._-]+$/', $plugin) !== 1
+                || in_array($folder, Config::STORAGE_PLUGIN_UPLOAD_FOLDER_RESERVED, true)
+                || isset(Config::STORAGE_PROTECTED_UPLOAD_FOLDERS[$folder])
+                || isset($seen[$folder])
+            ) {
+                continue;
+            }
+
+            $seen[$folder] = true;
+            $rows[] = ['folder' => $folder, 'plugin' => $plugin];
+        }
+
+        return $rows;
     }
 
     protected function normalizeOptions(array $options): array {
@@ -1619,6 +1760,10 @@ class Settings {
             $value = sanitize_key((string)$value);
 
             return array_key_exists($value, $choices) ? $value : $default;
+        }
+
+        if ($type === 'plugin_folder_map') {
+            return $this->sanitizePluginFolderMap($value);
         }
 
         if ($type === 'multiselect') {
@@ -1893,6 +2038,7 @@ class Settings {
         );
         $this->renderMonitoringFieldGroup(__('Results', 'rrze-multisite-manager'), [
             'storage_analysis_orphan_files_limit',
+            'storage_analysis_plugin_upload_folders',
         ]);
 
         echo '<details class="rrze-msm-settings-advanced">';

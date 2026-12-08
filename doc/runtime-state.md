@@ -293,7 +293,7 @@ Schedule initialisation and task removal are browser-driven AJAX batches. The ho
 
 Task removal uses the respective state options `rrze_msm_storage_analysis_task_removal_state` and `rrze_msm_shortcode_block_analysis_task_removal_state`. `NetworkCronCleanupQueue` adds `mode = ajax`, `run_id`, and a 15-minute lease to AJAX runs. An abandoned browser run is then marked as abandoned and does not permanently block new regular analysis tasks.
 
-All AJAX and admin-post actions check capability and nonce. New technical actions must retain both checks and store their state in network options when they operate network-wide.
+The admin-post action `rrze_multisite_manager_delete_plugin_folder` deletes a plugin folder in the uploads directory (see [Storage analysis](storage-analysis.md#plugin-folders-in-the-uploads-directory)); its result is passed to the page in the network transient `rrze_msm_plugin_folder_notice_<user>_<site>` (5 minutes). All AJAX and admin-post actions check capability and nonce. New technical actions must retain both checks and store their state in network options when they operate network-wide.
 
 ## External communication
 

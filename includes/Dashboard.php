@@ -5,6 +5,7 @@ namespace RRZE\MultisiteManager;
 
 defined('ABSPATH') || exit;
 
+use RRZE\MultisiteManager\Metrics\PluginUploadFolderService;
 use RRZE\MultisiteManager\Metrics\StorageAnalysisService;
 use RRZE\MultisiteManager\Widgets\ArchivedSitesWidget;
 use RRZE\MultisiteManager\Widgets\BlockedSitesWidget;
@@ -232,6 +233,7 @@ class Dashboard {
         add_action('admin_post_rrze_multisite_manager_download_site_option', [$this, 'handleSiteOptionDownload']);
         add_action('admin_post_rrze_multisite_manager_delete_site_option_group', [$this, 'handleSiteOptionGroupDelete']);
         add_action('admin_post_rrze_multisite_manager_delete_orphan_file', [$this, 'handleOrphanFileDelete']);
+        add_action('admin_post_rrze_multisite_manager_delete_plugin_folder', [$this, 'handlePluginFolderDelete']);
         add_action('admin_post_rrze_multisite_manager_request_site_storage_analysis', [$this, 'requestSiteStorageAnalysis']);
         add_action('admin_post_rrze_multisite_manager_request_shortcode_block_analysis', [$this, 'requestShortcodeBlockAnalysis']);
         add_action('admin_post_rrze_multisite_manager_network_users_bulk', [$this, 'handleNetworkUsersBulkAction']);
@@ -1075,8 +1077,8 @@ class Dashboard {
         $dashboardData = $this->metrics->getDashboardData();
         $dashboardData['site_table_default_limit'] = max(1, (int)$this->settings->getOption('dashboard', 'activity_site_limit', 10));
         $metricsStatus = $this->metrics->getDashboardDataStatus();
-        $siteSearch = $this->getSiteOverviewSearchTerm();
         $widget = new SiteOverviewWidget($this->plugin, $this->config);
+        $siteSearch = $widget->getSiteSearchTerm('site_overview_search');
         $summary = is_array($dashboardData['summary'] ?? null) ? $dashboardData['summary'] : [];
 
         if (!in_array($currentTab, ['all', 'active', 'archived', 'blocked', 'deleted', 'provisioning', 'dns-missing', 'unreachable'], true)) {
@@ -1229,7 +1231,16 @@ class Dashboard {
             'default_per_page' => (int)($dashboardData['site_table_default_limit'] ?? 10),
             'sort_key' => in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true) ? 'name' : 'registered',
             'sort_direction' => in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true) ? 'asc' : 'desc',
-            'top_controls_html' => $this->renderSiteOverviewSearchControl($siteSearch, $currentTab, $statusFilter),
+            'top_controls_html' => $widget->renderSiteSearchControl(
+                'rrze-msm-site-overview-search',
+                'site_overview_search',
+                $siteSearch,
+                array_filter([
+                    'page' => (string)($this->config->getMenuSettings()['site_overview_slug'] ?? 'rrze-multisite-manager-site-overview'),
+                    'tab' => $currentTab,
+                    'site_status' => $statusFilter,
+                ], 'strlen')
+            ),
             'show_archived_at' => $currentTab === 'archived',
             'show_deleted_at' => $currentTab === 'deleted',
             'show_dns_missing_since' => $currentTab === 'dns-missing',
@@ -1253,13 +1264,7 @@ class Dashboard {
             ));
         }
 
-        if ($siteSearch !== '') {
-            $tableSites = array_values(array_filter(
-                $tableSites,
-                static fn(array $site): bool => stripos((string)($site['url'] ?? ''), $siteSearch) !== false
-                    || stripos((string)($site['name'] ?? ''), $siteSearch) !== false
-            ));
-        }
+        $tableSites = $widget->filterSitesBySearch($tableSites, $siteSearch);
 
         $siteOverviewTable = in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true)
             ? $widget->renderOperationalStatusSiteTable($tableSites, $tableOptions)
@@ -1294,27 +1299,6 @@ class Dashboard {
         }
 
         return false;
-    }
-
-    protected function getSiteOverviewSearchTerm(): string {
-        $search = isset($_GET['site_overview_search'])
-            ? trim(sanitize_text_field(wp_unslash($_GET['site_overview_search'])))
-            : '';
-
-        return strlen($search) >= 3 ? $search : '';
-    }
-
-    protected function renderSiteOverviewSearchControl(string $search, string $currentTab, string $statusFilter = ''): string {
-        $slug = (string)($this->config->getMenuSettings()['site_overview_slug'] ?? 'rrze-multisite-manager-site-overview');
-
-        return '<div class="rrze-msm-site-overview-search"><form method="get" action="' . esc_url(admin_url('admin.php')) . '">'
-            . '<input type="hidden" name="page" value="' . esc_attr($slug) . '">'
-            . '<input type="hidden" name="tab" value="' . esc_attr($currentTab) . '">'
-            . ($statusFilter !== '' ? '<input type="hidden" name="site_status" value="' . esc_attr($statusFilter) . '">' : '')
-            . '<label for="rrze-msm-site-overview-search">' . esc_html__('Search website', 'rrze-multisite-manager') . '</label> '
-            . '<input type="search" id="rrze-msm-site-overview-search" name="site_overview_search" value="' . esc_attr($search) . '" minlength="3" required> '
-            . '<button type="submit" class="button">' . esc_html__('Search', 'rrze-multisite-manager') . '</button>'
-            . '</form></div>';
     }
 
     /** @param array<string, mixed> $site */
@@ -1752,6 +1736,17 @@ class Dashboard {
         if ($siteId > 0 && !empty($storageAnalysis)) {
             $storageAnalysis = $this->metrics->addSiteStorageAttachmentAuthors($siteId, $storageAnalysis);
         }
+        if ($siteId > 0 && !empty($storageAnalysis) && empty($storageAnalysis['error'])) {
+            // Plugin folders in the uploads directory are listed with their
+            // plugin instead of as unused files (also for earlier results).
+            $storageAnalysis = (new PluginUploadFolderService($this->config))->applyToAnalysis($siteId, $storageAnalysis);
+        }
+        $pluginFolderNotice = [];
+
+        if ($siteId > 0 && !empty($_GET['plugin_folder_notice'])) {
+            $pluginFolderNotice = get_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId);
+            delete_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId);
+        }
         $storageAnalysisStatus = $siteId > 0 ? $this->metrics->getSiteStorageAnalysisProcessStatus($siteId, true) : [];
         $attachmentDebug = ($storageTab === 'debug' && $siteId > 0 && $debugAttachmentId > 0)
             ? $this->metrics->getSiteStorageAttachmentDebug($siteId, $debugAttachmentId)
@@ -1798,6 +1793,9 @@ class Dashboard {
                 // Same check as the delete path: decides between trash and permanent deletion in the dialog.
                 'media_trash_enabled' => $this->metrics->isMediaTrashEnabled(),
                 'orphan_file_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_orphan_file', $siteId),
+                'plugin_folder_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_plugin_folder', $siteId),
+                'plugin_folder_notice' => is_array($pluginFolderNotice) ? $pluginFolderNotice : [],
+                'can_delete_storage_files' => $this->currentUserCanDeleteSiteStorageFiles($siteId),
                 'site_search_placeholder' => __('Search website by title or URL', 'rrze-multisite-manager'),
                 'site_storage_analysis_base_url' => $isSiteMediaContext ? $this->getCurrentSiteStorageAnalysisUrl() : $this->getSiteStorageAnalysisUrl(),
                 'site_storage_analysis_is_site_context' => $isSiteMediaContext,
@@ -3165,6 +3163,44 @@ class Dashboard {
         }
 
         wp_safe_redirect($redirectUrl);
+        exit;
+    }
+
+    /**
+     * Deletes a plugin folder in the uploads directory with all its files.
+     * Allowed for the same users as deleting single files, only with the
+     * confirmation checkbox, and refused by PluginUploadFolderService while a
+     * plugin of the folder is active on the website.
+     */
+    public function handlePluginFolderDelete(): void {
+        $siteId = isset($_POST['site_id']) ? absint($_POST['site_id']) : 0;
+        $folder = isset($_POST['folder']) ? sanitize_text_field((string)wp_unslash($_POST['folder'])) : '';
+        $confirmed = !empty($_POST['confirm_delete']);
+        $result = [];
+
+        if (!$this->currentUserCanDeleteSiteStorageFiles($siteId)) {
+            wp_die(esc_html__('You are not allowed to delete upload files.', 'rrze-multisite-manager'));
+        }
+
+        check_admin_referer('rrze_multisite_manager_delete_plugin_folder_' . $siteId . '_' . $folder);
+
+        if ($siteId <= 0 || $folder === '') {
+            wp_die(esc_html__('Invalid folder.', 'rrze-multisite-manager'));
+        }
+
+        $result = $confirmed
+            ? (new PluginUploadFolderService($this->config))->deleteFolder($siteId, $folder)
+            : ['deleted' => false, 'complete' => false, 'files' => 0, 'bytes' => 0, 'message' => __('Please confirm that the folder and all its files are to be deleted.', 'rrze-multisite-manager')];
+        $result['folder'] = $folder;
+
+        set_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId, $result, 5 * MINUTE_IN_SECONDS);
+        wp_safe_redirect(add_query_arg(
+            [
+                'site_id' => $siteId,
+                'plugin_folder_notice' => '1',
+            ],
+            $this->getSiteStorageAnalysisRedirectUrl($siteId) . '#rrze-msm-plugin-folders'
+        ));
         exit;
     }
 

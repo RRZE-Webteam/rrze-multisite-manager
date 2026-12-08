@@ -33,6 +33,64 @@ function submitViewForm() {
     }
 }
 
+/**
+ * Settings row list "folder in the uploads directory → plugin": "Add folder"
+ * appends a row from the <template>, "Remove" deletes a row.
+ */
+function initPluginFolderMap() {
+    var buttons = document.querySelectorAll('.rrze-msm-plugin-folder-map-add');
+    var index = 0;
+
+    if (!buttons.length) {
+        return;
+    }
+
+    for (index = 0; index < buttons.length; index++) {
+        buttons[index].addEventListener('click', onPluginFolderMapAdd);
+    }
+
+    document.addEventListener('click', onPluginFolderMapRemove);
+}
+
+function onPluginFolderMapAdd(event) {
+    var button = event.currentTarget;
+    var wrap = button.closest('.rrze-msm-plugin-folder-map-wrap');
+    var template = wrap ? wrap.querySelector('template.rrze-msm-plugin-folder-map-template') : null;
+    var body = wrap ? wrap.querySelector('tbody') : null;
+    var nextIndex = parseInt(button.getAttribute('data-next-index') || '0', 10) || 0;
+    var newInput = null;
+
+    if (!template || !body) {
+        return;
+    }
+
+    body.insertAdjacentHTML('beforeend', template.innerHTML.split('__INDEX__').join(String(nextIndex)));
+    button.setAttribute('data-next-index', String(nextIndex + 1));
+    newInput = body.lastElementChild ? body.lastElementChild.querySelector('input[type="text"]') : null;
+
+    if (newInput) {
+        newInput.focus();
+    }
+}
+
+function onPluginFolderMapRemove(event) {
+    var button = event.target && event.target.closest ? event.target.closest('.rrze-msm-plugin-folder-map-remove') : null;
+    var row = button ? button.closest('tr') : null;
+    var wrap = button ? button.closest('.rrze-msm-plugin-folder-map-wrap') : null;
+    var addButton = wrap ? wrap.querySelector('.rrze-msm-plugin-folder-map-add') : null;
+
+    if (!row) {
+        return;
+    }
+
+    event.preventDefault();
+    row.parentNode.removeChild(row);
+
+    if (addButton) {
+        addButton.focus();
+    }
+}
+
 function initViewSelect() {
     var select = document.querySelector('#rrze-msm-view-select');
 
@@ -3157,6 +3215,7 @@ function initRrzeMultisiteManager() {
 
     initWidgetControls();
     initViewSelect();
+    initPluginFolderMap();
     initVisibleSiteSelection();
     initNetworkUsersPerPageSelection();
     initSortableWidgets();

@@ -7971,6 +7971,15 @@ class MetricsImplementationService {
             ];
         }
 
+        // Files in plugin folders belong to the plugin; old analysis results
+        // may still list them as unused.
+        if ((new PluginUploadFolderService($this->config))->isPluginFolderPath($normalizedRelativePath)) {
+            return [
+                'deleted' => false,
+                'message' => __('This file belongs to a plugin folder and is not deleted individually.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!str_starts_with(wp_normalize_path($targetPath), $normalizedBaseDir)) {
             return [
                 'deleted' => false,

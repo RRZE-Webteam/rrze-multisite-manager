@@ -1513,6 +1513,26 @@ a.rrze-msm-subtab.is-active:visited {
     color: var(--rrze-msm-link);
 }
 
+// Plugin folders in the uploads directory (storage analysis).
+.rrze-msm-plugin-folder-label {
+    display: block;
+    font-size: var(--rrze-msm-font-size-sm);
+    color: var(--rrze-msm-muted);
+}
+
+.rrze-msm-plugin-folder-table {
+    margin-bottom: var(--rrze-msm-space-16);
+}
+
+.rrze-msm-plugin-folder-delete summary {
+    cursor: pointer;
+    color: var(--rrze-msm-danger);
+}
+
+.rrze-msm-plugin-folder-delete form {
+    margin-top: var(--rrze-msm-space-8);
+}
+
 /* Share column of the storage analysis folder table: the percentage stays
    visible as text, the bar only supports it (WCAG 1.4.1). */
 .rrze-msm-share-cell {

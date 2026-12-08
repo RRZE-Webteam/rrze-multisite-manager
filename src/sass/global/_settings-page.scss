@@ -87,3 +87,13 @@
     font-size: 1.1em;
     font-weight: 600;
 }
+
+// Rows "folder in the uploads directory → plugin" of the storage analysis settings.
+.rrze-msm-plugin-folder-map {
+    max-width: 48rem;
+}
+
+.rrze-msm-plugin-folder-map input[type="text"],
+.rrze-msm-plugin-folder-map select {
+    width: 100%;
+}
