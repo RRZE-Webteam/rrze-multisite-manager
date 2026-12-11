@@ -1,0 +1,134 @@
+/*
+ * Ranked bars (design system RankedBars, ds-bars): websites with the largest
+ * value as horizontal bars, largest on top, value at the end of the bar. The
+ * colour steps by share along the sequential scale (Config::RANKED_BARS_SCALE,
+ * set inline as --rrze-msm-series / --rrze-msm-series-dark). In narrow widgets (33 %) the name stands above its bar, because a
+ * website URL takes up to 40 characters; from a width of 36rem on (container
+ * queries cannot read custom properties), the name is left of the bar as in
+ * the design system.
+ */
+.rrze-msm-ranked-bars-wrap {
+    container-type: inline-size;
+}
+
+.rrze-msm-ranked-bars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rrze-msm-space-4) var(--rrze-msm-space-12);
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rrze-msm-ranked-bars li {
+    display: contents;
+}
+
+.rrze-msm-ranked-bars-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--rrze-msm-font-size-sm);
+    line-height: 1.25rem;
+    color: var(--rrze-msm-text);
+}
+
+.rrze-msm-ranked-bars-lane {
+    display: flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-8);
+    min-width: 0;
+    margin-bottom: var(--rrze-msm-space-8);
+}
+
+.rrze-msm-ranked-bars-bar {
+    flex: none;
+    width: calc((100% - var(--rrze-msm-ranked-bar-value-room)) * var(--rrze-msm-bar-share, 1));
+    min-width: var(--rrze-msm-space-2);
+    height: var(--rrze-msm-ranked-bar-height);
+    border-radius: 0 var(--rrze-msm-ranked-bar-radius) var(--rrze-msm-ranked-bar-radius) 0;
+    background: var(--rrze-msm-series-current);
+}
+
+.rrze-msm-ranked-bars-value {
+    font-size: var(--rrze-msm-font-size-xs);
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--rrze-msm-text);
+}
+
+@container (min-width: 36rem) {
+    .rrze-msm-ranked-bars {
+        grid-template-columns: max-content minmax(0, 1fr);
+        row-gap: var(--rrze-msm-space-10);
+    }
+
+    .rrze-msm-ranked-bars-lane {
+        margin-bottom: 0;
+    }
+}
+
+@media (forced-colors: active) {
+    .rrze-msm-ranked-bars-bar {
+        background: CanvasText;
+    }
+}
+
+/*
+ * Segmented bars (design system SegmentedBar, narrow form without text): one
+ * bar per website, its length relative to the largest total like the ranked
+ * bars, split into the content types in fixed order. Segments are separated
+ * by a 2px gap in surface colour; the counts are in the tooltip of each
+ * segment, in the accessible name of the bar and as total at its end.
+ */
+.rrze-msm-segmented-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rrze-msm-space-4) var(--rrze-msm-space-16);
+    margin: 0 0 var(--rrze-msm-space-12);
+    padding: 0;
+    list-style: none;
+    font-size: var(--rrze-msm-font-size-sm);
+    color: var(--rrze-msm-text);
+}
+
+.rrze-msm-segmented-legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-6);
+    margin: 0;
+}
+
+.rrze-msm-segmented-key {
+    width: var(--rrze-msm-space-12);
+    height: var(--rrze-msm-space-12);
+    border-radius: var(--rrze-msm-space-2);
+    background: var(--rrze-msm-series-current);
+}
+
+.rrze-msm-segmented-bar {
+    display: flex;
+    flex: none;
+    gap: var(--rrze-msm-space-2);
+    width: calc((100% - var(--rrze-msm-ranked-bar-value-room)) * var(--rrze-msm-bar-share, 1));
+    min-width: var(--rrze-msm-space-2);
+    height: var(--rrze-msm-ranked-bar-height);
+}
+
+.rrze-msm-segmented-part {
+    min-width: var(--rrze-msm-space-2);
+    background: var(--rrze-msm-series-current);
+}
+
+.rrze-msm-segmented-part:last-child {
+    border-radius: 0 var(--rrze-msm-ranked-bar-radius) var(--rrze-msm-ranked-bar-radius) 0;
+}
+
+@media (forced-colors: active) {
+    .rrze-msm-segmented-part,
+    .rrze-msm-segmented-key {
+        background: CanvasText;
+        outline: 1px solid Canvas;
+    }
+}

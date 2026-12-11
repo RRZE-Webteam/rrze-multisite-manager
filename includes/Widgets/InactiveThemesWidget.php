@@ -9,6 +9,10 @@ class InactiveThemesWidget extends Widgets {
         return 'inactive_themes';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Inactive themes', 'rrze-multisite-manager');
     }

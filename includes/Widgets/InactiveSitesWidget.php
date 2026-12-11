@@ -9,16 +9,16 @@ class InactiveSitesWidget extends Widgets {
         return 'inactive_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Sites with long inactivity', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Sites with the longest inactivity for posts, pages, or media.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

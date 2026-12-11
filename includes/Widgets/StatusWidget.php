@@ -9,12 +9,21 @@ class StatusWidget extends Widgets {
         return 'status';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Status distribution', 'rrze-multisite-manager'));
+        return __('Status distribution', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Distribution of site states within this network.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {
@@ -23,6 +32,24 @@ class StatusWidget extends Widgets {
 
     protected function getTemplateName(): string {
         return 'status-widget';
+    }
+
+
+    /**
+     * What each status means, shown in the info panel (formerly the "Quick
+     * explanation" box below the chart).
+     */
+    protected function getInfoDetails(array $templateData): array {
+        $details = [];
+        $explanation = [];
+
+        foreach ((array)($templateData['status_explanations'] ?? []) as $explanation) {
+            if (is_array($explanation) && (string)($explanation['label'] ?? '') !== '') {
+                $details[] = ['label' => (string)$explanation['label'], 'text' => (string)($explanation['text'] ?? '')];
+            }
+        }
+
+        return $details;
     }
 
     protected function getTemplateData(array $dashboardData): array {

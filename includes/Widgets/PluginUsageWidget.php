@@ -12,6 +12,10 @@ class PluginUsageWidget extends Widgets {
         return 'plugin_usage';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Plugin overview', 'rrze-multisite-manager');
     }

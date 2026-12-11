@@ -171,6 +171,12 @@ body.rrze-msm-mode-dark {
     color: var(--rrze-msm-muted);
 }
 
+/* Content type of a widget in the view management, in brackets after the title. */
+.rrze-msm-widget-check-type {
+    color: var(--rrze-msm-muted);
+    white-space: nowrap;
+}
+
 .rrze-msm-delete-toggle {
     margin-left: var(--rrze-msm-space-16);
 }

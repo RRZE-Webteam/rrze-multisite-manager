@@ -9,16 +9,16 @@ class WebsiteStatusWidget extends Widgets {
         return 'website_status';
     }
 
+    public function getContentType(): string {
+        return 'figures';
+    }
+
     public function getTitle(): string {
         return __('Status der Websites', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return '';
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     public function getAvailableWidths(): array {

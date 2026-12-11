@@ -65,7 +65,7 @@ class Config {
         'ink_light' => '#ffffff',
     ];
     public const STORAGE_CHART_COLORS = [
-        'network_sites' => ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+        'network_sites' => ['#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
         'system_categories' => [
             'core' => '#2a78d6',
             'plugins' => '#c25d00',
@@ -74,16 +74,55 @@ class Config {
             'uploads' => '#e87ba4',
             'content_other' => '#5b3f8c',
         ],
-        'other_websites' => '#667085',
         'volume_other' => '#98a2b3',
         'free' => '#d0d5dd',
     ];
-    // Websites with a share up to this value are combined into "Other
-    // websites" in the network storage chart.
-    public const NETWORK_STORAGE_OTHER_SHARE_THRESHOLD = 0.05;
-    // Longest website URL in the legend of the network storage chart (in
-    // characters); longer URLs are shortened in the middle.
-    public const NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH = 40;
+    // Size classes of the network storage chart (user decision 11.12.2026):
+    // the ring shows how much of the storage used by all websites lies in
+    // websites of each size, so that it stays readable with hundreds of
+    // websites. Lower bound in bytes, largest class first. Ordered classes
+    // use the sequential scale of the design system, dark = large
+    // (rrze-dv-seq-70 … seq-40); in dark mode light = large, because the dark
+    // steps disappear on the black surface.
+    public const NETWORK_STORAGE_SIZE_CLASSES = [
+        ['min_bytes' => 5368709120, 'color' => '#003366', 'color_dark' => '#b9dafc'],
+        ['min_bytes' => 1073741824, 'color' => '#004d99', 'color_dark' => '#92c5f9'],
+        ['min_bytes' => 104857600, 'color' => '#0066cc', 'color_dark' => '#4394e5'],
+        ['min_bytes' => 0, 'color' => '#4394e5', 'color_dark' => '#0066cc'],
+    ];
+    // Websites with more than this share of the storage used by all websites
+    // get their own slice in the network storage ring, at most as many as
+    // there are colours in STORAGE_CHART_COLORS['network_sites']; all
+    // others are grouped into the size classes above. The site colours are
+    // categorical hues without blue, so they stay apart from the blue scale
+    // of the classes (the former validated eight-colour palette without its
+    // blue).
+    public const NETWORK_STORAGE_SITE_SHARE_THRESHOLD = 0.05;
+    // Longest website URL in the legend of the network storage ring.
+    public const NETWORK_STORAGE_URL_MAX_LENGTH = 40;
+    // Ranked bar widgets (design system RankedBars): number of websites
+    // shown, and the longest website URL as name (in characters); longer
+    // URLs are shortened in the middle.
+    public const RANKED_SITES_LIMIT = 8;
+    public const RANKED_SITES_URL_MAX_LENGTH = 40;
+    // Colour steps of the ranked bars (user decision 11.12.2026): the
+    // sequential blue scale of the design system by the bar's share of the
+    // largest value (min_share), dark = large (rrze-dv-seq-70 … seq-40). In
+    // dark mode light = large, because the dark steps disappear on black.
+    public const RANKED_BARS_SCALE = [
+        ['min_share' => 0.75, 'color' => '#003366', 'color_dark' => '#b9dafc'],
+        ['min_share' => 0.5, 'color' => '#004d99', 'color_dark' => '#92c5f9'],
+        ['min_share' => 0.25, 'color' => '#0066cc', 'color_dark' => '#4394e5'],
+        ['min_share' => 0, 'color' => '#4394e5', 'color_dark' => '#0066cc'],
+    ];
+    // Content types of the segmented bars, in fixed order: design system
+    // series 1–3 (blue, green, violet). In dark mode series 3 is replaced by a
+    // light violet, as in METRICS_HISTORY_CHART_COLORS.
+    public const CONTENT_TYPE_CHART_COLORS = [
+        'pages' => ['light' => '#4394e5', 'dark' => '#4394e5'],
+        'posts' => ['light' => '#63993d', 'dark' => '#63993d'],
+        'media' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+    ];
     // Widths of the dashboard widgets: key => columns of the 12-column grid.
     // Each widget names the widths it can be shown in
     // (Widgets::getAvailableWidths()); the user picks one per widget with the

@@ -7,7 +7,8 @@
  *   get_dirsize() and honours pre_get_space_used.
  * - The dashboard aggregation sums this per-website value, not the storage
  *   value of the site overview, and counts websites without a value as unknown.
- * - The widget builds the chart rows (order, colours, free storage, grouping).
+ * - The widget builds the chart rows (size classes, order, colours), the
+ *   ranked bar widgets the top websites (order, limit, URL names).
  * Run: php tests/Standalone/network-storage-usage.php
  */
 declare(strict_types=1);
@@ -229,43 +230,49 @@ $volumeMetrics->volume = ['total' => 500, 'free' => 400];
 check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'A larger volume must not raise the capacity above the quota sum.');
 $volumeMetrics->volume = ['total' => null, 'free' => null];
 check($finalize->invoke($volumeMetrics, $volumeState)['capacity_bytes'] === 66, 'Without a volume size the quota sum stays the capacity.');
-// 3. Widget builds the chart rows: websites only, 100 % = all websites.
+// 3. Widget builds the chart rows: size classes of websites, 100 % = all websites.
 $widget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget::class))->newInstanceWithoutConstructor();
-$build = new ReflectionMethod($widget, 'buildStorageUsageItems');
-$group = new ReflectionMethod($widget, 'groupSmallStorageUsageItems');
-$items = $build->invoke($widget, [
+$siteValues = new ReflectionMethod($widget, 'getSiteValues');
+$classItems = new ReflectionMethod($widget, 'buildSizeClassItems');
+$values = $siteValues->invoke($widget, [
     ['label' => 'Small', 'value' => 10, 'site_id' => 3],
     ['label' => 'Big', 'value' => 700, 'site_id' => 1],
-    ['label' => 'Middle', 'value' => 200, 'site_id' => 2],
     ['label' => 'Free storage', 'value' => 50, 'accent' => 'free-storage'],
+    ['label' => 'Empty', 'value' => 0, 'site_id' => 4],
 ]);
-check(array_column($items, 'label') === ['Big', 'Middle', 'Small'], 'Only website rows, ordered by size; old free storage rows are dropped: ' . implode(', ', array_column($items, 'label')));
+check($values === [3 => 10, 1 => 700], 'Only websites with a value; old free storage rows are dropped.');
 
-$grouped = $group->invoke($widget, $items);
-check(array_column($grouped, 'label') === ['Big', 'Middle', 'Other websites (1)'], 'Unexpected order: ' . implode(', ', array_column($grouped, 'label')));
-check(array_sum(array_column($grouped, 'value')) === 910, 'The chart must add up to the storage used by all websites.');
-
-// The combined row takes its place by size.
-$mixed = [
-    ['label' => 'Large', 'value' => 400, 'site_id' => 1],
-    ['label' => 'Medium', 'value' => 100, 'site_id' => 2],
-];
-for ($i = 3; $i <= 12; $i++) {
-    $mixed[] = ['label' => 'Tiny ' . $i, 'value' => 20, 'site_id' => $i];
+$gb = 1073741824;
+// Many websites, none above 5 %: only size classes.
+$manySites = [];
+for ($i = 1; $i <= 60; $i++) {
+    $manySites[$i] = 2 * $gb;
 }
-$mixedRows = $group->invoke($widget, $build->invoke($widget, $mixed));
-check(array_column($mixedRows, 'label') === ['Large', 'Other websites (10)', 'Medium'], 'Rows must be ordered by size: ' . implode(', ', array_column($mixedRows, 'label')));
-check($mixedRows[0]['color'] === '#2a78d6' && $mixedRows[2]['color'] === '#eb6834' && $mixedRows[1]['color'] === '#667085', 'Site colours follow the site rank; other websites are dark grey.');
-
-// More large websites than colours: the rest is combined, no colour repeats.
-$many = [];
-for ($i = 1; $i <= 10; $i++) {
-    $many[] = ['label' => 'Site ' . $i, 'value' => 100, 'site_id' => $i];
+for ($i = 61; $i <= 90; $i++) {
+    $manySites[$i] = 300 * MB_IN_BYTES;
 }
-$manyRows = $group->invoke($widget, $build->invoke($widget, $many));
-check(count($manyRows) === 9 && in_array('Other websites (2)', array_column($manyRows, 'label'), true), 'At most eight websites may be shown individually.');
-check(count(array_unique(array_column($manyRows, 'color'))) === 9, 'Colours must not repeat.');
+for ($i = 91; $i <= 120; $i++) {
+    $manySites[$i] = 5 * MB_IN_BYTES;
+}
+$manySites[121] = 6 * $gb;
+$classRows = $classItems->invoke($widget, $manySites, [121 => 'big.example.org']);
+check(array_column($classRows, 'label') === [
+    'big.example.org (5368709120 B and more)',
+    '1073741824 B to 5368709120 B (60 websites)',
+    '104857600 B to 1073741824 B (30 websites)',
+    'Under 104857600 B (30 websites)',
+], 'Size classes in fixed order with website counts; a class with one website is named after it: ' . implode(' | ', array_column($classRows, 'label')));
+check(array_column($classRows, 'value') === [6 * $gb, 120 * $gb, 9000 * MB_IN_BYTES, 150 * MB_IN_BYTES], 'Each class sums the storage of its websites.');
+check(array_column($classRows, 'color') === ['#003366', '#004d99', '#0066cc', '#4394e5'], 'Classes use the sequential scale, dark = large.');
+check(count(array_unique(array_column($classRows, 'color_dark'))) === 4, 'Dark mode has its own colours per class.');
 
+// Websites above 5 % get their own slice first, in a non-blue colour.
+$mixedRows = $classItems->invoke($widget, [1 => 10 * $gb, 2 => 6 * $gb, 3 => 200 * MB_IN_BYTES, 4 => 300 * MB_IN_BYTES, 5 => 5 * MB_IN_BYTES], [1 => 'a.example.org', 2 => 'b.example.org']);
+check(array_column($mixedRows, 'label') === ['a.example.org', 'b.example.org', '104857600 B to 1073741824 B (2 websites)', 'Website 5 (Under 104857600 B)'], 'Large websites individually, then the classes of the rest: ' . implode(' | ', array_column($mixedRows, 'label')));
+check($mixedRows[0]['color'] === '#eb6834' && $mixedRows[1]['color'] === '#1baf7a', 'Individual websites use the categorical colours in fixed order.');
+check(array_sum(array_column($mixedRows, 'value')) === 16 * $gb + 505 * MB_IN_BYTES, 'The ring adds up to all websites.');
+$sparseRows = $classItems->invoke($widget, [1 => 10, 2 => 20, 3 => 1000]);
+check(count($sparseRows) === 2 && $sparseRows[0]['label'] === 'Website 3' && $sparseRows[1]['label'] === 'Under 104857600 B (2 websites)' && $sparseRows[1]['value'] === 30, 'Empty classes are left out; small websites below 5 % stay grouped.');
 // Template data: no capacity, no free storage, no note below the chart.
 $templateData = new ReflectionMethod($widget, 'getTemplateData');
 $networkData = $templateData->invoke($widget, ['site_overview' => [['id' => 1, 'url' => 'https://www.example.org/institute/'], ['id' => 2, 'url' => 'http://b.example.org/']], 'network_storage_usage' => [
@@ -280,10 +287,49 @@ $networkData = $templateData->invoke($widget, ['site_overview' => [['id' => 1, '
 ]]);
 check($networkData['center_title'] === 'Used' && $networkData['center_value'] === '950 B' && $networkData['summary_label'] === 'Total used storage space: 950 B of 42000 B', 'The chart is limited to the websites, the line above names the volume: ' . $networkData['summary_label']);
 check(!in_array('Free storage', array_column($networkData['items'], 'label'), true) && empty($networkData['footer_note']), 'No free storage and no system note in the network widget.');
-check(array_column($networkData['items'], 'label') === ['www.example.org/institute', 'b.example.org'], 'The legend must show the URL without scheme: ' . implode(', ', array_column($networkData['items'], 'label')));
-check(array_column($build->invoke($widget, [['label' => 'Name only', 'value' => 5, 'site_id' => 9]], [1 => 'https://x.org/']), 'label') === ['Name only'], 'Without a URL the site name stays.');
+check(array_sum(array_column($networkData['items'], 'value')) === 950, 'The chart must add up to the storage used by all websites.');
+
+// 4. Ranked bars: the largest websites with their URL as name.
+$ranked = (new ReflectionClass(RRZE\MultisiteManager\Widgets\TopStorageSitesWidget::class))->newInstanceWithoutConstructor();
+$sites = [];
+$rankedValues = [];
+for ($i = 1; $i <= 10; $i++) {
+    $sites[$i] = ['id' => $i, 'url' => 'https://www.example.org/site-' . $i . '/', 'name' => 'Site ' . $i];
+    $rankedValues[$i] = $i * 100;
+}
+$sites[11] = ['id' => 11, 'url' => '', 'name' => 'Name only'];
+$rankedValues[11] = 1500;
+$rankedValues[12] = 0;
+$rankedRows = (new ReflectionMethod($ranked, 'buildRows'))->invoke($ranked, $rankedValues, $sites);
+check(count($rankedRows) === 8, 'At most eight websites are ranked.');
+check(array_column($rankedRows, 'label') === ['Name only', 'www.example.org/site-10', 'www.example.org/site-9', 'www.example.org/site-8', 'www.example.org/site-7', 'www.example.org/site-6', 'www.example.org/site-5', 'www.example.org/site-4'], 'Largest first, URL without scheme, the name without URL: ' . implode(', ', array_column($rankedRows, 'label')));
+check($rankedRows[0]['share'] === 1.0 && $rankedRows[1]['share'] === round(1000 / 1500, 4), 'Bar length is relative to the largest value.');
+check($rankedRows[0]['value_label'] === '1500 B', 'Storage values use size_format().');
+$rankedData = (new ReflectionMethod($ranked, 'getSiteValues'))->invoke($ranked, ['network_storage_usage' => ['items' => [['site_id' => 3, 'value' => 7], ['site_id' => 0, 'value' => 9], ['value' => 4]]]]);
+check($rankedData === [3 => 7], 'The storage ranking reads the per-website values of the network storage chart.');
+$pages = (new ReflectionClass(RRZE\MultisiteManager\Widgets\TopPagesSitesWidget::class))->newInstanceWithoutConstructor();
+$posts = (new ReflectionClass(RRZE\MultisiteManager\Widgets\TopPostsSitesWidget::class))->newInstanceWithoutConstructor();
+$overview = ['site_overview' => [['id' => 1, 'content_counts' => ['pages' => 12, 'posts' => 3]], ['id' => 2, 'content_counts' => ['pages' => 4, 'posts' => 40]], ['id' => 3]]];
+check((new ReflectionMethod($pages, 'getSiteValues'))->invoke($pages, $overview) === [1 => 12, 2 => 4], 'Pages are read from the content counts.');
+check((new ReflectionMethod($posts, 'getSiteValues'))->invoke($posts, $overview) === [1 => 3, 2 => 40], 'Posts are read from the content counts.');
+// Colour steps by share of the largest value (dark = large).
+check(array_column($rankedRows, 'color') === ['#003366', '#004d99', '#004d99', '#004d99', '#0066cc', '#0066cc', '#0066cc', '#0066cc'], 'Ranked bars step along the sequential scale by share: ' . implode(', ', array_column($rankedRows, 'color')));
+check($rankedRows[0]['color_dark'] === '#b9dafc', 'In dark mode the largest bar is light.');
+// Segmented bars: ranking by the sum of pages, posts and media.
+$content = (new ReflectionClass(RRZE\MultisiteManager\Widgets\TopContentSitesWidget::class))->newInstanceWithoutConstructor();
+$contentSites = [
+    1 => ['id' => 1, 'url' => 'https://a.example.org/', 'content_counts' => ['pages' => 10, 'posts' => 0, 'media' => 5]],
+    2 => ['id' => 2, 'url' => 'https://b.example.org/', 'content_counts' => ['pages' => 1, 'posts' => 30, 'media' => 9]],
+];
+$contentValues = (new ReflectionMethod($content, 'getSiteValues'))->invoke($content, ['site_overview' => array_values($contentSites)]);
+check($contentValues === [1 => 15, 2 => 40], 'The content ranking sums pages, posts and media.');
+$contentRows = $content->addParts($content->buildRows($contentValues, $contentSites), $contentSites);
+check(array_column($contentRows, 'label') === ['b.example.org', 'a.example.org'], 'Largest total first.');
+check(array_column($contentRows[0]['parts'], 'value') === [1, 30, 9] && count($contentRows[1]['parts']) === 2, 'Segments in fixed order; types without items have no segment.');
+check($contentRows[0]['parts'][1]['title'] === 'Posts: 30 (75 %)' && $contentRows[1]['aria_label'] === 'a.example.org: Pages 10, Posts 0, Media 5', 'Tooltip and accessible name name all types: ' . $contentRows[1]['aria_label']);
+check($contentRows[0]['parts'][2]['color_dark'] === '#c9bdf2', 'Media uses series 3 with the light violet in dark mode.');
 // URLs longer than 40 characters: host and last segment stay.
-$siteLabel = new ReflectionMethod($widget, 'formatSiteLabel');
+$siteLabel = new ReflectionMethod($ranked, 'formatSiteLabel');
 $shortLabels = [
     'https://www.example.org/institute/' => 'www.example.org/institute',
     'https://www.wiso.uni-erlangen.de/fachbereiche/lehrstuhl/forschung/' => 'www.wiso.uni-erlangen.de/…/forschung',
@@ -292,10 +338,10 @@ $shortLabels = [
     'https://a-very-long-subdomain-name.of-some-faculty.uni-erlangen.de/x/' => 'a-very-long-subdomai…y.uni-erlangen.de/x',
 ];
 foreach ($shortLabels as $longUrl => $expectedLabel) {
-    $shortLabel = $siteLabel->invoke($widget, $longUrl, 'Name');
+    $shortLabel = $siteLabel->invoke($ranked, $longUrl, 'Name');
     check($shortLabel === $expectedLabel && mb_strlen($shortLabel) <= 40, 'URL shortened wrongly: ' . $shortLabel . ' (' . mb_strlen($shortLabel) . ')');
 }
-check($networkData['mode_note'] === '' && str_contains($widget->getDescription(), 'share of each website'), 'The explanation belongs to the description.');
+check($networkData['mode_note'] === '' && str_contains($widget->getDescription(), 'share of more than 5 % appear individually'), 'The explanation belongs to the description.');
 $unknownData = $templateData->invoke($widget, ['network_storage_usage' => ['items' => [], 'total_used_bytes' => 5, 'total_used_label' => 'At least 5 B', 'unknown_site_count' => 2]]);
 check($unknownData['center_value'] === 'At least 5 B' && str_contains($unknownData['mode_note'], 'the total is incomplete'), 'Unknown websites must be named.');
 check($unknownData['summary_label'] === 'Total used storage space: At least 5 B', 'Without a volume size the line names only the sum.');
@@ -310,4 +356,4 @@ $storageUsage = new ReflectionMethod($summaryWidget, 'getStorageUsage');
 check($storageUsage->invoke($summaryWidget, ['network_storage_usage' => ['total_used_bytes' => 5], 'summary' => ['total_storage_used_bytes' => 9]])['total_used_bytes'] === 5, 'The key figure must read network_storage_usage.');
 check($storageUsage->invoke($summaryWidget, ['summary' => ['total_storage_used_bytes' => 9, 'storage_volume_total_label' => '42 GB']])['volume_total_label'] === '42 GB', 'Old payloads must fall back to the summary copies.');
 
-echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, network widget shows websites only, key figure names the volume.\n";
+echo "PASS: storage value per website (analysis first, then WordPress cache, bounded recalculation, filter), aggregation without analysis values, network widget shows size classes of websites, ranked bars of the largest websites, key figure names the volume.\n";

@@ -3,35 +3,54 @@
 namespace RRZE\MultisiteManager\Widgets;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\Support\SiteUrlLabel;
 
 defined('ABSPATH') || exit;
 
 /**
- * Pie chart of the storage space used per website (upload directory): the
- * storage analysis value if available, otherwise the value WordPress counts
- * (see Metrics\SiteSpaceUsageService). The values are recorded by the
+ * Pie chart of the storage space used by the websites (upload directories):
+ * the storage analysis value if available, otherwise the value WordPress
+ * counts (see Metrics\SiteSpaceUsageService). The values are recorded by the
  * dashboard metric run; this class shapes them for the chart.
  *
  * The chart looks at the websites only: 100 % is the storage used by all
  * websites together. Free space, quotas and the storage volume belong to the
  * system and are shown by SystemStorageUsageWidget.
+ *
+ * Since 11.12.2026 the ring groups websites into size classes
+ * (Config::NETWORK_STORAGE_SIZE_CLASSES): in a network with hundreds of
+ * websites no single website reaches a visible share, and the ring showed
+ * only "Other websites". Websites with a recognisable share
+ * (Config::NETWORK_STORAGE_SITE_SHARE_THRESHOLD) keep their own slice, and a
+ * class that holds a single website is named after it. The largest websites
+ * of any size are shown by TopStorageSitesWidget.
  */
 class NetworkStorageUsageWidget extends Widgets {
-    // Colours and the grouping threshold are in Config::STORAGE_CHART_COLORS
-    // and Config::NETWORK_STORAGE_OTHER_SHARE_THRESHOLD.
-
     public function getId(): string {
         return 'network_storage_usage';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Network storage usage', 'rrze-multisite-manager'));
+        return __('Network storage usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Summed storage usage of the upload directories of all websites: storage analysis value where available, otherwise the value counted by WordPress.', 'rrze-multisite-manager')
             . ' '
-            . __('The pie chart shows the share of each website in the storage used by all websites.', 'rrze-multisite-manager');
+            . sprintf(
+                /* translators: %s: share in percent above which a website gets its own slice, e.g. "5". */
+                __('The pie chart shows how the storage used by all websites is distributed across websites of different size. Websites with a share of more than %s %% appear individually.', 'rrze-multisite-manager'),
+                number_format_i18n(Config::NETWORK_STORAGE_SITE_SHARE_THRESHOLD * 100)
+            );
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {
@@ -49,7 +68,7 @@ class NetworkStorageUsageWidget extends Widgets {
         $items = is_array($storageUsage['items'] ?? null) ? $storageUsage['items'] : [];
 
         return [
-            'items' => $this->groupSmallStorageUsageItems($this->buildStorageUsageItems($items, $this->getSiteUrls($dashboardData))),
+            'items' => $this->buildSizeClassItems($this->getSiteValues($items), $this->getSiteLabels($dashboardData)),
             'summary_label' => $this->getSummaryLabel($storageUsage),
             'mode_note' => $this->getModeNote($storageUsage),
             // The only note says that the total is incomplete.
@@ -61,99 +80,14 @@ class NetworkStorageUsageWidget extends Widgets {
     }
 
     /**
-     * URL per website from the site overview of the dashboard data, which
-     * the metric run fills with get_home_url() for every website.
-     *
-     * @param array<string, mixed> $dashboardData
-     * @return array<int, string>
-     */
-    protected function getSiteUrls(array $dashboardData): array {
-        $urls = [];
-        $site = [];
-
-        foreach ((array)($dashboardData['site_overview'] ?? []) as $site) {
-            if (is_array($site) && (int)($site['id'] ?? 0) > 0 && (string)($site['url'] ?? '') !== '') {
-                $urls[(int)$site['id']] = (string)$site['url'];
-            }
-        }
-
-        return $urls;
-    }
-
-    /**
-     * Legend label of a website: its URL without scheme and trailing slash,
-     * e.g. "www.example.org/institute". Without a URL, the site name stays.
-     */
-    protected function formatSiteLabel(string $url, string $name): string {
-        $label = untrailingslashit((string)preg_replace('#^https?://#i', '', trim($url)));
-
-        return $label !== '' ? $this->shortenUrlLabel($label, Config::NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH) : $name;
-    }
-
-    /**
-     * Shortens a URL label (without scheme) to at most $maxLength characters
-     * while keeping what identifies the website: the host and the last path
-     * segment, with the middle replaced by an ellipsis, e.g.
-     * "www.example.org/…/institute". A last segment or host that is too long
-     * itself is cut in the middle.
-     */
-    protected function shortenUrlLabel(string $label, int $maxLength): string {
-        $ellipsis = '…';
-        $slash = mb_strpos($label, '/');
-        $host = $slash === false ? $label : mb_substr($label, 0, $slash);
-        $path = $slash === false ? '' : mb_substr($label, $slash + 1);
-        $segments = [];
-        $last = '';
-        $room = 0;
-
-        if ($maxLength < 10 || mb_strlen($label) <= $maxLength) {
-            return $label;
-        }
-
-        if ($path === '' || mb_strlen($host) + 4 > $maxLength) {
-            return $this->shortenMiddle($label, $maxLength);
-        }
-
-        $segments = explode('/', $path);
-        $last = (string)end($segments);
-
-        // With a single path segment there is nothing to leave out between
-        // host and segment; the segment itself is shortened.
-        $prefix = count($segments) > 1 ? $host . '/' . $ellipsis . '/' : $host . '/';
-        $room = $maxLength - mb_strlen($prefix);
-
-        return $prefix . (mb_strlen($last) <= $room ? $last : $this->shortenMiddle($last, $room));
-    }
-
-    /** Keeps the start and the end of $text with an ellipsis in between. */
-    protected function shortenMiddle(string $text, int $maxLength): string {
-        $head = 0;
-
-        if (mb_strlen($text) <= $maxLength) {
-            return $text;
-        }
-
-        if ($maxLength <= 1) {
-            return '…';
-        }
-
-        $head = (int)ceil(($maxLength - 1) / 2);
-
-        return mb_substr($text, 0, $head) . '…' . mb_substr($text, -($maxLength - 1 - $head));
-    }
-
-    /**
-     * Website rows ordered by size, labelled with the URL of the website.
-     * Cached payloads of older versions may contain free storage or other
-     * rows without a website; they are skipped. Colours are assigned in
-     * groupSmallStorageUsageItems().
+     * Storage value per website. Cached payloads of older versions may
+     * contain free storage or other rows without a website; they are skipped.
      *
      * @param array<int, mixed> $items
-     * @param array<int, string> $siteUrls URL per website ID
-     * @return array<int, array<string, mixed>>
+     * @return array<int, int> bytes per website ID
      */
-    protected function buildStorageUsageItems(array $items, array $siteUrls = []): array {
-        $siteItems = [];
+    protected function getSiteValues(array $items): array {
+        $values = [];
         $item = [];
 
         foreach ($items as $item) {
@@ -161,94 +95,159 @@ class NetworkStorageUsageWidget extends Widgets {
                 continue;
             }
 
-            $siteItems[] = [
-                'label' => $this->formatSiteLabel((string)($siteUrls[(int)$item['site_id']] ?? ''), (string)($item['label'] ?? '')),
-                'value' => (int)$item['value'],
-                'value_label' => size_format((int)$item['value']),
-                'site_id' => (int)$item['site_id'],
-            ];
+            $values[(int)$item['site_id']] = (int)$item['value'];
         }
 
-        usort($siteItems, [self::class, 'compareStorageUsageItems']);
-
-        return $siteItems;
-    }
-
-    /** @param array<string, mixed> $left @param array<string, mixed> $right */
-    protected static function compareStorageUsageItems(array $left, array $right): int {
-        $leftValue = (int)($left['value'] ?? 0);
-        $rightValue = (int)($right['value'] ?? 0);
-
-        if ($leftValue === $rightValue) {
-            return strcmp((string)($left['label'] ?? ''), (string)($right['label'] ?? ''));
-        }
-
-        return $rightValue <=> $leftValue;
+        return $values;
     }
 
     /**
-     * Shows each website with a share above the threshold individually, at
-     * most as many as there are distinct colours, and combines all others into
-     * one row in dark grey. Order from large to small; the combined row takes
-     * its place by size.
+     * Short URL label per website from the site overview of the dashboard
+     * data; without URL the site name.
      *
-     * @param array<int, array<string, mixed>> $items
+     * @param array<string, mixed> $dashboardData
+     * @return array<int, string>
+     */
+    protected function getSiteLabels(array $dashboardData): array {
+        $labels = [];
+        $site = [];
+
+        foreach ((array)($dashboardData['site_overview'] ?? []) as $site) {
+            if (is_array($site) && (int)($site['id'] ?? 0) > 0) {
+                $labels[(int)$site['id']] = SiteUrlLabel::format((string)($site['url'] ?? ''), (string)($site['name'] ?? ''), Config::NETWORK_STORAGE_URL_MAX_LENGTH);
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Slices of the ring: first each website with a share above
+     * Config::NETWORK_STORAGE_SITE_SHARE_THRESHOLD (largest first, own
+     * categorical colour, at most as many as there are colours), then one
+     * slice per size class with the remaining websites, in the fixed order of
+     * the classes (largest first; the colours follow the class). Each website
+     * falls into the first class whose lower bound it reaches. A class with a
+     * single website is named after that website.
+     *
+     * @param array<int, int> $siteValues bytes per website ID
+     * @param array<int, string> $siteLabels name per website ID
      * @return array<int, array<string, mixed>>
      */
-    protected function groupSmallStorageUsageItems(array $items): array {
-        $item = [];
-        $totalBytes = 0;
-        $otherBytes = 0;
-        $otherCount = 0;
+    protected function buildSizeClassItems(array $siteValues, array $siteLabels = []): array {
+        $classes = Config::NETWORK_STORAGE_SIZE_CLASSES;
+        $siteColors = Config::STORAGE_CHART_COLORS['network_sites'];
+        $bytes = array_fill(0, count($classes), 0);
+        $counts = array_fill(0, count($classes), 0);
+        $singleSite = array_fill(0, count($classes), 0);
+        $total = array_sum($siteValues);
+        $siteId = 0;
         $value = 0;
-        $share = 0.0;
-        $siteRows = [];
+        $index = 0;
+        $class = [];
         $rows = [];
 
-        foreach ($items as $item) {
-            if (is_array($item)) {
-                $totalBytes += max(0, (int)($item['value'] ?? 0));
-            }
-        }
+        arsort($siteValues);
 
-        foreach ($items as $item) {
-            if (!is_array($item)) {
+        foreach ($siteValues as $siteId => $value) {
+            if ($total > 0 && $value / $total > Config::NETWORK_STORAGE_SITE_SHARE_THRESHOLD && count($rows) < count($siteColors)) {
+                $rows[] = [
+                    'label' => $this->getSiteLabel((int)$siteId, $siteLabels),
+                    'value' => $value,
+                    'value_label' => size_format($value),
+                    'color' => (string)$siteColors[count($rows)],
+                ];
                 continue;
             }
 
-            $value = max(0, (int)($item['value'] ?? 0));
-            $share = $totalBytes > 0 ? $value / $totalBytes : 0.0;
+            foreach ($classes as $index => $class) {
+                if ($value >= (int)$class['min_bytes']) {
+                    $bytes[$index] += $value;
+                    $counts[$index]++;
+                    $singleSite[$index] = (int)$siteId;
+                    break;
+                }
+            }
+        }
 
-            if ($share > Config::NETWORK_STORAGE_OTHER_SHARE_THRESHOLD && count($siteRows) < count(Config::STORAGE_CHART_COLORS['network_sites'])) {
-                $item['color'] = Config::STORAGE_CHART_COLORS['network_sites'][count($siteRows)];
-                $siteRows[] = $item;
+        foreach ($classes as $index => $class) {
+            if ($counts[$index] === 0) {
                 continue;
             }
 
-            $otherBytes += $value;
-            $otherCount++;
-        }
-
-        $rows = $siteRows;
-
-        if ($otherBytes > 0) {
             $rows[] = [
-                'label' => sprintf(
-                    /* translators: %s: number of websites combined in this row. */
-                    _n('Other websites (%s)', 'Other websites (%s)', $otherCount, 'rrze-multisite-manager'),
-                    number_format_i18n($otherCount)
-                ),
-                'value' => $otherBytes,
-                'value_label' => size_format($otherBytes),
-                'color' => Config::STORAGE_CHART_COLORS['other_websites'],
+                'label' => $this->getClassRowLabel($index, $counts[$index], $this->getSiteLabel($singleSite[$index], $siteLabels)),
+                'value' => $bytes[$index],
+                'value_label' => size_format($bytes[$index]),
+                'color' => (string)$class['color'],
+                'color_dark' => (string)$class['color_dark'],
             ];
         }
 
-        // Site colours were assigned by site rank above; sorting afterwards
-        // only moves the combined row to its place by size.
-        usort($rows, [self::class, 'compareStorageUsageItems']);
-
         return $rows;
+    }
+
+    /**
+     * Legend name of a size class: with a single website the website and its
+     * class, otherwise the class and the number of websites.
+     */
+    protected function getClassRowLabel(int $index, int $count, string $singleSiteLabel): string {
+        if ($count === 1) {
+            return sprintf(
+                /* translators: 1: name of the only website in a size class, 2: the size class, e.g. "1 GB to 5 GB". */
+                __('%1$s (%2$s)', 'rrze-multisite-manager'),
+                $singleSiteLabel,
+                $this->getSizeClassLabel($index)
+            );
+        }
+
+        return sprintf(
+            /* translators: 1: size class of websites, e.g. "1 GB to 5 GB", 2: number of websites in this class. */
+            _n('%1$s (%2$s website)', '%1$s (%2$s websites)', $count, 'rrze-multisite-manager'),
+            $this->getSizeClassLabel($index),
+            number_format_i18n($count)
+        );
+    }
+
+    /** @param array<int, string> $siteLabels */
+    protected function getSiteLabel(int $siteId, array $siteLabels): string {
+        $label = (string)($siteLabels[$siteId] ?? '');
+
+        return $label !== '' ? $label : sprintf(
+            /* translators: %d: website ID. */
+            __('Website %d', 'rrze-multisite-manager'),
+            $siteId
+        );
+    }
+
+    /** Name of a size class from its bounds, e.g. "1 GB to 5 GB". */
+    protected function getSizeClassLabel(int $index): string {
+        $classes = Config::NETWORK_STORAGE_SIZE_CLASSES;
+        $lower = (int)($classes[$index]['min_bytes'] ?? 0);
+        $upper = $index > 0 ? (int)($classes[$index - 1]['min_bytes'] ?? 0) : 0;
+
+        if ($index === 0) {
+            return sprintf(
+                /* translators: %s: lower bound of the largest size class, e.g. "5 GB". */
+                __('%s and more', 'rrze-multisite-manager'),
+                size_format($lower)
+            );
+        }
+
+        if ($lower <= 0) {
+            return sprintf(
+                /* translators: %s: upper bound of the smallest size class, e.g. "100 MB". */
+                __('Under %s', 'rrze-multisite-manager'),
+                size_format($upper)
+            );
+        }
+
+        return sprintf(
+            /* translators: 1: lower bound of a size class, 2: its upper bound, e.g. "1 GB to 5 GB". */
+            __('%1$s to %2$s', 'rrze-multisite-manager'),
+            size_format($lower),
+            size_format($upper)
+        );
     }
 
     /**

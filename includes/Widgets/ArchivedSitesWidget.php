@@ -9,16 +9,16 @@ class ArchivedSitesWidget extends Widgets {
         return 'archived_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Websites with archive status', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Archived websites including timestamp, executing user, and optional note.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

@@ -9,12 +9,21 @@ class EditorUsageWidget extends Widgets {
         return 'editor_usage';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Editor usage', 'rrze-multisite-manager'));
+        return __('Editor usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Based on the default editor configured for each website in RRZE Settings.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {

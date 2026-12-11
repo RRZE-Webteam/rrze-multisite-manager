@@ -217,7 +217,7 @@ foreach (['MultisiteConfigurationWidget' => 'multisite_configuration', 'Database
 
 $views = (new RRZE\MultisiteManager\ViewManager())->getViews(['summary', 'multisite_configuration', 'database_configuration', 'php_fpm_pool', 'overdue_cron_events', 'system_storage_usage', 'operational_status', 'storage_history']);
 check(($views['system_environment']['widgets'] ?? []) === ['multisite_configuration', 'database_configuration', 'php_fpm_pool', 'overdue_cron_events', 'system_storage_usage', 'operational_status', 'storage_history'], 'The view "system_environment" holds the three configuration widgets and the three charts.');
-check(($views['system_environment']['widths'] ?? []) === ['storage_history' => 'half'], 'Storage development is 50 % in this view by default.');
+check(($views['system_environment']['widths'] ?? []) === [], 'The view sets no widths of its own (charts default to 33 %).');
 check(!empty($views['system_environment']['system']), 'The view "system_environment" is a system view.');
 check(array_search('system_environment', array_keys($views), true) === array_search('all_widgets', array_keys($views), true) - 1, 'The view comes right before "All widgets".');
 

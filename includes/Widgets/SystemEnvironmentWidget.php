@@ -18,6 +18,10 @@ abstract class SystemEnvironmentWidget extends Widgets {
      */
     abstract protected function collectSections(): array;
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getAvailableWidths(): array {
         return ['full', 'half'];
     }

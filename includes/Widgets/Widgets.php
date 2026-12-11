@@ -28,6 +28,8 @@ abstract class Widgets {
     public function render(Template $template, array $dashboardData, string $width = '', string $viewWidth = ''): string {
         $width = $this->resolveWidth($width);
         $viewWidth = $this->resolveWidth($viewWidth);
+        $data = $this->getTemplateData($dashboardData);
+        $info = $this->renderInfoPanel($this->getDescription(), $this->getInfoDetails($data));
 
         return $template->render(
             'widgets/' . $this->getTemplateName(),
@@ -36,10 +38,11 @@ abstract class Widgets {
                     'widget_id' => $this->getId(),
                     'widget_title' => $this->getTitle(),
                     'widget_description' => $this->getDescription(),
+                    'widget_info' => $info,
                     'widget_classes' => 'rrze-msm-widget-w-' . $width,
-                    'widget_controls' => $this->renderControls($width, $viewWidth),
+                    'widget_controls' => $this->renderControls($width, $viewWidth, $info !== ''),
                 ],
-                $this->getTemplateData($dashboardData)
+                $data
             ),
             $this
         );
@@ -95,13 +98,73 @@ abstract class Widgets {
     }
 
     /**
-     * Controls at the top right of every dashboard widget: one icon per
-     * available width (only if there is a choice) and the two move buttons.
+     * Further explanations shown below the description in the info panel,
+     * e.g. what each status means: list of ['label' => ..., 'text' => ...].
+     *
+     * @param array<string, mixed> $templateData data from getTemplateData()
+     * @return array<int, array{label: string, text: string}>
      */
-    public function renderControls(string $width, string $viewWidth): string {
+    protected function getInfoDetails(array $templateData): array {
+        return [];
+    }
+
+    /** ID of the info panel of this widget (one widget per id on a page). */
+    protected function getInfoPanelId(): string {
+        return 'rrze-msm-widget-info-' . sanitize_html_class($this->getId());
+    }
+
+    /**
+     * Info panel below the title (user decision 11.12.2026): the description
+     * and further explanations are hidden until the info button in the
+     * controls opens them, so they no longer take up space on every visit.
+     * Empty without description and details; then there is no info button.
+     *
+     * @param array<int, array<string, string>> $details
+     */
+    public function renderInfoPanel(string $description, array $details): string {
+        $html = '';
+        $detail = [];
+
+        if (trim($description) !== '') {
+            $html .= '<p>' . esc_html($description) . '</p>';
+        }
+
+        if ($details !== []) {
+            $html .= '<dl class="rrze-msm-widget-info-details">';
+
+            foreach ($details as $detail) {
+                $html .= '<dt>' . esc_html((string)($detail['label'] ?? '')) . '</dt><dd>' . esc_html((string)($detail['text'] ?? '')) . '</dd>';
+            }
+
+            $html .= '</dl>';
+        }
+
+        if ($html === '') {
+            return '';
+        }
+
+        return '<div class="rrze-msm-widget-info" id="' . esc_attr($this->getInfoPanelId()) . '" hidden>' . $html . '</div>';
+    }
+
+    /**
+     * Controls at the top right of every dashboard widget: the info button
+     * (if the widget has an info panel), one icon per available width (only
+     * if there is a choice) and the two move buttons.
+     */
+    public function renderControls(string $width, string $viewWidth, bool $hasInfo = false): string {
         $widths = array_values(array_filter($this->getAvailableWidths(), static fn(string $key): bool => isset(Config::WIDGET_WIDTHS[$key])));
-        $html = '<div class="rrze-msm-widget-controls" data-width-count="' . (count($widths) > 1 ? count($widths) : 0) . '">';
+        $html = '<div class="rrze-msm-widget-controls" data-width-count="' . (count($widths) > 1 ? count($widths) : 0) . '" data-has-info="' . ($hasInfo ? '1' : '0') . '">';
         $key = '';
+
+        if ($hasInfo) {
+            $html .= '<button type="button" class="rrze-msm-widget-info-toggle" aria-expanded="false" aria-controls="' . esc_attr($this->getInfoPanelId()) . '" title="' . esc_attr__('About this widget', 'rrze-multisite-manager') . '">'
+                . $this->getInfoIcon()
+                . '<span class="screen-reader-text">' . esc_html(sprintf(
+                    /* translators: %s: widget title. */
+                    __('About this widget: %s', 'rrze-multisite-manager'),
+                    $this->getTitle()
+                )) . '</span></button>';
+        }
 
         if (count($widths) > 1) {
             $html .= '<div class="rrze-msm-widget-widths" role="group" aria-label="' . esc_attr__('Widget width', 'rrze-multisite-manager') . '" data-view-width="' . esc_attr($viewWidth) . '">';
@@ -198,15 +261,30 @@ abstract class Widgets {
     }
 
     /**
-     * Title of a widget that shows a chart: subject followed by "(chart)",
-     * the same for every chart type, e.g. "Status distribution (chart)".
+     * Kind of content the widget shows: "chart", "table", "figures" (stat
+     * tiles) or "" (none of these, e.g. theme cards). Shown as information in
+     * the view management only, not in the title of the widget (user decision
+     * 11.12.2026): on the dashboard the content itself shows what it is.
      */
-    protected function getChartTitle(string $subject): string {
-        return sprintf(
-            /* translators: %s: subject of a widget that shows a chart, e.g. "Status distribution". */
-            __('%s (chart)', 'rrze-multisite-manager'),
-            $subject
-        );
+    public function getContentType(): string {
+        return '';
+    }
+
+    /** Name of a content type for the view management, "" for none. */
+    public static function getContentTypeLabel(string $type): string {
+        if ($type === 'chart') {
+            return _x('Chart', 'widget content type', 'rrze-multisite-manager');
+        }
+
+        if ($type === 'table') {
+            return _x('Table', 'widget content type', 'rrze-multisite-manager');
+        }
+
+        if ($type === 'figures') {
+            return _x('Key figures', 'widget content type', 'rrze-multisite-manager');
+        }
+
+        return '';
     }
 
     /** Fine frame with the occupied share filled, e.g. the left half for 50 %. */
@@ -221,6 +299,15 @@ abstract class Widgets {
     }
 
     /** Thin chevron in the line style of the width icons. */
+    /** Info icon: "i" in a circle, drawn as fine lines like the other controls. */
+    protected function getInfoIcon(): string {
+        return '<svg class="rrze-msm-widget-info-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
+            . '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4" />'
+            . '<line x1="8" y1="7.2" x2="8" y2="11.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />'
+            . '<circle cx="8" cy="4.9" r="0.95" fill="currentColor" />'
+            . '</svg>';
+    }
+
     protected function getMoveIcon(string $direction): string {
         $points = $direction === 'up' ? '3,9.5 8,4.5 13,9.5' : '3,6.5 8,11.5 13,6.5';
 

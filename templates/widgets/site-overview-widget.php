@@ -3,7 +3,7 @@
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
-        <p><?php echo esc_html($widget_description); ?></p>
+        <?php echo $widget_info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderInfoPanel() escapes all values. ?>
     </header>
     <?php echo wp_kses($this->renderSiteOverviewTable($sites, ['table_id' => $widget_id, 'default_per_page' => $default_per_page ?? 10, 'sort_key' => 'registered', 'sort_direction' => 'desc']), $this->getWidgetTableAllowedHtml()); ?>
 </section>

@@ -15,6 +15,10 @@ use RRZE\MultisiteManager\Widgets\InactiveSitesWidget;
 use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\TopContentSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopPagesSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopPostsSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopStorageSitesWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
@@ -4042,6 +4046,10 @@ class Dashboard {
             'status' => new StatusWidget($this->plugin, $this->config),
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
+            'top_storage_sites' => new TopStorageSitesWidget($this->plugin, $this->config),
+            'top_pages_sites' => new TopPagesSitesWidget($this->plugin, $this->config),
+            'top_posts_sites' => new TopPostsSitesWidget($this->plugin, $this->config),
+            'top_content_sites' => new TopContentSitesWidget($this->plugin, $this->config),
             'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
             'website_status_history' => new WebsiteStatusHistoryWidget($this->plugin, $this->config),
             'storage_history' => new StorageHistoryWidget($this->plugin, $this->config),

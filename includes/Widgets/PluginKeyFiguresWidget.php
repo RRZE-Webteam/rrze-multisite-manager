@@ -19,16 +19,16 @@ class PluginKeyFiguresWidget extends Widgets {
         return 'plugin_key_figures';
     }
 
+    public function getContentType(): string {
+        return 'figures';
+    }
+
     public function getTitle(): string {
         return __('Plugin key figures', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Number of installed plugins in the network and how they are used.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     public function getAvailableWidths(): array {

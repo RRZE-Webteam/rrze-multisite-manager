@@ -9,16 +9,16 @@ class RecentSitesWidget extends Widgets {
         return 'recent_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Most recently created sites', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('The newest instances in the network, including status and creation date.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

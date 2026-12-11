@@ -296,8 +296,8 @@ check($data['chart_html'] === '' && str_contains($data['empty_message'], 'No val
 
 echo "PASS: history charts: network columns written and read, axis scale, gaps, markers, escaping, legend, table, status and storage widgets, empty states.\n";
 
-// 4. Titles carry the common prefix (view management lists getTitle()).
-check($statusWidget->getTitle() === 'Website development (chart)' && $storageWidget->getTitle() === 'Storage development (chart)', 'Chart titles: ' . $statusWidget->getTitle() . ' / ' . $storageWidget->getTitle());
+// 4. Plain titles; the view management shows the content type separately.
+check($statusWidget->getTitle() === 'Website development' && $storageWidget->getTitle() === 'Storage development' && $statusWidget->getContentType() === 'chart', 'Chart titles: ' . $statusWidget->getTitle() . ' / ' . $storageWidget->getTitle());
 echo "PASS: trend chart titles.\n";
 
 // 5. Axis labels without needless decimals.
