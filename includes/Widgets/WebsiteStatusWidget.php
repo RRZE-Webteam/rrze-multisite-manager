@@ -17,8 +17,12 @@ class WebsiteStatusWidget extends Widgets {
         return '';
     }
 
-    public function getWidth(): int {
-        return 12;
+    public function getDefaultWidth(): string {
+        return 'full';
+    }
+
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
@@ -87,6 +91,7 @@ class WebsiteStatusWidget extends Widgets {
                 'label' => (string)($item['label'] ?? $label),
                 'value' => $value,
                 'status_class' => $this->getSiteStatusCssClass($statusKey),
+                'key_class' => $this->getSiteStatusCssClass($statusKey),
             ];
         }
 

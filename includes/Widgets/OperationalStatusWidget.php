@@ -10,15 +10,15 @@ class OperationalStatusWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Operational status of websites', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Operational status of websites', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Distribution of MSM operational states across all websites in the network.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {

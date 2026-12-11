@@ -17,8 +17,12 @@ class SummaryWidget extends Widgets {
         return __('A quick overview for this multisite.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
+    public function getDefaultWidth(): string {
+        return 'full';
+    }
+
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
@@ -38,7 +42,6 @@ class SummaryWidget extends Widgets {
                         __('of which %d active', 'rrze-multisite-manager'),
                         (int)($summary['active_sites'] ?? 0)
                     ),
-                    'accent' => 'neutral',
                 ],
                 [
                     'label' => __('Users', 'rrze-multisite-manager'),
@@ -48,7 +51,6 @@ class SummaryWidget extends Widgets {
                         __('of which %d super admins', 'rrze-multisite-manager'),
                         (int)($summary['super_admins'] ?? 0)
                     ),
-                    'accent' => 'positive',
                 ],
                 [
                     'label' => __('Plugins', 'rrze-multisite-manager'),
@@ -58,7 +60,6 @@ class SummaryWidget extends Widgets {
                         __('of which %d are network-active', 'rrze-multisite-manager'),
                         (int)($summary['network_active_plugins'] ?? 0)
                     ),
-                    'accent' => 'neutral',
                 ],
                 [
                     'label' => __('Themes', 'rrze-multisite-manager'),
@@ -68,13 +69,11 @@ class SummaryWidget extends Widgets {
                         __('of which %d are network-enabled', 'rrze-multisite-manager'),
                         (int)($summary['network_enabled_themes'] ?? 0)
                     ),
-                    'accent' => 'warning',
                 ],
                 [
                     'label' => __('Storage usage', 'rrze-multisite-manager'),
                     'value' => $this->getStorageValue($this->getStorageUsage($dashboardData)),
                     'detail' => $this->getStorageDetail($this->getStorageUsage($dashboardData)),
-                    'accent' => 'info',
                 ],
             ],
         ];

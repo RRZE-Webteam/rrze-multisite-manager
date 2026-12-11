@@ -25,7 +25,7 @@ class NetworkStorageUsageWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Network storage usage', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Network storage usage', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
@@ -34,8 +34,8 @@ class NetworkStorageUsageWidget extends Widgets {
             . __('The pie chart shows the share of each website in the storage used by all websites.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
@@ -52,6 +52,8 @@ class NetworkStorageUsageWidget extends Widgets {
             'items' => $this->groupSmallStorageUsageItems($this->buildStorageUsageItems($items, $this->getSiteUrls($dashboardData))),
             'summary_label' => $this->getSummaryLabel($storageUsage),
             'mode_note' => $this->getModeNote($storageUsage),
+            // The only note says that the total is incomplete.
+            'mode_note_status' => 'warning',
             'center_title' => __('Used', 'rrze-multisite-manager'),
             'center_value' => $this->getUsedLabel($storageUsage),
             'empty_message' => __('No storage usage data available.', 'rrze-multisite-manager'),

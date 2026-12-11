@@ -18,8 +18,12 @@ use RRZE\MultisiteManager\Widgets\InactiveSitesWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
+use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
 use RRZE\MultisiteManager\Widgets\OperationalStatusWidget;
+use RRZE\MultisiteManager\Widgets\PluginUsageDistributionWidget;
+use RRZE\MultisiteManager\Widgets\PluginKeyFiguresWidget;
 use RRZE\MultisiteManager\Widgets\PluginUsageWidget;
 use RRZE\MultisiteManager\Widgets\ProblemSitesWidget;
 use RRZE\MultisiteManager\Widgets\RecentSitesWidget;
@@ -33,6 +37,7 @@ use RRZE\MultisiteManager\Widgets\SummaryWidget;
 use RRZE\MultisiteManager\Widgets\ThemeOverviewWidget;
 use RRZE\MultisiteManager\Widgets\ThemeUsageWidget;
 use RRZE\MultisiteManager\Widgets\WebsiteStatusWidget;
+use RRZE\MultisiteManager\Widgets\Widgets;
 
 class Settings {
     protected const DATABASE_USAGE_CACHE_KEY = 'rrze_msm_database_usage_aggregation_v1';
@@ -4079,7 +4084,7 @@ class Settings {
                 echo '<input type="hidden" name="views[' . esc_attr((string)$view['slug']) . '][label]" value="' . esc_attr((string)$view['label']) . '">';
 
                 if ((string)$view['slug'] === 'all_widgets') {
-                    echo '<p class="description">' . esc_html__('System view: always contains all available widgets and cannot be edited.', 'rrze-multisite-manager') . '</p>';
+                    echo '<p class="description">' . esc_html__('System view: always contains all available widgets; only the widget widths can be adjusted.', 'rrze-multisite-manager') . '</p>';
                 } else {
                     echo '<p class="description">' . esc_html__('System view: name is fixed, widget assignment can be adjusted.', 'rrze-multisite-manager') . '</p>';
                 }
@@ -4100,10 +4105,7 @@ class Settings {
             echo '<input type="hidden" name="views[' . esc_attr((string)$view['slug']) . '][widgets_present]" value="1">';
 
             foreach ($widgetOptions as $widgetOption) {
-                echo '<label class="rrze-msm-widget-check">';
-                echo '<input type="checkbox" name="views[' . esc_attr((string)$view['slug']) . '][widgets][]" value="' . esc_attr((string)$widgetOption['id']) . '" ' . checked(in_array((string)$widgetOption['id'], $view['widgets'], true), true, false) . ' ' . disabled((string)$view['slug'] === 'all_widgets', true, false) . '>';
-                echo '<span>' . esc_html((string)$widgetOption['label']) . '</span>';
-                echo '</label>';
+                $this->renderViewWidgetOption($view, $widgetOption);
             }
 
             echo '</div>';
@@ -4123,6 +4125,8 @@ class Settings {
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
             'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
+            'website_status_history' => new WebsiteStatusHistoryWidget($this->plugin, $this->config),
+            'storage_history' => new StorageHistoryWidget($this->plugin, $this->config),
             'storage_analysis_monitoring' => new StorageAnalysisMonitoringWidget(
                 $this->plugin,
                 $this->config,
@@ -4150,7 +4154,9 @@ class Settings {
             'blocked_sites' => new BlockedSitesWidget($this->plugin, $this->config),
             'deleted_sites' => new DeletedSitesWidget($this->plugin, $this->config),
             'theme_overview' => new ThemeOverviewWidget($this->plugin, $this->config),
+            'plugin_key_figures' => new PluginKeyFiguresWidget($this->plugin, $this->config),
             'plugin_usage' => new PluginUsageWidget($this->plugin, $this->config),
+            'plugin_usage_distribution' => new PluginUsageDistributionWidget($this->plugin, $this->config),
             'inactive_plugins' => new InactivePluginsWidget($this->plugin, $this->config),
             'inactive_themes' => new InactiveThemesWidget($this->plugin, $this->config),
         ];
@@ -4164,10 +4170,57 @@ class Settings {
             $options[] = [
                 'id' => $widgetId,
                 'label' => $widget->getTitle(),
+                'widths' => $widget->getAvailableWidths(),
+                'default_width' => $widget->resolveWidth(),
             ];
         }
 
         return $options;
+    }
+
+    /**
+     * One widget of a view: checkbox for the assignment and the width the
+     * widget gets in this view (a selection only if the widget has more than
+     * one width).
+     */
+    protected function renderViewWidgetOption(array $view, array $widgetOption): void {
+        $slug = (string)$view['slug'];
+        $widgetId = (string)$widgetOption['id'];
+        $widths = (array)($widgetOption['widths'] ?? ['full']);
+        $defaultWidth = (string)($widgetOption['default_width'] ?? 'full');
+        $selectedWidth = (string)($view['widths'][$widgetId] ?? '');
+        $width = '';
+
+        if (!in_array($selectedWidth, $widths, true)) {
+            $selectedWidth = $defaultWidth;
+        }
+
+        echo '<div class="rrze-msm-widget-check">';
+        echo '<label class="rrze-msm-widget-check-label">';
+        echo '<input type="checkbox" name="views[' . esc_attr($slug) . '][widgets][]" value="' . esc_attr($widgetId) . '" ' . checked(in_array($widgetId, $view['widgets'], true), true, false) . ' ' . disabled($slug === 'all_widgets', true, false) . '>';
+        echo '<span>' . esc_html((string)$widgetOption['label']) . '</span>';
+        echo '</label>';
+
+        if (count($widths) > 1) {
+            echo '<label class="rrze-msm-widget-check-width">';
+            echo '<span class="screen-reader-text">' . esc_html(sprintf(
+                /* translators: %s: widget title. */
+                __('Width of %s', 'rrze-multisite-manager'),
+                (string)$widgetOption['label']
+            )) . '</span>';
+            echo '<select name="views[' . esc_attr($slug) . '][widths][' . esc_attr($widgetId) . ']">';
+
+            foreach ($widths as $width) {
+                echo '<option value="' . esc_attr((string)$width) . '" ' . selected($selectedWidth, (string)$width, false) . '>' . esc_html(Widgets::getWidthLabel((string)$width)) . '</option>';
+            }
+
+            echo '</select>';
+            echo '</label>';
+        } else {
+            echo '<span class="rrze-msm-widget-check-width" title="' . esc_attr__('This widget is only available in this width.', 'rrze-multisite-manager') . '">' . esc_html(Widgets::getWidthLabel($selectedWidth)) . '</span>';
+        }
+
+        echo '</div>';
     }
 
     protected function renderAnalysisPhaseCell(array $phases, string $phaseKey, bool $timeOnly = false, array $progress = []): string {

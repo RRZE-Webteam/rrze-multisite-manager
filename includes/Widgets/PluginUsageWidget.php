@@ -20,14 +20,6 @@ class PluginUsageWidget extends Widgets {
         return __('Initial evaluation of locally available plugins and plugins used in the network.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
-    }
-
     /**
      * Adds current network state to cached website-usage data.
      *
@@ -130,7 +122,7 @@ class PluginUsageWidget extends Widgets {
         $networkAudit = new NetworkAuditPluginIntegration();
 
         if (empty($plugins)) {
-            return '<p>' . esc_html__('No entries available.', 'rrze-multisite-manager') . '</p>';
+            return $this->renderNotice(__('No entries available.', 'rrze-multisite-manager'));
         }
 
         ob_start();
@@ -423,7 +415,7 @@ class PluginUsageWidget extends Widgets {
         $option = 0;
 
         if (empty($plugins)) {
-            return '<p>' . esc_html__('No orphaned plugin entries available.', 'rrze-multisite-manager') . '</p>';
+            return $this->renderNotice(__('No orphaned plugin entries available.', 'rrze-multisite-manager'), 'success');
         }
 
         usort($plugins, [self::class, 'compareMissingPluginRows']);
@@ -484,6 +476,15 @@ class PluginUsageWidget extends Widgets {
         return (string)ob_get_clean();
     }
 
+    public function getDefaultWidth(): string {
+        return 'full';
+    }
+
+    // The table needs the full width; it cannot become narrower.
+    public function getAvailableWidths(): array {
+        return ['full'];
+    }
+
     protected function getTemplateName(): string {
         return 'plugin-usage-widget';
     }
@@ -491,11 +492,7 @@ class PluginUsageWidget extends Widgets {
     protected function getTemplateData(array $dashboardData): array {
         $pluginUsage = $dashboardData['plugin_usage'] ?? [];
         $allPlugins = $this->hydrateRuntimeState((array)($pluginUsage['plugins'] ?? []));
-        $summary = is_array($pluginUsage['summary'] ?? null) ? $pluginUsage['summary'] : [];
-        $summary['available_plugins'] = count($allPlugins);
-        $summary['network_active_plugins'] = count(
-            array_filter($allPlugins, static fn(array $plugin): bool => !empty($plugin['network_active']))
-        );
+        // The key figures are a widget of their own (PluginKeyFiguresWidget).
         $plugins = array_values(
             array_filter(
                 $allPlugins,
@@ -504,7 +501,6 @@ class PluginUsageWidget extends Widgets {
         );
 
         return [
-            'summary' => $summary,
             'plugins' => $plugins,
             'network_plugins_url' => network_admin_url('plugins.php'),
             'network_audit_redirect_url' => add_query_arg(

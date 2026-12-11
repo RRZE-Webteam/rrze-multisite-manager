@@ -5,22 +5,13 @@ if (!defined('ABSPATH')) {
 // phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal widget markup.
 ?>
 <section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
-    <div class="rrze-msm-widget-controls">
-        <button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-up" data-direction="up" aria-label="<?php echo esc_attr__('Move widget up', 'rrze-multisite-manager'); ?>">&#9650;</button>
-        <button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-down" data-direction="down" aria-label="<?php echo esc_attr__('Move widget down', 'rrze-multisite-manager'); ?>">&#9660;</button>
-    </div>
+    <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
         <p><?php echo esc_html($widget_description); ?></p>
     </header>
-    <div class="rrze-msm-plugin-summary">
-        <div><span><?php echo esc_html__('Installed plugins', 'rrze-multisite-manager'); ?></span><strong><?php echo esc_html(number_format_i18n((int)($summary['available_plugins'] ?? 0))); ?></strong></div>
-        <div><span><?php echo esc_html__('Network-active', 'rrze-multisite-manager'); ?></span><strong><?php echo esc_html(number_format_i18n((int)($summary['network_active_plugins'] ?? 0))); ?></strong></div>
-        <div><span><?php echo esc_html__('Used locally', 'rrze-multisite-manager'); ?></span><strong><?php echo esc_html(number_format_i18n((int)($summary['locally_used_plugins'] ?? 0))); ?></strong></div>
-    </div>
-
     <?php if (empty($plugins)) { ?>
-        <p><?php echo esc_html__('There are currently no active plugins in the network.', 'rrze-multisite-manager'); ?></p>
+        <?php echo $this->renderNotice(__('There are currently no active plugins in the network.', 'rrze-multisite-manager')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderNotice() escapes all values. ?>
     <?php } else { ?>
         <?php
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Internal trusted renderer output.

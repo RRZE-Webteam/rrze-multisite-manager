@@ -20,7 +20,15 @@ abstract class Widgets {
         $this->config = $config;
     }
 
-    public function render(Template $template, array $dashboardData): string {
+    /**
+     * @param string $width     width to show (see resolveWidth()); empty: default width
+     * @param string $viewWidth width the current view sets; the width icons
+     *                          drop the personal choice when it is picked again
+     */
+    public function render(Template $template, array $dashboardData, string $width = '', string $viewWidth = ''): string {
+        $width = $this->resolveWidth($width);
+        $viewWidth = $this->resolveWidth($viewWidth);
+
         return $template->render(
             'widgets/' . $this->getTemplateName(),
             array_merge(
@@ -28,7 +36,8 @@ abstract class Widgets {
                     'widget_id' => $this->getId(),
                     'widget_title' => $this->getTitle(),
                     'widget_description' => $this->getDescription(),
-                    'widget_classes' => $this->getLayoutClass(),
+                    'widget_classes' => 'rrze-msm-widget-w-' . $width,
+                    'widget_controls' => $this->renderControls($width, $viewWidth),
                 ],
                 $this->getTemplateData($dashboardData)
             ),
@@ -36,12 +45,188 @@ abstract class Widgets {
         );
     }
 
-    public function getWidth(): int {
-        return 6;
+    /**
+     * Widths this widget can be shown in, keys of Config::WIDGET_WIDTHS,
+     * widest first. A widget whose content cannot become narrower returns
+     * only ['full'].
+     *
+     * @return array<int, string>
+     */
+    public function getAvailableWidths(): array {
+        return ['full', 'half'];
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-span-' . $this->getWidth();
+    /** Width without a choice of the view or the user. */
+    public function getDefaultWidth(): string {
+        return 'half';
+    }
+
+    /**
+     * First of the given widths that this widget supports; otherwise its
+     * default width, or its widest width if the default is not available.
+     */
+    public function resolveWidth(string ...$candidates): string {
+        $available = $this->getAvailableWidths();
+        $candidate = '';
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && in_array($candidate, $available, true) && isset(Config::WIDGET_WIDTHS[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return in_array($this->getDefaultWidth(), $available, true) ? $this->getDefaultWidth() : (string)($available[0] ?? 'full');
+    }
+
+    /** Label of a width, e.g. "50 %". */
+    public static function getWidthLabel(string $width): string {
+        $labels = [
+            /* translators: Width of a dashboard widget. */
+            'full' => __('100 %', 'rrze-multisite-manager'),
+            /* translators: Width of a dashboard widget. */
+            'half' => __('50 %', 'rrze-multisite-manager'),
+            /* translators: Width of a dashboard widget (one third). */
+            'third' => __('33 %', 'rrze-multisite-manager'),
+            /* translators: Width of a dashboard widget. */
+            'quarter' => __('25 %', 'rrze-multisite-manager'),
+        ];
+
+        return $labels[$width] ?? $width;
+    }
+
+    /**
+     * Controls at the top right of every dashboard widget: one icon per
+     * available width (only if there is a choice) and the two move buttons.
+     */
+    public function renderControls(string $width, string $viewWidth): string {
+        $widths = array_values(array_filter($this->getAvailableWidths(), static fn(string $key): bool => isset(Config::WIDGET_WIDTHS[$key])));
+        $html = '<div class="rrze-msm-widget-controls" data-width-count="' . (count($widths) > 1 ? count($widths) : 0) . '">';
+        $key = '';
+
+        if (count($widths) > 1) {
+            $html .= '<div class="rrze-msm-widget-widths" role="group" aria-label="' . esc_attr__('Widget width', 'rrze-multisite-manager') . '" data-view-width="' . esc_attr($viewWidth) . '">';
+
+            foreach ($widths as $key) {
+                $html .= '<button type="button" class="rrze-msm-widget-width" data-width="' . esc_attr($key) . '" aria-pressed="' . ($key === $width ? 'true' : 'false') . '" title="' . esc_attr(sprintf(
+                    /* translators: %s: width, e.g. "50 %". */
+                    __('Width: %s', 'rrze-multisite-manager'),
+                    self::getWidthLabel($key)
+                )) . '">' . $this->getWidthIcon($key) . '<span class="screen-reader-text">' . esc_html(sprintf(
+                    /* translators: %s: width, e.g. "50 %". */
+                    __('Width: %s', 'rrze-multisite-manager'),
+                    self::getWidthLabel($key)
+                )) . '</span></button>';
+            }
+
+            $html .= '</div>';
+        }
+
+        $html .= '<button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-up" data-direction="up" aria-label="' . esc_attr__('Move widget up', 'rrze-multisite-manager') . '">' . $this->getMoveIcon('up') . '</button>';
+        $html .= '<button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-down" data-direction="down" aria-label="' . esc_attr__('Move widget down', 'rrze-multisite-manager') . '">' . $this->getMoveIcon('down') . '</button>';
+
+        return $html . '</div>';
+    }
+
+    /**
+     * Key figures as stat tiles in the style of the StatTile of the RRZE
+     * WordPress Design System, without trend (delta) and sparkline: label in
+     * small capitals, value large. Tiles: label, value (numbers are
+     * formatted), optional detail line and key_class (status colour shown as
+     * a small key before the label, never on the value).
+     */
+    public function renderStatTiles(array $tiles): string {
+        $html = '';
+        $tile = [];
+        $value = '';
+        $keyClass = '';
+
+        foreach ($tiles as $tile) {
+            if (!is_array($tile)) {
+                continue;
+            }
+
+            $value = $tile['value'] ?? '';
+            $value = is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))
+                ? number_format_i18n((int)$value)
+                : (string)$value;
+            $keyClass = sanitize_html_class((string)($tile['key_class'] ?? ''));
+            $html .= '<li class="rrze-msm-stat-tile">'
+                . '<span class="rrze-msm-stat-label">'
+                . ($keyClass !== '' ? '<span class="rrze-msm-stat-key ' . esc_attr($keyClass) . '" aria-hidden="true"></span>' : '')
+                . esc_html((string)($tile['label'] ?? '')) . '</span>'
+                . '<span class="rrze-msm-stat-value">' . esc_html($value) . '</span>'
+                . (trim((string)($tile['detail'] ?? '')) !== '' ? '<span class="rrze-msm-stat-detail">' . esc_html((string)$tile['detail']) . '</span>' : '')
+                . '</li>';
+        }
+
+        return $html === '' ? '' : '<ul class="rrze-msm-stat-tiles">' . $html . '</ul>';
+    }
+
+    /**
+     * Message inside a widget in the style of the Notice of the RRZE WordPress
+     * Design System (@wordpress/components Notice): coloured surface, frame
+     * and text per status, 12px padding, 8px radius, text 13/20. Used for
+     * missing data, notes on the data, warnings and errors. Status: info
+     * (default; missing data, notes), success (a good result, e.g. nothing
+     * to do), warning (incomplete or noteworthy data), error (data cannot be
+     * read). Warnings and errors start with a hidden "Warning:" or "Error:",
+     * so the status is not conveyed by colour alone. Optional action: one
+     * link (url, label) below the text, like the actions of the Notice.
+     * The message is plain text and is escaped here.
+     *
+     * @param array{url?: string, label?: string} $action
+     */
+    public function renderNotice(string $message, string $status = 'info', array $action = []): string {
+        $status = in_array($status, ['info', 'success', 'warning', 'error'], true) ? $status : 'info';
+        $prefixes = [
+            'warning' => __('Warning:', 'rrze-multisite-manager'),
+            'error' => __('Error:', 'rrze-multisite-manager'),
+        ];
+        $url = (string)($action['url'] ?? '');
+        $label = (string)($action['label'] ?? '');
+
+        if (trim($message) === '') {
+            return '';
+        }
+
+        return '<div class="rrze-msm-notice is-' . esc_attr($status) . '">'
+            . '<div class="rrze-msm-notice-content"><p>'
+            . (isset($prefixes[$status]) ? '<span class="screen-reader-text">' . esc_html($prefixes[$status]) . ' </span>' : '')
+            . esc_html($message) . '</p></div>'
+            . ($url !== '' && $label !== '' ? '<div class="rrze-msm-notice-actions"><a href="' . esc_url($url) . '">' . esc_html($label) . '</a></div>' : '')
+            . '</div>';
+    }
+
+    /**
+     * Title of a widget that shows a chart: subject followed by "(chart)",
+     * the same for every chart type, e.g. "Status distribution (chart)".
+     */
+    protected function getChartTitle(string $subject): string {
+        return sprintf(
+            /* translators: %s: subject of a widget that shows a chart, e.g. "Status distribution". */
+            __('%s (chart)', 'rrze-multisite-manager'),
+            $subject
+        );
+    }
+
+    /** Fine frame with the occupied share filled, e.g. the left half for 50 %. */
+    protected function getWidthIcon(string $width): string {
+        $share = (Config::WIDGET_WIDTHS[$width] ?? 12) / 12;
+        $inner = max(1.5, round(10 * $share, 1));
+
+        return '<svg class="rrze-msm-widget-width-icon" viewBox="0 0 14 10" width="14" height="10" aria-hidden="true" focusable="false">'
+            . '<rect x="0.6" y="0.6" width="12.8" height="8.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2" />'
+            . '<rect x="2" y="2" width="' . esc_attr((string)$inner) . '" height="6" rx="0.5" fill="currentColor" />'
+            . '</svg>';
+    }
+
+    /** Thin chevron in the line style of the width icons. */
+    protected function getMoveIcon(string $direction): string {
+        $points = $direction === 'up' ? '3,9.5 8,4.5 13,9.5' : '3,6.5 8,11.5 13,6.5';
+
+        return '<svg class="rrze-msm-widget-move-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
+            . '<polyline points="' . $points . '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />'
+            . '</svg>';
     }
 
     public function getStatusBadgesHtml(array $statusItems): string {
@@ -201,7 +386,7 @@ abstract class Widgets {
         $perPage = $serverPagination['per_page'];
 
         if (empty($sites)) {
-            return '<p>' . esc_html__('No entries available.', 'rrze-multisite-manager') . '</p>';
+            return $this->renderNotice(__('No entries available.', 'rrze-multisite-manager'));
         }
 
         ob_start();
@@ -314,7 +499,7 @@ abstract class Widgets {
         $perPage = $serverPagination['per_page'];
 
         if (empty($sites)) {
-            return '<p>' . esc_html__('No entries available.', 'rrze-multisite-manager') . '</p>';
+            return $this->renderNotice(__('No entries available.', 'rrze-multisite-manager'));
         }
 
         ob_start();
@@ -371,7 +556,7 @@ abstract class Widgets {
 
         if (empty($sites)) {
             return ($topControlsHtml !== '' ? '<div class="tablenav top rrze-msm-site-table-controls">' . $topControlsHtml . '</div>' : '')
-                . '<p>' . esc_html__('No problematic websites found.', 'rrze-multisite-manager') . '</p>';
+                . $this->renderNotice(__('No problematic websites found.', 'rrze-multisite-manager'), 'success');
         }
 
         ob_start();
@@ -434,7 +619,7 @@ abstract class Widgets {
         $perPage = $serverPagination['per_page'];
 
         if (empty($sites)) {
-            return '<p>' . esc_html__('There have been no new technical warnings since the last monitoring run.', 'rrze-multisite-manager') . '</p>';
+            return $this->renderNotice(__('There have been no new technical warnings since the last monitoring run.', 'rrze-multisite-manager'), 'success');
         }
 
         ob_start();
@@ -477,70 +662,230 @@ abstract class Widgets {
         return (string)ob_get_clean();
     }
 
+    /**
+     * Ring chart in the style of the PieChart of the RRZE WordPress Design
+     * System (variant "donut"): SVG ring (inner radius 60 %) with 2px gaps in
+     * surface colour, start at 12 o'clock, clockwise, share inside a slice
+     * from 8 %, total with unit and label in the centre, legend with key,
+     * name, absolute value and share. Slices are focusable; hover or focus
+     * highlights the matching legend row and vice versa (initPieCharts()).
+     *
+     * The colours and the number of slices stay with the widgets (status
+     * colours, own palettes); the limit of the design system to four series
+     * colours is deliberately not adopted (decision of the user).
+     *
+     * Args: aggregate_small_items (default true), website_counts (values are numbers of websites, all rows
+     * including "Other" are labelled "12 websites"),
+     * center_title/center_value (centre of the ring; without them the centre
+     * shows the sum of the values as "Total").
+     */
     public function renderPieChart(array $items, string $emptyMessage, array $args = []): string {
+        $layout = Config::PIE_CHART_LAYOUT;
+        $size = (int)$layout['size'];
+        $radius = (float)$layout['radius'];
+        $innerRadius = $radius * (float)$layout['inner_radius'];
+        $center = $size / 2;
+        $totalTitle = trim((string)($args['center_title'] ?? ''));
+        $totalValue = trim((string)($args['center_value'] ?? ''));
+        $item = [];
+        $index = 0;
+        $total = 0;
+        $angle = -M_PI / 2;
+        $sweep = 0.0;
+        $percents = [];
+        $colors = [];
+        $parts = [];
+        $label = '';
+        $valueLabel = '';
+        $percent = 0;
+        $position = [];
+        $slices = '';
+        $labels = '';
+        $legend = '';
+        $style = '';
+
         if (!array_key_exists('aggregate_small_items', $args) || !empty($args['aggregate_small_items'])) {
             $items = $this->normalizePieChartItems($items);
         }
-        $gradient = $this->getPieGradient($items);
-        $centerTitle = trim((string)($args['center_title'] ?? ''));
-        $centerValue = trim((string)($args['center_value'] ?? ''));
-        $chartClass = trim((string)($args['chart_class'] ?? ''));
-        $layoutClass = trim((string)($args['layout_class'] ?? ''));
-        $item = [];
-        $label = [];
-        $sliceLabels = [];
-        $displayPercents = [];
 
-        if (empty($items)) {
-            return '<p>' . esc_html($emptyMessage) . '</p>';
+        $items = array_values(array_filter($items, static fn($entry): bool => is_array($entry) && (int)($entry['value'] ?? 0) > 0));
+
+        if (!empty($args['website_counts'])) {
+            $items = $this->formatWebsiteUsageItems($items);
         }
 
-        $displayPercents = $this->getPieDisplayPercents($items);
-        $sliceLabels = $this->getPieSliceLabels($items, $displayPercents);
-
-        ob_start();
-        echo '<div class="rrze-msm-pie-layout' . ($layoutClass !== '' ? ' ' . esc_attr($layoutClass) : '') . '">';
-        echo '<div class="rrze-msm-pie-chart' . ($chartClass !== '' ? ' ' . esc_attr($chartClass) : '') . '" style="background: ' . esc_attr($gradient) . ';">';
-
-        foreach ($sliceLabels as $label) {
-            echo '<span class="rrze-msm-pie-slice-label" style="left:' . esc_attr((string)$label['x']) . '%; top:' . esc_attr((string)$label['y']) . '%;" title="' . esc_attr((string)$label['title']) . '">' . esc_html((string)$label['text']) . '</span>';
+        foreach ($items as $item) {
+            $total += (int)$item['value'];
         }
 
-        if ($centerTitle !== '' || $centerValue !== '') {
-            echo '<span class="rrze-msm-pie-center">';
+        if ($total <= 0) {
+            return $this->renderNotice($emptyMessage, (string)($args['empty_status'] ?? 'info'));
+        }
 
-            if ($centerTitle !== '') {
-                echo '<span class="rrze-msm-pie-center-title">' . esc_html($centerTitle) . '</span>';
+        $percents = $this->getPieDisplayPercents($items);
+
+        foreach ($items as $index => $item) {
+            $colors = $this->getPieItemColors($item);
+            $label = (string)($item['label'] ?? '');
+            $valueLabel = (string)($item['value_label'] ?? number_format_i18n((int)$item['value']));
+            $percent = (int)($percents[$index] ?? 0);
+            $sweep = ((int)$item['value'] / $total) * 2 * M_PI;
+            $style = '--rrze-msm-series:' . $colors['light'] . ';--rrze-msm-series-dark:' . $colors['dark']
+                . ';--rrze-msm-ink:' . $this->getPieInkColor($colors['light']) . ';--rrze-msm-ink-dark:' . $this->getPieInkColor($colors['dark']);
+            $parts[] = $label . ' ' . $percent . ' %';
+
+            $slices .= '<path d="' . esc_attr((int)$item['value'] >= $total
+                    ? $this->getRingPath($center, $radius, $innerRadius)
+                    : $this->getRingSlicePath($center, $radius, $innerRadius, $angle, $angle + $sweep)) . '"'
+                . ((int)$item['value'] >= $total ? ' fill-rule="evenodd"' : '')
+                . ' class="rrze-msm-pie-slice rrze-msm-trend-series" style="' . esc_attr($style) . '" data-pie-index="' . $index . '" tabindex="0" role="img" aria-label="' . esc_attr(sprintf(
+                    /* translators: 1: name of a pie slice, 2: its value, 3: its share in percent. */
+                    __('%1$s: %2$s, %3$s %%', 'rrze-multisite-manager'),
+                    $label,
+                    $valueLabel,
+                    number_format_i18n($percent)
+                )) . '" />';
+
+            if ($percent >= (int)$layout['label_min_percent']) {
+                $position = $this->getPiePoint($center, $radius * (float)$layout['label_radius'], $angle + $sweep / 2);
+                // HTML above the SVG instead of SVG text, so the share keeps
+                // its font size however large the circle is drawn.
+                $labels .= '<span class="rrze-msm-pie-slice-label rrze-msm-trend-series" style="' . esc_attr($style . ';left:' . round($position[0] / $size * 100, 2) . '%;top:' . round($position[1] / $size * 100, 2) . '%') . '" aria-hidden="true">' . esc_html(number_format_i18n($percent) . ' %') . '</span>';
             }
 
-            if ($centerValue !== '') {
-                echo '<strong class="rrze-msm-pie-center-value">' . esc_html($centerValue) . '</strong>';
+            if (empty($item['hide_legend'])) {
+                $legend .= '<li data-pie-index="' . $index . '">'
+                    . '<span class="rrze-msm-pie-key rrze-msm-trend-series" style="' . esc_attr($style) . '" aria-hidden="true"></span>'
+                    . '<span class="rrze-msm-pie-name">' . esc_html($label) . '</span>'
+                    . '<span class="rrze-msm-pie-value">' . esc_html($valueLabel) . '</span>'
+                    . '<span class="rrze-msm-pie-share">' . esc_html(number_format_i18n($percent) . ' %') . '</span>'
+                    . '</li>';
             }
 
-            echo '</span>';
+            $angle += $sweep;
         }
 
-        echo '</div>';
-        echo '<div class="rrze-msm-pie-legend">';
-
-        foreach ($items as $itemIndex => $item) {
-            if (!empty($item['hide_legend'])) {
-                continue;
-            }
-
-            echo '<div class="rrze-msm-pie-legend-item">';
-            echo '<span class="rrze-msm-pie-swatch" style="background:' . esc_attr($this->getPieItemColor($item)) . ';"></span>';
-            echo '<div>';
-            echo '<strong>' . esc_html((string)$item['label']) . '</strong>';
-            echo '<span> &mdash; ' . esc_html((string)($item['value_label'] ?? number_format_i18n((int)$item['value']))) . ' (' . esc_html((string)($displayPercents[$itemIndex] ?? 0)) . '%)</span>';
-            echo '</div>';
-            echo '</div>';
+        // Centre of the ring: total with unit and its label. Without values
+        // from the widget the sum of the slices, as website count if the
+        // values are websites.
+        if ($totalTitle === '' && $totalValue === '') {
+            $totalTitle = __('Total', 'rrze-multisite-manager');
+            $totalValue = !empty($args['website_counts'])
+                ? (string)($this->formatWebsiteUsageItems([['value' => $total]])[0]['value_label'] ?? number_format_i18n($total))
+                : number_format_i18n($total);
         }
 
-        echo '</div>';
-        echo '</div>';
+        $centerHtml = '<div class="rrze-msm-pie-center">'
+            . '<span class="rrze-msm-pie-center-value">' . esc_html($totalValue) . '</span>'
+            . ($totalTitle !== '' ? '<span class="rrze-msm-pie-center-title">' . esc_html($totalTitle) . '</span>' : '')
+            . '</div>';
 
-        return (string)ob_get_clean();
+        return '<div class="rrze-msm-pie rrze-msm-pie-donut">'
+            . '<div class="rrze-msm-pie-figure">'
+            . '<svg viewBox="0 0 ' . $size . ' ' . $size . '" role="group" aria-label="' . esc_attr(sprintf(
+                /* translators: %s: list of slices with their share, e.g. "Active 80 %, Archived 20 %". */
+                __('Shares: %s', 'rrze-multisite-manager'),
+                implode(', ', $parts)
+            )) . '" focusable="false">' . $slices . '</svg>' . $centerHtml . $labels
+            . '</div>'
+            . '<ul class="rrze-msm-pie-legend" aria-label="' . esc_attr__('Legend with values', 'rrze-multisite-manager') . '">' . $legend . '</ul>'
+            . '</div>';
+    }
+
+    protected function getPieOtherItem(int $value): array {
+        return [
+            'label' => __('Other', 'rrze-multisite-manager'),
+            'value' => $value,
+            'value_label' => number_format_i18n($value),
+            'color' => Config::PIE_CHART_COLORS['other'][0],
+            'color_dark' => Config::PIE_CHART_COLORS['other'][1],
+            'is_other' => true,
+        ];
+    }
+
+    /**
+     * Colour of a slice in light and dark mode: status colour, explicit
+     * colour (with optional dark variant) or accent colour.
+     *
+     * @return array{light: string, dark: string}
+     */
+    protected function getPieItemColors(array $item): array {
+        $light = $this->getPieItemColor($item);
+        $dark = is_string($item['color_dark'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', (string)$item['color_dark']) === 1
+            ? (string)$item['color_dark']
+            : $light;
+
+        if (preg_match('/^#[0-9a-f]{6}$/i', $light) !== 1) {
+            $light = Config::PIE_CHART_COLORS['other'][0];
+            $dark = Config::PIE_CHART_COLORS['other'][1];
+        }
+
+        return ['light' => $light, 'dark' => $dark];
+    }
+
+    /**
+     * Text colour for a share inside a slice: the one of the two text
+     * colours of the design system with the higher contrast to the slice.
+     */
+    protected function getPieInkColor(string $hex): string {
+        $luminance = $this->getRelativeLuminance($hex);
+        $dark = Config::PIE_CHART_COLORS['ink_dark'];
+        $light = Config::PIE_CHART_COLORS['ink_light'];
+        $contrastDark = ($luminance + 0.05) / ($this->getRelativeLuminance($dark) + 0.05);
+        $contrastLight = ($this->getRelativeLuminance($light) + 0.05) / ($luminance + 0.05);
+
+        return $contrastDark >= $contrastLight ? $dark : $light;
+    }
+
+    protected function getRelativeLuminance(string $hex): float {
+        $hex = ltrim($hex, '#');
+        $channels = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+        $linear = [];
+        $channel = 0;
+
+        foreach ($channels as $channel) {
+            $channel = $channel / 255;
+            $linear[] = $channel <= 0.03928 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
+        }
+
+        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+    }
+
+    /** @return array{0: float, 1: float} */
+    protected function getPiePoint(float $center, float $radius, float $angle): array {
+        return [$center + $radius * cos($angle), $center + $radius * sin($angle)];
+    }
+
+    /**
+     * Ring segment: outer arc clockwise, inner arc back.
+     */
+    protected function getRingSlicePath(float $center, float $radius, float $innerRadius, float $start, float $end): string {
+        $large = $end - $start > M_PI ? 1 : 0;
+        $outerFrom = $this->getPiePoint($center, $radius, $start);
+        $outerTo = $this->getPiePoint($center, $radius, $end);
+        $innerFrom = $this->getPiePoint($center, $innerRadius, $end);
+        $innerTo = $this->getPiePoint($center, $innerRadius, $start);
+
+        return 'M' . round($outerFrom[0], 3) . ' ' . round($outerFrom[1], 3)
+            . 'A' . $radius . ' ' . $radius . ' 0 ' . $large . ' 1 ' . round($outerTo[0], 3) . ' ' . round($outerTo[1], 3)
+            . 'L' . round($innerFrom[0], 3) . ' ' . round($innerFrom[1], 3)
+            . 'A' . round($innerRadius, 3) . ' ' . round($innerRadius, 3) . ' 0 ' . $large . ' 0 ' . round($innerTo[0], 3) . ' ' . round($innerTo[1], 3)
+            . 'Z';
+    }
+
+    /**
+     * Whole ring for a single part (two circles, drawn with fill-rule
+     * evenodd so the centre stays empty).
+     */
+    protected function getRingPath(float $center, float $radius, float $innerRadius): string {
+        $inner = round($innerRadius, 3);
+
+        return 'M' . $center . ' ' . ($center - $radius)
+            . 'A' . $radius . ' ' . $radius . ' 0 1 1 ' . $center . ' ' . ($center + $radius)
+            . 'A' . $radius . ' ' . $radius . ' 0 1 1 ' . $center . ' ' . ($center - $radius) . 'Z'
+            . 'M' . $center . ' ' . round($center - $innerRadius, 3)
+            . 'A' . $inner . ' ' . $inner . ' 0 1 0 ' . $center . ' ' . round($center + $innerRadius, 3)
+            . 'A' . $inner . ' ' . $inner . ' 0 1 0 ' . $center . ' ' . round($center - $innerRadius, 3) . 'Z';
     }
 
     protected function formatWebsiteUsageItems(array $items): array {
@@ -606,13 +951,7 @@ abstract class Widgets {
         }
 
         if ($otherValue > 0) {
-            $normalizedItems[] = [
-                'label' => __('Other', 'rrze-multisite-manager'),
-                'value' => $otherValue,
-                'value_label' => number_format_i18n($otherValue),
-                'accent' => 'theme-6',
-                'hide_legend' => true,
-            ];
+            $normalizedItems[] = $this->getPieOtherItem($otherValue);
         }
 
         return $normalizedItems;
@@ -791,51 +1130,6 @@ abstract class Widgets {
     abstract protected function getTemplateName(): string;
     abstract protected function getTemplateData(array $dashboardData): array;
 
-    protected function getPieGradient(array $items): string {
-        $segments = [];
-        $position = 0;
-        $item = [];
-        $nextPosition = 0.0;
-        $color = '';
-        $totalValue = 0;
-        $itemValue = 0;
-        $itemPercent = 0.0;
-
-        foreach ($items as $index => $item) {
-            $itemValue = (int)($item['value'] ?? 0);
-
-            if ($itemValue <= 0) {
-                continue;
-            }
-
-            $totalValue += $itemValue;
-        }
-
-        if ($totalValue <= 0) {
-            return 'conic-gradient(#d0d5dd 0% 100%)';
-        }
-
-        foreach ($items as $index => $item) {
-            $itemValue = (int)($item['value'] ?? 0);
-
-            if ($itemValue <= 0) {
-                continue;
-            }
-
-            $color = $this->getPieItemColor($item);
-            $itemPercent = ($itemValue / $totalValue) * 100;
-            $nextPosition = min(100, $position + $itemPercent);
-            $segments[] = $color . ' ' . round($position, 4) . '% ' . round($nextPosition, 4) . '%';
-            $position = $nextPosition;
-        }
-
-        if (empty($segments)) {
-            return 'conic-gradient(#d0d5dd 0% 100%)';
-        }
-
-        return 'conic-gradient(' . implode(', ', $segments) . ')';
-    }
-
     protected function getPieItemColor(array $item): string {
         $statusKey = sanitize_key((string)($item['status_key'] ?? $item['color_key'] ?? ''));
 
@@ -875,65 +1169,6 @@ abstract class Widgets {
         ];
 
         return $colors[$accent] ?? '#343a40';
-    }
-
-    protected function getPieSliceLabels(array $items, array $displayPercents = []): array {
-        $labels = [];
-        $position = 0.0;
-        $item = [];
-        $percent = 0.0;
-        $midpoint = 0.0;
-        $angle = 0.0;
-        $radius = 34.0;
-        $x = 0.0;
-        $y = 0.0;
-        $totalValue = 0;
-        $itemValue = 0;
-
-        foreach ($items as $index => $item) {
-            $itemValue = (int)($item['value'] ?? 0);
-
-            if ($itemValue <= 0) {
-                continue;
-            }
-
-            $totalValue += $itemValue;
-        }
-
-        if ($totalValue <= 0) {
-            return [];
-        }
-
-        foreach ($items as $index => $item) {
-            $itemValue = (int)($item['value'] ?? 0);
-
-            if ($itemValue <= 0) {
-                continue;
-            }
-
-            $percent = ($itemValue / $totalValue) * 100;
-
-            if ($percent < 8) {
-                $position += $percent;
-                continue;
-            }
-
-            $midpoint = $position + ($percent / 2);
-            $angle = deg2rad(($midpoint * 3.6) - 90);
-            $x = 50 + ($radius * cos($angle));
-            $y = 50 + ($radius * sin($angle));
-
-            $labels[] = [
-                'text' => (string)((int)($displayPercents[$index] ?? round($percent))) . '%',
-                'title' => (string)($item['label'] ?? ''),
-                'x' => round($x, 2),
-                'y' => round($y, 2),
-            ];
-
-            $position += $percent;
-        }
-
-        return $labels;
     }
 
     protected function getPieDisplayPercents(array $items): array {

@@ -17,12 +17,8 @@ class InactiveSitesWidget extends Widgets {
         return __('Sites with the longest inactivity for posts, pages, or media.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

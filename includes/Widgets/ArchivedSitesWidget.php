@@ -17,12 +17,8 @@ class ArchivedSitesWidget extends Widgets {
         return __('Archived websites including timestamp, executing user, and optional note.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

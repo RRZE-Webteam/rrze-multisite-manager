@@ -32,7 +32,14 @@ body.rrze-msm-mode-dark {
     --rrze-msm-space-overlap: -1px; /* pulls an element over the neighbouring 1px border */
     --rrze-msm-modal-offset-top: 10vh; /* distance of dialogs from the top of the window */
     --rrze-msm-space-text-half: 0.5em; /* half of the font size of the element itself */
-    --rrze-msm-widget-controls-space: 6rem; /* room for the two widget move buttons (2 x 42px + 6px gap + 14px offset - 20px widget padding + 12px distance = 96px) */
+    --rrze-msm-widget-control-size: 1.5rem; /* one quiet control button at the top right of a widget (24px, WCAG 2.5.8 minimum target) */
+    --rrze-msm-widget-controls-space: 3.5rem; /* room for the two widget move buttons (2 x 24px + 2px gap + 14px offset - 20px widget padding + 12px distance = 56px) */
+    --rrze-msm-widget-width-button: 1.625rem; /* one width icon button incl. 2px gap (26px) */
+    --rrze-msm-widget-width-group-gap: 0.75rem; /* separator between the width icons and the move buttons (12px incl. 1px line) */
+    --rrze-msm-stat-tile-min-width: 12.5rem; /* narrowest stat tile; below, the row wraps (design system rrze-dv-tile-min-width) */
+    --rrze-msm-pie-size-min: 12rem; /* pie chart diameter in narrow widgets (design system: 12rem) */
+    --rrze-msm-pie-size-max: 18rem; /* pie chart diameter in wide widgets */
+    --rrze-msm-pie-legend-max: 30rem; /* widest legend next to a pie chart, so it does not stretch over a 100 % widget */
 }
 
 /*
@@ -54,6 +61,7 @@ body.rrze-msm-mode-dark {
     --rrze-msm-font-size-3xl: 1.25rem; /* 20px */
     --rrze-msm-font-size-4xl: 1.75rem; /* 28px */
     --rrze-msm-font-size-5xl: 2.125rem; /* 34px */
+    --rrze-msm-font-size-stat: 2rem; /* value of a stat tile (design system rrze-dv-stat-value, 32px) */
 }
 
 .rrze-multisite-manager-admin,
@@ -124,6 +132,20 @@ body.rrze-msm-mode-dark {
     --rrze-msm-status-color-dns-missing: #b45309;
     --rrze-msm-status-color-unreachable: #c2410c;
     --rrze-msm-status-color-out-of-service: #7f1d1d;
+    /* Notice of the RRZE WordPress Design System (Widgets::renderNotice()): surface, frame and text per status (rrze-color-background-surface-<status>-weak, rrze-color-stroke-surface-<status>, rrze-color-foreground-content-<status>). */
+    --rrze-msm-notice-info-bg: #f3f9ff;
+    --rrze-msm-notice-info-border: #adc6e2;
+    --rrze-msm-notice-info-text: #001b4f;
+    --rrze-msm-notice-success-bg: #ebffed;
+    --rrze-msm-notice-success-border: #92d39d;
+    --rrze-msm-notice-success-text: #002900;
+    --rrze-msm-notice-warning-bg: #fff7e1;
+    --rrze-msm-notice-warning-border: #e1bd7c;
+    --rrze-msm-notice-warning-text: #2e1900;
+    --rrze-msm-notice-error-bg: #fff6f5;
+    --rrze-msm-notice-error-border: #e0afa7;
+    --rrze-msm-notice-error-text: #470000;
+    --rrze-msm-notice-border-radius: 8px; /* rrze-radius-large */
 }
 
 .rrze-msm-mode-dark,
@@ -143,4 +165,13 @@ body.rrze-msm-mode-dark {
     --rrze-msm-input-text: #eafff1;
     --rrze-msm-input-border: #2d6a4f;
     --rrze-msm-status-blocked-visual: #8a94a0;
+    /* The design system has no dark notice colours: frame colour of the status as a faint tint on the dark surface, frame unchanged, normal text colour. */
+    --rrze-msm-notice-info-bg: color-mix(in srgb, #adc6e2 22%, var(--rrze-msm-surface) 78%);
+    --rrze-msm-notice-info-text: var(--rrze-msm-text);
+    --rrze-msm-notice-success-bg: color-mix(in srgb, #92d39d 22%, var(--rrze-msm-surface) 78%);
+    --rrze-msm-notice-success-text: var(--rrze-msm-text);
+    --rrze-msm-notice-warning-bg: color-mix(in srgb, #e1bd7c 22%, var(--rrze-msm-surface) 78%);
+    --rrze-msm-notice-warning-text: var(--rrze-msm-text);
+    --rrze-msm-notice-error-bg: color-mix(in srgb, #e0afa7 22%, var(--rrze-msm-surface) 78%);
+    --rrze-msm-notice-error-text: var(--rrze-msm-text);
 }

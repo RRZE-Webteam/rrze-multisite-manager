@@ -1,115 +1,101 @@
-.rrze-msm-cards {
+// Key figures as stat tiles (Widgets::renderStatTiles()), after the StatTile
+// of the RRZE WordPress Design System without trend and sparkline: label in
+// small uppercase letters, value large, no colour on the value. A status
+// colour appears only as a small key before the label.
+.rrze-msm-stat-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(var(--rrze-msm-stat-tile-min-width), 1fr));
+    gap: var(--rrze-msm-space-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.rrze-msm-card {
-    background: var(--rrze-msm-surface-alt);
+.rrze-msm-stat-tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rrze-msm-space-4);
+    margin: 0;
+    padding: var(--rrze-msm-space-16);
     border: 1px solid var(--rrze-msm-border);
     border-radius: var(--rrze-msm-widget-border-radius);
-    padding: var(--rrze-msm-space-18) var(--rrze-msm-space-20);
-    position: relative;
-    overflow: hidden;
+    background: var(--rrze-msm-surface);
 }
 
-.rrze-msm-card::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 6px;
-}
-
-.rrze-msm-card-neutral::before {
-    background: var(--rrze-msm-neutral);
-}
-
-.rrze-msm-card-positive::before {
-    background: var(--rrze-msm-positive);
-}
-
-.rrze-msm-card-warning::before {
-    background: var(--rrze-msm-warning);
-}
-
-.rrze-msm-card-danger::before {
-    background: var(--rrze-msm-danger);
-}
-
-.rrze-msm-card-info::before {
-    background: var(--rrze-msm-info);
-}
-
-.rrze-msm-card-status::before {
-    display: none;
-}
-
-.rrze-msm-card-status {
-    border-left-width: 6px;
-}
-
-.rrze-msm-card-status.rrze-msm-status-active {
-    border-left-color: var(--rrze-msm-status-color-active);
-}
-
-.rrze-msm-card-status.rrze-msm-status-active-nobots {
-    border-left-color: var(--rrze-msm-status-color-active-nobots);
-}
-
-.rrze-msm-card-status.rrze-msm-status-archive {
-    border-left-color: var(--rrze-msm-status-color-archive);
-}
-
-.rrze-msm-card-status.rrze-msm-status-blocked {
-    border-left-color: var(--rrze-msm-status-color-blocked);
-}
-
-.rrze-msm-card-status.rrze-msm-status-deleted {
-    border-left-color: var(--rrze-msm-status-color-deleted);
-}
-
-.rrze-msm-card-status.rrze-msm-status-automatic {
-    border-left-color: var(--rrze-msm-status-color-automatic);
-}
-
-.rrze-msm-card-status.rrze-msm-status-reachable {
-    border-left-color: var(--rrze-msm-status-color-reachable);
-}
-
-.rrze-msm-card-status.rrze-msm-status-provisioning {
-    border-left-color: var(--rrze-msm-status-color-provisioning);
-}
-
-.rrze-msm-card-status.rrze-msm-status-dns-missing {
-    border-left-color: var(--rrze-msm-status-color-dns-missing);
-}
-
-.rrze-msm-card-status.rrze-msm-status-unreachable {
-    border-left-color: var(--rrze-msm-status-color-unreachable);
-}
-
-.rrze-msm-card-status.rrze-msm-status-out-of-service {
-    border-left-color: var(--rrze-msm-status-color-out-of-service);
-}
-
-.rrze-msm-card-label {
-    display: block;
+.rrze-msm-stat-label {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--rrze-msm-space-8);
     color: var(--rrze-msm-muted);
-    font-size: var(--rrze-msm-font-size-sm);
-    margin-bottom: var(--rrze-msm-space-10);
+    font-size: var(--rrze-msm-font-size-2xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1rem;
+    text-transform: uppercase;
 }
 
-.rrze-msm-card-value {
-    display: block;
-    font-size: var(--rrze-msm-font-size-5xl);
-    line-height: 1;
+.rrze-msm-stat-key {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-top: 0.1875rem; /* centre on the first line (1rem line height) */
+    border-radius: 50%;
+}
+
+.rrze-msm-stat-value {
     color: var(--rrze-msm-text);
+    font-size: var(--rrze-msm-font-size-stat);
+    font-variant-numeric: proportional-nums;
+    font-weight: 600;
+    line-height: 2.5rem;
 }
 
-.rrze-msm-card-detail {
-    display: block;
-    margin-top: var(--rrze-msm-space-10);
+.rrze-msm-stat-detail {
     color: var(--rrze-msm-muted);
     font-size: var(--rrze-msm-font-size-sm);
     line-height: 1.4;
+}
+
+.rrze-msm-stat-key.rrze-msm-status-active {
+    background: var(--rrze-msm-status-color-active);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-active-nobots {
+    background: var(--rrze-msm-status-color-active-nobots);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-archive {
+    background: var(--rrze-msm-status-color-archive);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-blocked {
+    background: var(--rrze-msm-status-color-blocked);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-deleted {
+    background: var(--rrze-msm-status-color-deleted);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-automatic {
+    background: var(--rrze-msm-status-color-automatic);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-reachable {
+    background: var(--rrze-msm-status-color-reachable);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-provisioning {
+    background: var(--rrze-msm-status-color-provisioning);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-dns-missing {
+    background: var(--rrze-msm-status-color-dns-missing);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-unreachable {
+    background: var(--rrze-msm-status-color-unreachable);
+}
+
+.rrze-msm-stat-key.rrze-msm-status-out-of-service {
+    background: var(--rrze-msm-status-color-out-of-service);
 }

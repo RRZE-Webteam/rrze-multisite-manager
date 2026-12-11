@@ -27,6 +27,28 @@
     grid-column: span 12;
 }
 
+/*
+ * Widths of the dashboard widgets (Widgets::renderControls(), width icons).
+ * The spans follow Config::WIDGET_WIDTHS of the 12-column grid; keep both in
+ * step. Narrower windows widen the narrow widths, see the media queries at the
+ * end of this file.
+ */
+.rrze-msm-widget-w-full {
+    grid-column: span 12;
+}
+
+.rrze-msm-widget-w-half {
+    grid-column: span 6;
+}
+
+.rrze-msm-widget-w-third {
+    grid-column: span 4;
+}
+
+.rrze-msm-widget-w-quarter {
+    grid-column: span 3;
+}
+
 .rrze-msm-tools-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20ch), 40ch));
@@ -256,17 +278,6 @@
     }
 }
 
-.rrze-msm-widget-size-fluid-medium {
-    grid-column: span 4;
-}
-
-.rrze-msm-widget-size-fluid-chart {
-    grid-column: span 4;
-}
-
-.rrze-msm-widget-size-fluid-wide {
-    grid-column: span 8;
-}
 
 .rrze-msm-sort-placeholder {
     border: 2px dashed var(--rrze-msm-info);
@@ -283,6 +294,18 @@
 // Dashboard widgets: keep title and description clear of the move buttons.
 .rrze-msm-widget-controls ~ .rrze-msm-widget-header {
     padding-right: var(--rrze-msm-widget-controls-space);
+}
+
+.rrze-msm-widget-controls[data-width-count="2"] ~ .rrze-msm-widget-header {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 2 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
+}
+
+.rrze-msm-widget-controls[data-width-count="3"] ~ .rrze-msm-widget-header {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 3 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
+}
+
+.rrze-msm-widget-controls[data-width-count="4"] ~ .rrze-msm-widget-header {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 4 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
 }
 
 .rrze-msm-widget-header h2 {
@@ -302,12 +325,6 @@
     color: var(--rrze-msm-muted);
 }
 
-// Warning below a chart, e.g. overbooked storage quotas. Red text on the
-// surface has about 4.5:1 contrast in light and dark mode; yellow would not.
-.rrze-msm-widget-footnote-warning {
-    color: var(--rrze-msm-danger);
-    font-weight: 600;
-}
 
 .rrze-msm-table th,
 .rrze-msm-table td {
@@ -427,6 +444,19 @@
 .rrze-msm-site-table-wrap {
     max-width: 100%;
     overflow-x: auto;
+}
+
+// Simple widget tables (batch performance, inactive plugins and themes):
+// scroll horizontally inside the widget instead of overflowing it when the
+// widget is narrow (50 % or 33 %). Focusable so the keyboard can scroll.
+.rrze-msm-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.rrze-msm-table-wrap:focus-visible {
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 2px;
 }
 
 .rrze-msm-site-hover-actions-table .rrze-msm-site-overview-site {
@@ -1923,11 +1953,15 @@ a.rrze-msm-subtab.is-active:visited {
 @media (max-width: 1200px) {
     .rrze-msm-widget-span-4,
     .rrze-msm-widget-span-8,
-    .rrze-msm-widget-span-12,
-    .rrze-msm-widget-size-fluid-chart,
-    .rrze-msm-widget-size-fluid-medium,
-    .rrze-msm-widget-size-fluid-wide {
+    .rrze-msm-widget-span-12 {
         grid-column: span 12;
+    }
+
+    // A third or a quarter of a medium window is too narrow for a widget:
+    // two widgets per row instead.
+    .rrze-msm-widget-w-third,
+    .rrze-msm-widget-w-quarter {
+        grid-column: span 6;
     }
 
     .rrze-msm-site-details-hero-grid,
@@ -1946,16 +1980,11 @@ a.rrze-msm-subtab.is-active:visited {
     }
 }
 
-@media (min-width: 1680px) {
-    .rrze-msm-widget-size-fluid-chart {
-        grid-column: span 6;
-    }
-
-    .rrze-msm-widget-size-fluid-medium {
-        grid-column: span 8;
-    }
-
-    .rrze-msm-widget-size-fluid-wide {
+// Small windows: one widget per row, whatever width was chosen.
+@media (max-width: 960px) {
+    .rrze-msm-widget-w-half,
+    .rrze-msm-widget-w-third,
+    .rrze-msm-widget-w-quarter {
         grid-column: span 12;
     }
 }

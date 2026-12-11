@@ -3,6 +3,7 @@
 namespace RRZE\MultisiteManager\Metrics;
 
 use RRZE\MultisiteManager\Analysis\AnalysisStore;
+use RRZE\MultisiteManager\Config;
 
 defined('ABSPATH') || exit;
 
@@ -13,6 +14,12 @@ defined('ABSPATH') || exit;
  * are immutable copies created by the scheduled compaction process.
  */
 class DashboardMetricsHistoryStore {
+    // Columns added by later schema versions (10: space_used_bytes,
+    // 12: file system and storage volume of the network row). They are
+    // written, copied and read only if the table already has them, so a run
+    // started before the schema upgrade keeps working.
+    protected const OPTIONAL_COLUMNS = ['space_used_bytes', 'filesystem_bytes', 'volume_total_bytes', 'volume_free_bytes'];
+
     protected AnalysisStore $store;
 
     public function __construct(?AnalysisStore $store = null) {
@@ -43,6 +50,9 @@ class DashboardMetricsHistoryStore {
                 'media_bytes' => $this->nullableInt($snapshot['media_bytes'] ?? null),
                 'space_used_bytes' => $this->nullableInt($snapshot['space_used_bytes'] ?? null),
                 'database_bytes' => $this->nullableInt($snapshot['database_bytes'] ?? null),
+                'filesystem_bytes' => $this->nullableInt($snapshot['filesystem_bytes'] ?? null),
+                'volume_total_bytes' => $this->nullableInt($snapshot['volume_total_bytes'] ?? null),
+                'volume_free_bytes' => $this->nullableInt($snapshot['volume_free_bytes'] ?? null),
                 'plugin_count' => max(0, (int)($snapshot['plugin_count'] ?? 0)),
                 'theme_count' => max(0, (int)($snapshot['theme_count'] ?? 0)),
                 'user_count' => max(0, (int)($snapshot['user_count'] ?? 0)),
@@ -54,8 +64,10 @@ class DashboardMetricsHistoryStore {
             // Columns added by later schema versions are only written if the
             // table already has them. A run started before the schema upgrade
             // can therefore still save its snapshots instead of failing.
-            if (!$this->hasColumn('space_used_bytes')) {
-                unset($data['space_used_bytes']);
+            foreach (self::OPTIONAL_COLUMNS as $optionalColumn) {
+                if (!$this->hasColumn($optionalColumn)) {
+                    unset($data[$optionalColumn]);
+                }
             }
 
             $placeholders = [];
@@ -97,6 +109,11 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $intervalSeconds = max(DAY_IN_SECONDS, $intervalSeconds);
+        // The current row carries the time of the last dashboard run, which
+        // drifts against the cycle (e.g. yesterday 14:05, today 13:50). Without
+        // a tolerance such a run would be skipped and the history would miss
+        // a whole cycle.
+        $minimumDistance = $intervalSeconds - (int)floor($intervalSeconds * max(0.0, min(0.5, (float)Config::METRICS_HISTORY_COMPACTION_TOLERANCE_RATIO)));
         $table = $this->store->table('dashboard_metrics');
         $networkId = get_current_network_id();
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
@@ -110,8 +127,8 @@ class DashboardMetricsHistoryStore {
         }
 
         $created = 0;
-        // Optional column of schema 10; copied only if it already exists.
-        $optionalColumns = $this->hasColumn('space_used_bytes') ? 'space_used_bytes,' : '';
+        // Columns of later schema versions; copied only if they already exist.
+        $optionalColumns = $this->getExistingOptionalColumnList();
         foreach ((array)$currentRows as $row) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $lastStatisticAt = (int)$wpdb->get_var($wpdb->prepare(
@@ -119,7 +136,7 @@ class DashboardMetricsHistoryStore {
                 $networkId,
                 (int)$row['blog_id']
             ));
-            if ($lastStatisticAt > 0 && (int)$row['recorded_at'] < ($lastStatisticAt + $intervalSeconds)) {
+            if ($lastStatisticAt > 0 && (int)$row['recorded_at'] < ($lastStatisticAt + $minimumDistance)) {
                 continue;
             }
 
@@ -394,6 +411,107 @@ class DashboardMetricsHistoryStore {
         }
 
         return $message;
+    }
+
+    /**
+     * Statistic rows of the network (blog_id 0), oldest first, at most the
+     * $limit most recent ones. Columns of later schema versions are read only
+     * if they exist; missing ones are returned as null. Only immutable
+     * statistic rows are used, never the current snapshot.
+     *
+     * @return array<int, array<string, int|null>>
+     */
+    public function getNetworkStatistics(int $limit): array {
+        global $wpdb;
+
+        $table = $this->store->table('dashboard_metrics');
+        $columns = 'recorded_at,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,database_bytes,plugin_count,theme_count,' . $this->getExistingOptionalColumnList();
+        $rows = [];
+        $result = [];
+        $row = [];
+        $column = '';
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT ' . rtrim($columns, ',') . " FROM $table WHERE network_id = %d AND blog_id = 0 AND snapshot_status = 'statistic' ORDER BY recorded_at DESC LIMIT %d",
+            get_current_network_id(),
+            max(1, $limit)
+        ), ARRAY_A);
+
+        if ($wpdb->last_error) {
+            throw new \RuntimeException(esc_html__('Dashboard metric statistics could not be read.', 'rrze-multisite-manager'));
+        }
+
+        foreach (array_reverse((array)$rows) as $row) {
+            if (is_array($row)) {
+                $result[] = $this->normalizeChartRow($row);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Current snapshot of the network (blog_id 0) with the same columns as
+     * getNetworkStatistics(); null if no dashboard run has written it yet.
+     * The history charts add it as the most recent value, so they show the
+     * actual state even before the first or between two statistic rows.
+     *
+     * @return array<string, int|null>|null
+     */
+    public function getCurrentNetworkSnapshot(): ?array {
+        global $wpdb;
+
+        $table = $this->store->table('dashboard_metrics');
+        $columns = 'recorded_at,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,database_bytes,plugin_count,theme_count,' . $this->getExistingOptionalColumnList();
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
+        $row = $wpdb->get_row($wpdb->prepare(
+            'SELECT ' . rtrim($columns, ',') . " FROM $table WHERE network_id = %d AND blog_id = 0 AND entry_key = 'current' AND snapshot_status = 'current' LIMIT 1",
+            get_current_network_id()
+        ), ARRAY_A);
+
+        if ($wpdb->last_error) {
+            throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
+        }
+
+        return is_array($row) ? $this->normalizeChartRow($row) : null;
+    }
+
+    /**
+     * Integer values (or null) for every chart column; optional columns that
+     * do not exist yet are added as null.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, int|null>
+     */
+    protected function normalizeChartRow(array $row): array {
+        $column = '';
+        $value = null;
+
+        foreach (self::OPTIONAL_COLUMNS as $column) {
+            $row[$column] = $row[$column] ?? null;
+        }
+
+        foreach ($row as $column => $value) {
+            $row[$column] = is_numeric($value) ? (int)$value : null;
+        }
+
+        return $row;
+    }
+
+    /** Comma-terminated list of the optional columns that exist, e.g. "space_used_bytes,filesystem_bytes,". */
+    protected function getExistingOptionalColumnList(): string {
+        $list = '';
+        $column = '';
+
+        foreach (self::OPTIONAL_COLUMNS as $column) {
+            if ($this->hasColumn($column)) {
+                $list .= $column . ',';
+            }
+        }
+
+        return $list;
     }
 
     /** @var array<string, bool> Request-local cache of existing columns. */

@@ -17,12 +17,8 @@ class BlockedSitesWidget extends Widgets {
         return __('Websites with status "Blocked", including timestamp, executing user, and note.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

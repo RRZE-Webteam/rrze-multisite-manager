@@ -17,12 +17,8 @@ class RecentSitesWidget extends Widgets {
         return __('The newest instances in the network, including status and creation date.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

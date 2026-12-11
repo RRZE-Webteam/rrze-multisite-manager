@@ -16,8 +16,12 @@ use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
+use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
 use RRZE\MultisiteManager\Widgets\OperationalStatusWidget;
+use RRZE\MultisiteManager\Widgets\PluginUsageDistributionWidget;
+use RRZE\MultisiteManager\Widgets\PluginKeyFiguresWidget;
 use RRZE\MultisiteManager\Widgets\PluginUsageWidget;
 use RRZE\MultisiteManager\Widgets\ProblemSitesWidget;
 use RRZE\MultisiteManager\Widgets\RecentSitesWidget;
@@ -327,7 +331,6 @@ class Dashboard {
         $shortcodeBlockAnalysisToolsSlug = (string)($menuSettings['shortcode_block_analysis_tools_slug'] ?? 'rrze-multisite-manager-shortcodes-blocks-tools');
         $siteStatusSlug = (string)($menuSettings['site_status_slug'] ?? 'rrze-multisite-manager-site-status');
         $monitoringSlug = (string)($menuSettings['monitoring_slug'] ?? 'rrze-multisite-manager-monitoring');
-        $viewsSlug = (string)($menuSettings['views_slug'] ?? 'rrze-multisite-manager-views');
         $settingsSlug = $this->settings->getSettingsSlug();
 
         // Superadmins retain the network-wide MSM menu, but must also see the
@@ -711,10 +714,20 @@ class Dashboard {
         );
         $widgetMarkup = [];
         $widget = null;
+        $widgetId = '';
+        $viewWidths = is_array($currentView['widths'] ?? null) ? $currentView['widths'] : [];
+        $userWidths = $this->getUserWidgetWidths((string)$currentView['slug']);
+        $viewWidth = '';
 
         if (!empty($metricsStatus['has_data'])) {
-            foreach ($selectedWidgets as $widget) {
-                $widgetMarkup[] = $widget->render($this->template, $dashboardData);
+            foreach ($selectedWidgets as $widgetId => $widget) {
+                $viewWidth = (string)($viewWidths[$widgetId] ?? '');
+                $widgetMarkup[] = $widget->render(
+                    $this->template,
+                    $dashboardData,
+                    $widget->resolveWidth((string)($userWidths[$widgetId] ?? ''), $viewWidth),
+                    $viewWidth
+                );
             }
         }
 
@@ -1035,27 +1048,6 @@ class Dashboard {
                 'rrze_msm_users_deleted' => '1',
             ],
             $this->getNetworkUsersUrl()
-        );
-    }
-
-    public function renderViewsPage(): void {
-        if (!$this->currentUserCanUseNetworkAdminFeatures()) {
-            wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
-        }
-
-        $widgets = $this->getWidgetInstances();
-        $views = $this->viewManager->getViews(array_keys($widgets));
-        $widgetOptions = $this->getWidgetOptions($widgets);
-
-        echo $this->template->render(
-            'views-page',
-            [
-                'views' => $views,
-                'widget_options' => $widgetOptions,
-                'form_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_save_views'),
-                'updated' => !empty($_GET['updated']),
-            ],
-            $this
         );
     }
 
@@ -2410,7 +2402,7 @@ class Dashboard {
         $submittedViews = isset($_POST['views']) ? wp_unslash($_POST['views']) : [];
         $newViewName = isset($_POST['new_view_name']) ? sanitize_text_field((string)wp_unslash($_POST['new_view_name'])) : '';
 
-        $this->viewManager->saveViews($submittedViews, array_keys($widgets), $newViewName);
+        $this->viewManager->saveViews($submittedViews, array_keys($widgets), $newViewName, $this->getWidgetWidthOptions($widgets));
 
         $redirectUrl = add_query_arg(
             [
@@ -3767,6 +3759,36 @@ class Dashboard {
         return $view === '' ? 'default' : $view;
     }
 
+    /**
+     * Widths the user picked with the width icons of the widgets, stored by
+     * the script as cookie per view (JSON: widget id => width key). Each
+     * widget checks the value against its own widths when rendering.
+     *
+     * @return array<string, string>
+     */
+    protected function getUserWidgetWidths(string $viewSlug): array {
+        $cookieName = 'rrze_msm_widget_widths_' . sanitize_key($viewSlug);
+        $decoded = isset($_COOKIE[$cookieName]) ? json_decode((string)wp_unslash($_COOKIE[$cookieName]), true) : null;
+        $widths = [];
+        $widgetId = '';
+        $width = '';
+
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        foreach ($decoded as $widgetId => $width) {
+            $widgetId = sanitize_key((string)$widgetId);
+            $width = is_string($width) ? sanitize_key($width) : '';
+
+            if ($widgetId !== '' && isset(Config::WIDGET_WIDTHS[$width])) {
+                $widths[$widgetId] = $width;
+            }
+        }
+
+        return $widths;
+    }
+
     public function getColorMode(): string {
         $mode = isset($_COOKIE['rrze_msm_color_mode']) ? sanitize_key((string)wp_unslash($_COOKIE['rrze_msm_color_mode'])) : 'light';
         return $mode === 'dark' ? 'dark' : 'light';
@@ -4014,6 +4036,8 @@ class Dashboard {
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
             'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
+            'website_status_history' => new WebsiteStatusHistoryWidget($this->plugin, $this->config),
+            'storage_history' => new StorageHistoryWidget($this->plugin, $this->config),
             'storage_analysis_monitoring' => new StorageAnalysisMonitoringWidget($this->plugin, $this->config, $this->storageAnalysisScheduler),
             'storage_analysis_batch_performance' => new StorageAnalysisBatchPerformanceWidget($this->plugin, $this->config, $this->storageAnalysisScheduler),
             'shortcode_block_monitoring' => new ShortcodeBlockMonitoringWidget($this->plugin, $this->config, $this->shortcodeBlockAnalysisScheduler),
@@ -4029,7 +4053,9 @@ class Dashboard {
             'blocked_sites' => new BlockedSitesWidget($this->plugin, $this->config),
             'deleted_sites' => new DeletedSitesWidget($this->plugin, $this->config),
             'theme_overview' => new ThemeOverviewWidget($this->plugin, $this->config),
+            'plugin_key_figures' => new PluginKeyFiguresWidget($this->plugin, $this->config),
             'plugin_usage' => new PluginUsageWidget($this->plugin, $this->config),
+            'plugin_usage_distribution' => new PluginUsageDistributionWidget($this->plugin, $this->config),
             'inactive_plugins' => new InactivePluginsWidget($this->plugin, $this->config),
             'inactive_themes' => new InactiveThemesWidget($this->plugin, $this->config),
         ];
@@ -4069,6 +4095,23 @@ class Dashboard {
         }
 
         return $sorted;
+    }
+
+    /**
+     * @return array<string, array{available: array<int, string>, default: string}>
+     */
+    protected function getWidgetWidthOptions(array $widgets): array {
+        $options = [];
+        $widgetId = '';
+
+        foreach ($widgets as $widgetId => $widget) {
+            $options[$widgetId] = [
+                'available' => $widget->getAvailableWidths(),
+                'default' => $widget->resolveWidth(),
+            ];
+        }
+
+        return $options;
     }
 
     protected function getWidgetOptions(array $widgets): array {

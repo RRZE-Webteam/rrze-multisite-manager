@@ -23,15 +23,15 @@ class SystemStorageUsageWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('System storage usage', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('System storage usage', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Storage volume of the WordPress installation, split into WordPress core, plugins, themes, logs, uploads of all websites, other WordPress files, other data on the volume and free space.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
@@ -47,6 +47,7 @@ class SystemStorageUsageWidget extends Widgets {
             'items' => $chart['items'],
             'summary_label' => $chart['summary_label'],
             'mode_note' => implode(' ', array_filter($chart['notes'])),
+            'mode_note_status' => 'info',
             'center_title' => $chart['volume_total'] > 0
                 ? __('Storage volume', 'rrze-multisite-manager')
                 : __('Measured', 'rrze-multisite-manager'),

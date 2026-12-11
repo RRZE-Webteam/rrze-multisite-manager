@@ -6,21 +6,49 @@ defined('ABSPATH') || exit;
 
 class ViewManager {
     protected const OPTION_KEY = 'rrze_multisite_manager_dashboard_views';
-    protected const MONITORING_WIDGET_DEFAULTS_VERSION_OPTION = 'rrze_multisite_manager_monitoring_widget_defaults_version';
-    protected const MONITORING_WIDGET_DEFAULTS_VERSION = 2;
+    // Version of the one-time widget additions to saved system views. The
+    // option name is kept from the first addition (monitoring widgets), so
+    // installations that already got version 2 do not get it again.
+    protected const WIDGET_DEFAULTS_VERSION_OPTION = 'rrze_multisite_manager_monitoring_widget_defaults_version';
+    protected const WIDGET_DEFAULTS_VERSION = 4;
+    // Widgets added once to saved system views: version => view => anchor
+    // widget ("after", or "before" to insert in front of it) and new widgets.
+    protected const WIDGET_DEFAULT_ADDITIONS = [
+        2 => [
+            'websites' => ['after' => '', 'widgets' => ['storage_analysis_monitoring', 'shortcode_block_monitoring']],
+        ],
+        3 => [
+            'websites' => ['after' => 'website_status', 'widgets' => ['website_status_history', 'storage_history']],
+            'monitoring' => ['after' => 'system_storage_usage', 'widgets' => ['website_status_history', 'storage_history']],
+        ],
+        4 => [
+            'plugins' => ['before' => 'plugin_usage', 'widgets' => ['plugin_key_figures']],
+        ],
+    ];
 
+    /**
+     * All views with their widgets and widget widths. "widths" holds only
+     * the widths the view sets differently from a widget's default width
+     * (widget id => key of Config::WIDGET_WIDTHS); the dashboard checks them
+     * against the widths each widget supports.
+     */
     public function getViews(array $availableWidgetIds): array {
         $defaults = $this->getDefaultViews($availableWidgetIds);
         $storedViews = get_site_option(self::OPTION_KEY, []);
-        $views = $defaults;
         $slug = '';
         $view = [];
+
+        foreach ($defaults as $slug => $view) {
+            $defaults[$slug]['widths'] = [];
+        }
+
+        $views = $defaults;
 
         if (!is_array($storedViews)) {
             return $defaults;
         }
 
-        $storedViews = $this->addMonitoringWidgetsToStoredWebsitesView($storedViews, $availableWidgetIds);
+        $storedViews = $this->addNewWidgetsToStoredSystemViews($storedViews, $availableWidgetIds);
 
         foreach ($storedViews as $slug => $view) {
             $slug = sanitize_key((string)$slug);
@@ -30,6 +58,8 @@ class ViewManager {
             }
 
             if (isset($defaults[$slug])) {
+                $views[$slug]['widths'] = $this->sanitizeWidths($view['widths'] ?? [], $availableWidgetIds);
+
                 if ($slug === 'all_widgets') {
                     $views[$slug]['widgets'] = $availableWidgetIds;
                     continue;
@@ -46,6 +76,7 @@ class ViewManager {
                 'slug' => $slug,
                 'label' => sanitize_text_field((string)($view['label'] ?? $slug)),
                 'widgets' => $this->sanitizeWidgets($view['widgets'] ?? $availableWidgetIds, $availableWidgetIds),
+                'widths' => $this->sanitizeWidths($view['widths'] ?? [], $availableWidgetIds),
                 'system' => false,
             ];
         }
@@ -54,34 +85,62 @@ class ViewManager {
     }
 
     /**
-     * Adds newly introduced monitoring widgets once to the persisted Websites
-     * system view. Existing widget choices remain untouched afterwards.
+     * Adds newly introduced widgets once to the persisted system views, in
+     * the order of the versions in WIDGET_DEFAULT_ADDITIONS. A version is
+     * applied only while the stored version is lower; afterwards the
+     * administrator's choice stays untouched, so removing a widget again is
+     * permanent. Views that were never saved use getDefaultViews() anyway.
+     * New widgets are inserted after the anchor widget if the view has it,
+     * otherwise appended; with "before" in front of the anchor, otherwise at
+     * the start.
      *
      * @param array<string, mixed> $storedViews
      * @param array<int, string>   $availableWidgetIds
      * @return array<string, mixed>
      */
-    protected function addMonitoringWidgetsToStoredWebsitesView(array $storedViews, array $availableWidgetIds): array {
-        if ((int)get_site_option(self::MONITORING_WIDGET_DEFAULTS_VERSION_OPTION, 0) >= self::MONITORING_WIDGET_DEFAULTS_VERSION) {
+    protected function addNewWidgetsToStoredSystemViews(array $storedViews, array $availableWidgetIds): array {
+        $storedVersion = (int)get_site_option(self::WIDGET_DEFAULTS_VERSION_OPTION, 0);
+        $changed = false;
+        $version = 0;
+        $additions = [];
+        $slug = '';
+        $addition = [];
+        $widgets = [];
+        $widgetId = '';
+        $position = 0;
+
+        if ($storedVersion >= self::WIDGET_DEFAULTS_VERSION) {
             return $storedViews;
         }
 
-        $widgetIds = ['storage_analysis_monitoring', 'shortcode_block_monitoring'];
-        $websitesView = $storedViews['websites'] ?? null;
-        $changed = false;
-
-        if (is_array($websitesView) && is_array($websitesView['widgets'] ?? null)) {
-            $widgets = $this->sanitizeWidgets($websitesView['widgets'], $availableWidgetIds);
-
-            foreach ($widgetIds as $widgetId) {
-                if (in_array($widgetId, $availableWidgetIds, true) && !in_array($widgetId, $widgets, true)) {
-                    $widgets[] = $widgetId;
-                    $changed = true;
-                }
+        foreach (self::WIDGET_DEFAULT_ADDITIONS as $version => $additions) {
+            if ($version <= $storedVersion) {
+                continue;
             }
 
-            if ($changed) {
-                $storedViews['websites']['widgets'] = $widgets;
+            foreach ($additions as $slug => $addition) {
+                if (!is_array($storedViews[$slug] ?? null) || !is_array($storedViews[$slug]['widgets'] ?? null)) {
+                    continue;
+                }
+
+                $widgets = $this->sanitizeWidgets($storedViews[$slug]['widgets'], $availableWidgetIds);
+                if (isset($addition['before'])) {
+                    $position = array_search($addition['before'], $widgets, true);
+                    $position = $position === false ? 0 : $position;
+                } else {
+                    $position = array_search($addition['after'] ?? '', $widgets, true);
+                    $position = $position === false ? count($widgets) : $position + 1;
+                }
+
+                foreach ($addition['widgets'] as $widgetId) {
+                    if (in_array($widgetId, $availableWidgetIds, true) && !in_array($widgetId, $widgets, true)) {
+                        array_splice($widgets, $position, 0, [$widgetId]);
+                        $position++;
+                        $changed = true;
+                    }
+                }
+
+                $storedViews[$slug]['widgets'] = $widgets;
             }
         }
 
@@ -89,7 +148,7 @@ class ViewManager {
             update_site_option(self::OPTION_KEY, $storedViews);
         }
 
-        update_site_option(self::MONITORING_WIDGET_DEFAULTS_VERSION_OPTION, self::MONITORING_WIDGET_DEFAULTS_VERSION);
+        update_site_option(self::WIDGET_DEFAULTS_VERSION_OPTION, self::WIDGET_DEFAULTS_VERSION);
 
         return $storedViews;
     }
@@ -108,7 +167,13 @@ class ViewManager {
         return reset($views);
     }
 
-    public function saveViews(mixed $submittedViews, array $availableWidgetIds, string $newViewName): void {
+    /**
+     * @param array<string, array{available: array<int, string>, default: string}> $widthOptions
+     *        per widget id the widths it supports and its default width; a
+     *        submitted width outside the supported ones or equal to the
+     *        default is not stored
+     */
+    public function saveViews(mixed $submittedViews, array $availableWidgetIds, string $newViewName, array $widthOptions = []): void {
         $existingViews = $this->getViews($availableWidgetIds);
         $storedViews = [];
         $slug = '';
@@ -132,6 +197,9 @@ class ViewManager {
                 : $view['widgets'];
 
             $storedViews[$slug] = [
+                'widths' => !empty($submittedView['widgets_present']) || array_key_exists('widths', $submittedView)
+                    ? $this->sanitizeSubmittedWidths($submittedView['widths'] ?? [], $availableWidgetIds, $widthOptions)
+                    : (array)($view['widths'] ?? []),
                 'label' => !empty($view['system'])
                     ? (string)$view['label']
                     : $this->sanitizeViewLabel((string)($submittedView['label'] ?? (string)$view['label'])),
@@ -147,15 +215,12 @@ class ViewManager {
             $storedViews[$slug] = [
                 'label' => $this->sanitizeViewLabel($newViewName),
                 'widgets' => $availableWidgetIds,
+                'widths' => [],
                 'system' => false,
             ];
         }
 
         update_site_option(self::OPTION_KEY, $storedViews);
-    }
-
-    public function getViewsSlug(): string {
-        return 'rrze-multisite-manager-views';
     }
 
     protected function getDefaultViews(array $availableWidgetIds): array {
@@ -185,6 +250,7 @@ class ViewManager {
                 'slug' => 'plugins',
                 'label' => __('Plugins', 'rrze-multisite-manager'),
                 'widgets' => [
+                    'plugin_key_figures',
                     'plugin_usage',
                     'inactive_plugins',
                 ],
@@ -206,6 +272,8 @@ class ViewManager {
                 'widgets' => [
                     'summary',
                     'website_status',
+                    'website_status_history',
+                    'storage_history',
                     'site_overview',
                     'status',
                     'operational_status',
@@ -231,6 +299,8 @@ class ViewManager {
                     'operational_status',
                     'network_storage_usage',
                     'system_storage_usage',
+                    'website_status_history',
+                    'storage_history',
                     'storage_analysis_monitoring',
                     'storage_analysis_batch_performance',
                     'shortcode_block_monitoring',
@@ -246,6 +316,58 @@ class ViewManager {
                 'system' => true,
             ],
         ];
+    }
+
+    /**
+     * @return array<string, string> widget id => key of Config::WIDGET_WIDTHS
+     */
+    protected function sanitizeWidths(mixed $widths, array $availableWidgetIds): array {
+        $sanitized = [];
+        $widgetId = '';
+        $width = '';
+
+        if (!is_array($widths)) {
+            return [];
+        }
+
+        foreach ($widths as $widgetId => $width) {
+            $widgetId = sanitize_key((string)$widgetId);
+            $width = sanitize_key((string)$width);
+
+            if (in_array($widgetId, $availableWidgetIds, true) && isset(Config::WIDGET_WIDTHS[$width])) {
+                $sanitized[$widgetId] = $width;
+            }
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Submitted widths of a view: only widths the widget supports, and only
+     * if they differ from its default width, so a later change of the
+     * default still applies to views that never chose otherwise.
+     *
+     * @return array<string, string>
+     */
+    protected function sanitizeSubmittedWidths(mixed $widths, array $availableWidgetIds, array $widthOptions): array {
+        $sanitized = $this->sanitizeWidths($widths, $availableWidgetIds);
+        $widgetId = '';
+        $width = '';
+        $options = [];
+
+        foreach ($sanitized as $widgetId => $width) {
+            $options = is_array($widthOptions[$widgetId] ?? null) ? $widthOptions[$widgetId] : [];
+
+            if ($options === []) {
+                continue;
+            }
+
+            if (!in_array($width, (array)($options['available'] ?? []), true) || $width === (string)($options['default'] ?? '')) {
+                unset($sanitized[$widgetId]);
+            }
+        }
+
+        return $sanitized;
     }
 
     protected function sanitizeWidgets(mixed $widgetIds, array $availableWidgetIds): array {

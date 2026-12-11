@@ -1,0 +1,260 @@
+// Trend charts (Presentation\LineChart, initTrendCharts), after the LineChart
+// of the RRZE WordPress Design System: legend and "Chart / Table" toggle in
+// one row above the chart, solid 1px grid lines, 2px lines, crosshair with
+// a tooltip of all lines. Grid, axis text and tooltip use the plugin tokens,
+// so they follow the light and the dark mode. Line colours come from
+// Config::METRICS_HISTORY_CHART_COLORS as custom properties
+// (--rrze-msm-series / --rrze-msm-series-dark) on each series element.
+
+.rrze-msm-trend-series {
+    --rrze-msm-series-current: var(--rrze-msm-series);
+}
+
+.rrze-msm-mode-dark .rrze-msm-trend-series {
+    --rrze-msm-series-current: var(--rrze-msm-series-dark);
+}
+
+.rrze-msm-trend-chart [hidden] {
+    display: none !important;
+}
+
+.rrze-msm-trend-chart-meta {
+    margin: 0 0 var(--rrze-msm-space-12);
+    font-size: var(--rrze-msm-font-size-xs);
+    color: var(--rrze-msm-muted);
+}
+
+.rrze-msm-trend-chart-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rrze-msm-space-12);
+    margin: 0 0 var(--rrze-msm-space-12);
+}
+
+// Legend: line key and name, text in text colour (never the series colour).
+.rrze-msm-trend-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rrze-msm-space-10) var(--rrze-msm-space-20);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--rrze-msm-font-size-xs);
+    color: var(--rrze-msm-text);
+}
+
+.rrze-msm-trend-chart-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-6);
+    margin: 0;
+}
+
+.rrze-msm-trend-chart-key {
+    display: inline-block;
+    flex: none;
+    width: 1rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--rrze-msm-series-current, currentColor);
+}
+
+// Toggle and CSV button; stay on the right when the legend is hidden in the
+// table view.
+.rrze-msm-trend-chart-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-8);
+    margin-left: auto;
+}
+
+// CSV download (ExportMenu of the design system): same height and frame as
+// the toggle, but a separate button, because it starts an action instead of
+// switching the view.
+.rrze-msm-trend-export {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-4);
+    height: calc(1.875rem + 6px);
+    padding: 0 var(--rrze-msm-space-12);
+    border: 1px solid var(--rrze-msm-input-border);
+    border-radius: 2px;
+    background: var(--rrze-msm-surface);
+    font-family: inherit;
+    font-size: var(--rrze-msm-font-size-sm);
+    color: var(--rrze-msm-text);
+    cursor: pointer;
+}
+
+.rrze-msm-trend-export:hover {
+    background: var(--rrze-msm-surface-alt);
+}
+
+.rrze-msm-trend-export:focus-visible {
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 1px;
+}
+
+.rrze-msm-trend-export .dashicons {
+    width: 1rem;
+    height: 1rem;
+    font-size: var(--rrze-msm-font-size-xl);
+}
+
+// Segmented control "Chart / Table" (ToggleGroupControl of the design system).
+.rrze-msm-toggle-group {
+    display: inline-flex;
+    padding: var(--rrze-msm-space-2);
+    border: 1px solid var(--rrze-msm-input-border);
+    border-radius: 2px;
+    background: var(--rrze-msm-surface);
+}
+
+.rrze-msm-toggle-group button {
+    height: 1.875rem;
+    padding: 0 var(--rrze-msm-space-12);
+    border: 0;
+    border-radius: 1px;
+    background: none;
+    font-family: inherit;
+    font-size: var(--rrze-msm-font-size-sm);
+    color: var(--rrze-msm-text);
+    cursor: pointer;
+}
+
+.rrze-msm-toggle-group button[aria-pressed="true"] {
+    background: var(--rrze-msm-text);
+    color: var(--rrze-msm-surface);
+}
+
+.rrze-msm-toggle-group button:focus-visible {
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 1px;
+}
+
+// Table view: up to 104 values; scrolls instead of stretching the widget.
+.rrze-msm-trend-chart-table {
+    max-height: 22rem;
+    overflow-y: auto;
+}
+
+.rrze-msm-trend-chart-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--rrze-msm-surface);
+}
+
+// Chart (SVG, drawn at the real width; text keeps its size).
+.rrze-msm-trend-chart-plot {
+    position: relative;
+}
+
+.rrze-msm-trend-chart-plot svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.rrze-msm-dv-grid {
+    stroke: var(--rrze-msm-border);
+    stroke-width: 1px;
+    shape-rendering: crispEdges;
+}
+
+.rrze-msm-dv-baseline {
+    stroke: var(--rrze-msm-subtab-border);
+    stroke-width: 1px;
+    shape-rendering: crispEdges;
+}
+
+.rrze-msm-dv-tick {
+    fill: var(--rrze-msm-muted);
+    font-size: var(--rrze-msm-font-size-2xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.rrze-msm-dv-line {
+    fill: none;
+    stroke: var(--rrze-msm-series-current);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+// Single value between two gaps, which has no line.
+.rrze-msm-dv-point {
+    fill: var(--rrze-msm-series-current);
+}
+
+.rrze-msm-dv-label {
+    fill: var(--rrze-msm-text);
+    font-size: var(--rrze-msm-font-size-xs);
+    font-weight: 600;
+}
+
+.rrze-msm-dv-crosshair {
+    stroke: var(--rrze-msm-muted);
+    stroke-width: 1px;
+    shape-rendering: crispEdges;
+}
+
+// Ring in the surface colour, so the point stays visible on the line.
+.rrze-msm-dv-dot {
+    fill: var(--rrze-msm-series-current);
+    stroke: var(--rrze-msm-surface);
+    stroke-width: 2px;
+}
+
+.rrze-msm-dv-plot {
+    cursor: crosshair;
+}
+
+.rrze-msm-dv-plot:focus {
+    outline: none;
+}
+
+.rrze-msm-dv-plot:focus-visible {
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 4px;
+}
+
+// Tooltip: date, then per line key, value (bold) and name.
+.rrze-msm-trend-tooltip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    min-width: 8.75rem;
+    padding: var(--rrze-msm-space-10) var(--rrze-msm-space-14);
+    border: 1px solid var(--rrze-msm-border);
+    border-radius: 4px;
+    background: var(--rrze-msm-surface);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    font-size: var(--rrze-msm-font-size-xs);
+    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.rrze-msm-trend-tooltip-title {
+    margin: 0 0 var(--rrze-msm-space-4);
+    color: var(--rrze-msm-muted);
+}
+
+.rrze-msm-trend-tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: var(--rrze-msm-space-10);
+}
+
+.rrze-msm-trend-tooltip-value {
+    font-weight: 600;
+    color: var(--rrze-msm-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.rrze-msm-trend-tooltip-name {
+    color: var(--rrze-msm-muted);
+}

@@ -236,16 +236,7 @@ trait MetricsServiceEnvironmentTrait {
     }
 
     protected function getDatabaseSizeBytes(): ?int {
-        global $wpdb;
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The environment overview needs the current total size of the active database, including table indexes.
-        $size = $wpdb->get_var(
-            'SELECT SUM(data_length + index_length)
-            FROM information_schema.tables
-            WHERE table_schema = DATABASE()'
-        );
-
-        return is_numeric($size) ? max(0, (int)$size) : null;
+        return \RRZE\MultisiteManager\Support\DatabaseSize::totalBytes();
     }
 
     protected function getRegistrationModeLabel(string $registrationMode): string {

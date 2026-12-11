@@ -250,17 +250,24 @@ class RuntimeDiagnosticsService {
 
         foreach ($stats['hooks'] as $hook => $hookStats) {
             $runs = max(0, (int)($hookStats['runs'] ?? 0));
+            // hook_max_memory: peak of the run itself (since 1.4.9, PHP 8.2+).
+            // Older entries only have the peak of the whole Cron process,
+            // which is named as such.
+            $hookMemory = isset($hookStats['hook_max_memory']);
             $rows[] = [
                 'label' => (string)$hook,
                 'code' => true,
                 'value' => sprintf(
-                    /* translators: 1: run count, 2: postponed count, 3: average seconds, 4: maximum seconds, 5: peak memory. */
-                    __('%1$s runs, %2$s postponed, average %3$s s, maximum %4$s s, peak memory %5$s', 'rrze-multisite-manager'),
+                    $hookMemory
+                        /* translators: 1: run count, 2: postponed count, 3: average seconds, 4: maximum seconds, 5: peak memory. */
+                        ? __('%1$s runs, %2$s postponed, average %3$s s, maximum %4$s s, peak memory %5$s', 'rrze-multisite-manager')
+                        /* translators: 1: run count, 2: postponed count, 3: average seconds, 4: maximum seconds, 5: peak memory of the whole Cron process. */
+                        : __('%1$s runs, %2$s postponed, average %3$s s, maximum %4$s s, peak memory of the Cron process %5$s (recorded before the per-run measurement)', 'rrze-multisite-manager'),
                     number_format_i18n($runs),
                     number_format_i18n((int)($hookStats['denials'] ?? 0)),
                     number_format_i18n($runs > 0 ? (float)($hookStats['total_seconds'] ?? 0) / $runs : 0, 1),
                     number_format_i18n((float)($hookStats['max_seconds'] ?? 0), 1),
-                    size_format((int)($hookStats['max_memory'] ?? 0), 0)
+                    size_format((int)($hookMemory ? $hookStats['hook_max_memory'] : ($hookStats['max_memory'] ?? 0)), 0)
                 ),
             ];
         }

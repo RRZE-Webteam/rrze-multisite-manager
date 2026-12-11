@@ -17,12 +17,8 @@ class NewMonitoringAlertsWidget extends Widgets {
         return __('Websites that have newly changed to a technical problem status since the last monitoring run.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
-    }
-
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

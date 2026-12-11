@@ -762,11 +762,65 @@ function onWidgetMoveClick(event) {
 
 function initWidgetControls() {
     var buttons = document.querySelectorAll('.rrze-msm-widget-move');
+    var widthButtons = document.querySelectorAll('.rrze-msm-widget-width');
     var i = 0;
 
     for (i = 0; i < buttons.length; i++) {
         buttons[i].addEventListener('click', onWidgetMoveClick);
     }
+
+    for (i = 0; i < widthButtons.length; i++) {
+        widthButtons[i].addEventListener('click', onWidgetWidthClick);
+    }
+}
+
+function getWidgetWidthCookieName(view) {
+    return 'rrze_msm_widget_widths_' + view;
+}
+
+// Personal widget width per view: stored as cookie (widget id => width key),
+// read by the dashboard on the next page load. Picking the width the view
+// sets removes the personal choice again.
+function onWidgetWidthClick(event) {
+    var button = event.currentTarget;
+    var widget = button.closest('.rrze-msm-widget[data-widget-id]');
+    var group = button.closest('.rrze-msm-widget-widths');
+    var grid = document.querySelector('.rrze-msm-grid-primary');
+    var config = getAdminConfig();
+    var widgetId = widget ? (widget.getAttribute('data-widget-id') || '') : '';
+    var width = button.getAttribute('data-width') || '';
+    var viewWidth = group ? (group.getAttribute('data-view-width') || '') : '';
+    var view = (grid && grid.getAttribute('data-current-view')) || (config && config.currentView) || 'default';
+    var cookieName = getWidgetWidthCookieName(view);
+    var widths = {};
+    var cookieValue = '';
+
+    if (widgetId === '' || width === '' || button.getAttribute('aria-pressed') === 'true') {
+        return;
+    }
+
+    cookieValue = getCookie(cookieName);
+
+    if (cookieValue !== '') {
+        try {
+            widths = JSON.parse(cookieValue) || {};
+        } catch (error) {
+            widths = {};
+        }
+    }
+
+    if (typeof widths !== 'object' || Array.isArray(widths)) {
+        widths = {};
+    }
+
+    if (width === viewWidth) {
+        delete widths[widgetId];
+    } else {
+        widths[widgetId] = width;
+    }
+
+    setCookie(cookieName, JSON.stringify(widths), 365);
+    window.location.reload();
 }
 
 function getWidgetOrder(grid) {
@@ -3201,6 +3255,567 @@ function rrzeMsmInitOrphanSelectionToggle() {
     }
 }
 
+/**
+ * Trend charts of the dashboard (Presentation\LineChart), after the LineChart
+ * of the RRZE WordPress Design System. PHP supplies scale, formatted values,
+ * dates and texts as JSON in data-rrze-msm-trend-chart; this script draws the
+ * SVG at the real width of the widget, so the text keeps its size, and adds
+ * crosshair, tooltip, keyboard navigation and the "Chart / Table" toggle.
+ * Names and values are inserted only as text. Without JavaScript the table
+ * stays visible.
+ */
+var rrzeMsmSvgNamespace = 'http://www.w3.org/2000/svg';
+
+function rrzeMsmSvg(name, attrs, parent) {
+    var node = document.createElementNS(rrzeMsmSvgNamespace, name);
+    var key;
+
+    for (key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+            node.setAttribute(key, attrs[key]);
+        }
+    }
+
+    if (parent) {
+        parent.appendChild(node);
+    }
+
+    return node;
+}
+
+function rrzeMsmSetSeriesColor(node, series) {
+    node.classList.add('rrze-msm-trend-series');
+    node.style.setProperty('--rrze-msm-series', series.color);
+    node.style.setProperty('--rrze-msm-series-dark', series.dark);
+}
+
+/**
+ * Date labels of the x axis. The axis is proportional to time, so values can
+ * lie close together; labels are therefore chosen by their real position and
+ * measured width, not by their index. The first (anchored left) and the
+ * last date (anchored right) are always shown, if they fit next to each
+ * other; dates in between (centred) only where they keep the gap to their
+ * neighbours.
+ *
+ * @param {Array<{x: number, width: number}>} items position and text width per value
+ * @return {Array<{index: number, anchor: string}>}
+ */
+function rrzeMsmTrendDateLabels(items, gap, left, right) {
+    var count = items.length;
+    var placed = [];
+    var lastLeft = 0;
+    var previousRight = 0;
+    var start = 0;
+    var end = 0;
+    var k;
+
+    if (count === 0) {
+        return [];
+    }
+
+    if (count === 1) {
+        return [{ index: 0, anchor: 'middle' }];
+    }
+
+    previousRight = items[0].x + items[0].width;
+    lastLeft = items[count - 1].x - items[count - 1].width;
+
+    // Not even first and last fit: show only the most recent date.
+    if (previousRight + gap > lastLeft) {
+        return [{ index: count - 1, anchor: 'end' }];
+    }
+
+    placed.push({ index: 0, anchor: 'start' });
+
+    for (k = 1; k < count - 1; k++) {
+        start = items[k].x - items[k].width / 2;
+        end = items[k].x + items[k].width / 2;
+
+        if (start >= Math.max(left, previousRight + gap) && end <= Math.min(right, lastLeft - gap)) {
+            placed.push({ index: k, anchor: 'middle' });
+            previousRight = end;
+        }
+    }
+
+    placed.push({ index: count - 1, anchor: 'end' });
+
+    return placed;
+}
+
+/** Line end labels from top to bottom with a minimum distance. */
+function rrzeMsmSpreadLabels(labels, gap, top, bottom) {
+    var k;
+
+    labels.sort(function byY(a, b) {
+        return a.y - b.y;
+    });
+
+    for (k = 1; k < labels.length; k++) {
+        labels[k].y = Math.max(labels[k].y, labels[k - 1].y + gap);
+    }
+
+    if (labels.length && labels[labels.length - 1].y > bottom) {
+        labels[labels.length - 1].y = bottom;
+
+        for (k = labels.length - 2; k >= 0; k--) {
+            labels[k].y = Math.min(labels[k].y, labels[k + 1].y - gap);
+        }
+    }
+
+    for (k = 0; k < labels.length; k++) {
+        labels[k].y = Math.max(top, labels[k].y);
+    }
+
+    return labels;
+}
+
+function rrzeMsmDrawTrendChart(host, data) {
+    var layout = data.layout;
+    var width = host.clientWidth;
+    var plotHeight = layout.plot_height;
+    var padTop = 8;
+    var axisHeight = 24;
+    var height = plotHeight + padTop + axisHeight;
+    var points = data.points;
+    var count = points.length;
+    var first = points[0].time;
+    var last = points[count - 1].time;
+    var svg;
+    var padLeft = 0;
+    var padRight = 12;
+    var plotWidth = 0;
+    var measure;
+    var endLabels = [];
+    var cross;
+    var dots = [];
+    var plot;
+    var tip;
+    var current = -1;
+
+    if (width <= 0) {
+        return;
+    }
+
+    host.textContent = '';
+    svg = rrzeMsmSvg('svg', { viewBox: '0 0 ' + width + ' ' + height, width: width, height: height, role: 'img', 'aria-label': data.i18n.chart }, host);
+
+    // Measure the widest axis label and end label, so nothing is clipped.
+    data.ticks.forEach(function measureTick(tick) {
+        measure = rrzeMsmSvg('text', { 'class': 'rrze-msm-dv-tick' }, svg);
+        measure.textContent = tick.label;
+        padLeft = Math.max(padLeft, measure.getComputedTextLength());
+        svg.removeChild(measure);
+    });
+    padLeft = Math.ceil(padLeft) + 10;
+
+    if (data.end_labels) {
+        data.series.forEach(function measureLabel(series) {
+            measure = rrzeMsmSvg('text', { 'class': 'rrze-msm-dv-label' }, svg);
+            measure.textContent = series.label;
+            padRight = Math.max(padRight, Math.ceil(measure.getComputedTextLength()) + 20);
+            svg.removeChild(measure);
+        });
+    }
+
+    plotWidth = Math.max(40, width - padLeft - padRight);
+
+    function x(index) {
+        if (last <= first) {
+            return padLeft + plotWidth / 2;
+        }
+
+        return padLeft + (points[index].time - first) * plotWidth / (last - first);
+    }
+
+    function y(value) {
+        return padTop + plotHeight - Math.min(1, Math.max(0, value / data.max)) * plotHeight;
+    }
+
+    data.ticks.forEach(function drawTick(tick, position) {
+        var label = rrzeMsmSvg('text', { x: padLeft - 8, y: y(tick.value) + 4, 'text-anchor': 'end', 'class': 'rrze-msm-dv-tick' }, svg);
+
+        rrzeMsmSvg('line', { x1: padLeft, x2: padLeft + plotWidth, y1: y(tick.value), y2: y(tick.value), 'class': position === 0 ? 'rrze-msm-dv-baseline' : 'rrze-msm-dv-grid' }, svg);
+        label.textContent = tick.label;
+    });
+
+    rrzeMsmTrendDateLabels(points.map(function measureDate(point, index) {
+        var text = rrzeMsmSvg('text', { 'class': 'rrze-msm-dv-tick' }, svg);
+        var size = 0;
+
+        text.textContent = point.axis || point.date;
+        size = text.getComputedTextLength();
+        svg.removeChild(text);
+
+        return { x: x(index), width: size };
+    }), layout.date_gap, 0, width).forEach(function drawDate(item) {
+        var label = rrzeMsmSvg('text', { x: x(item.index), y: padTop + plotHeight + 18, 'text-anchor': item.anchor, 'class': 'rrze-msm-dv-tick' }, svg);
+
+        label.textContent = points[item.index].axis || points[item.index].date;
+    });
+
+    data.series.forEach(function drawSeries(series) {
+        var group = rrzeMsmSvg('g', {}, svg);
+        var path = '';
+        var run = 0;
+        var lastIndex = -1;
+
+        rrzeMsmSetSeriesColor(group, series);
+
+        points.forEach(function addPoint(point, index) {
+            var value = point.values[series.key];
+            var next = index + 1 < count ? points[index + 1].values[series.key] : null;
+            var previous = index > 0 ? points[index - 1].values[series.key] : null;
+
+            if (value === null || typeof value === 'undefined') {
+                run = 0;
+                return;
+            }
+
+            path += (run === 0 ? 'M' : 'L') + x(index).toFixed(1) + ' ' + y(value).toFixed(1) + ' ';
+            run++;
+            lastIndex = index;
+
+            // A single value between two gaps has no line; show it as a point.
+            if ((previous === null || typeof previous === 'undefined') && (next === null || typeof next === 'undefined')) {
+                rrzeMsmSvg('circle', { cx: x(index), cy: y(value), r: 2.5, 'class': 'rrze-msm-dv-point' }, group);
+            }
+        });
+
+        rrzeMsmSvg('path', { d: path.trim(), 'class': 'rrze-msm-dv-line' }, group);
+
+        if (data.end_labels && lastIndex >= 0) {
+            endLabels.push({ series: series, x: x(lastIndex) + 10, y: y(points[lastIndex].values[series.key]) + 4 });
+        }
+    });
+
+    rrzeMsmSpreadLabels(endLabels, layout.label_gap, padTop + 4, padTop + plotHeight + 4).forEach(function drawEndLabel(item) {
+        var label = rrzeMsmSvg('text', { x: item.x, y: item.y, 'class': 'rrze-msm-dv-label' }, svg);
+
+        label.textContent = item.series.label;
+    });
+
+    cross = rrzeMsmSvg('line', { x1: 0, x2: 0, y1: padTop, y2: padTop + plotHeight, 'class': 'rrze-msm-dv-crosshair', visibility: 'hidden' }, svg);
+    data.series.forEach(function makeDot(series) {
+        var dot = rrzeMsmSvg('circle', { r: layout.dot_radius, 'class': 'rrze-msm-dv-dot', visibility: 'hidden' }, svg);
+
+        rrzeMsmSetSeriesColor(dot, series);
+        dots.push(dot);
+    });
+    plot = rrzeMsmSvg('rect', { x: padLeft, y: padTop, width: plotWidth, height: plotHeight, fill: 'transparent', tabindex: 0, 'class': 'rrze-msm-dv-plot', 'aria-label': data.i18n.plot }, svg);
+
+    tip = document.createElement('div');
+    tip.className = 'rrze-msm-trend-tooltip';
+    tip.hidden = true;
+    host.appendChild(tip);
+
+    function show(index) {
+        var title = document.createElement('p');
+        var left = 0;
+
+        current = index;
+        cross.setAttribute('x1', x(index));
+        cross.setAttribute('x2', x(index));
+        cross.setAttribute('visibility', 'visible');
+        tip.textContent = '';
+        title.className = 'rrze-msm-trend-tooltip-title';
+        title.textContent = points[index].date;
+        tip.appendChild(title);
+
+        data.series.forEach(function tipRow(series, position) {
+            var value = points[index].values[series.key];
+            var row = document.createElement('div');
+            var key = document.createElement('span');
+            var amount = document.createElement('span');
+            var name = document.createElement('span');
+
+            if (value === null || typeof value === 'undefined') {
+                dots[position].setAttribute('visibility', 'hidden');
+            } else {
+                dots[position].setAttribute('cx', x(index));
+                dots[position].setAttribute('cy', y(value));
+                dots[position].setAttribute('visibility', 'visible');
+            }
+
+            row.className = 'rrze-msm-trend-tooltip-row';
+            key.className = 'rrze-msm-trend-chart-key';
+            rrzeMsmSetSeriesColor(key, series);
+            amount.className = 'rrze-msm-trend-tooltip-value';
+            amount.textContent = points[index].labels[series.key];
+            name.className = 'rrze-msm-trend-tooltip-name';
+            name.textContent = series.label;
+            row.appendChild(key);
+            row.appendChild(amount);
+            row.appendChild(name);
+            tip.appendChild(row);
+        });
+
+        tip.hidden = false;
+        left = x(index) + 12;
+
+        if (left + tip.offsetWidth > width) {
+            left = Math.max(0, x(index) - 12 - tip.offsetWidth);
+        }
+
+        tip.style.left = left + 'px';
+        tip.style.top = padTop + 'px';
+    }
+
+    function hide() {
+        cross.setAttribute('visibility', 'hidden');
+        dots.forEach(function hideDot(dot) {
+            dot.setAttribute('visibility', 'hidden');
+        });
+        tip.hidden = true;
+        current = -1;
+    }
+
+    function nearest(px) {
+        var best = 0;
+        var distance = Infinity;
+        var k;
+
+        for (k = 0; k < count; k++) {
+            if (Math.abs(x(k) - px) < distance) {
+                distance = Math.abs(x(k) - px);
+                best = k;
+            }
+        }
+
+        return best;
+    }
+
+    plot.addEventListener('pointermove', function onMove(event) {
+        var box = svg.getBoundingClientRect();
+
+        show(nearest((event.clientX - box.left) * width / box.width));
+    });
+    plot.addEventListener('pointerleave', hide);
+    plot.addEventListener('focus', function onFocus() {
+        show(count - 1);
+    });
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', function onKey(event) {
+        if (event.key === 'ArrowRight') {
+            show(Math.min(count - 1, current + 1));
+            event.preventDefault();
+        } else if (event.key === 'ArrowLeft') {
+            show(Math.max(0, current < 0 ? count - 1 : current - 1));
+            event.preventDefault();
+        } else if (event.key === 'Home') {
+            show(0);
+            event.preventDefault();
+        } else if (event.key === 'End') {
+            show(count - 1);
+            event.preventDefault();
+        } else if (event.key === 'Escape') {
+            hide();
+        }
+    });
+}
+
+/**
+ * One CSV cell ("CSV for Excel" of the design system: semicolon separator).
+ * Text cells that a spreadsheet would read as a formula get a leading
+ * apostrophe; numbers stay numbers.
+ */
+function rrzeMsmCsvCell(value) {
+    var text = '';
+
+    if (value === null || typeof value === 'undefined') {
+        return '';
+    }
+
+    if (typeof value === 'number') {
+        return String(value);
+    }
+
+    text = String(value);
+
+    if (/^[=+\-@\t\r]/.test(text)) {
+        text = '\'' + text;
+    }
+
+    if (/[;"\r\n]/.test(text)) {
+        text = '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    return text;
+}
+
+/** Builds the CSV file of a trend chart in the browser and downloads it. */
+function rrzeMsmDownloadTrendCsv(data) {
+    var lines = [data.csv.headers.map(rrzeMsmCsvCell).join(';')];
+    var blob;
+    var url;
+    var link;
+
+    data.points.forEach(function addRow(point) {
+        var row = [point.iso];
+
+        data.series.forEach(function addCell(series) {
+            row.push(point.values[series.key]);
+        });
+        lines.push(row.map(rrzeMsmCsvCell).join(';'));
+    });
+
+    // The BOM lets a German Excel read UTF-8 (umlauts) correctly.
+    blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    url = URL.createObjectURL(blob);
+    link = document.createElement('a');
+    link.href = url;
+    link.download = data.csv.filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(function release() {
+        URL.revokeObjectURL(url);
+    }, 1000);
+}
+
+// Pie charts (Widgets::renderPieChart()): hovering or focusing a slice
+// highlights its legend row, hovering a legend row highlights its slice.
+function initPieCharts() {
+    var charts = document.querySelectorAll('.rrze-msm-pie');
+    var i = 0;
+
+    for (i = 0; i < charts.length; i++) {
+        rrzeMsmBindPieChart(charts[i]);
+    }
+}
+
+function rrzeMsmBindPieChart(chart) {
+    var targets = chart.querySelectorAll('.rrze-msm-pie-slice[data-pie-index], .rrze-msm-pie-legend li[data-pie-index]');
+    var i = 0;
+
+    function setActive(index, active) {
+        var elements = chart.querySelectorAll('[data-pie-index="' + index + '"]');
+        var k = 0;
+
+        for (k = 0; k < elements.length; k++) {
+            elements[k].classList.toggle('is-active', active);
+        }
+    }
+
+    function onEnter(event) {
+        setActive(event.currentTarget.getAttribute('data-pie-index'), true);
+    }
+
+    function onLeave(event) {
+        setActive(event.currentTarget.getAttribute('data-pie-index'), false);
+    }
+
+    for (i = 0; i < targets.length; i++) {
+        targets[i].addEventListener('pointerenter', onEnter);
+        targets[i].addEventListener('pointerleave', onLeave);
+
+        if (targets[i].tagName.toLowerCase() !== 'li') {
+            targets[i].addEventListener('focus', onEnter);
+            targets[i].addEventListener('blur', onLeave);
+        }
+    }
+}
+function initTrendCharts() {
+    var charts = document.querySelectorAll('.rrze-msm-trend-chart');
+    var redraws = [];
+    var resizeTimer = 0;
+
+    Array.prototype.forEach.call(charts, function initChart(chart) {
+        var host = chart.querySelector('[data-rrze-msm-trend-chart]');
+        var table = chart.querySelector('.rrze-msm-trend-chart-table');
+        var legend = chart.querySelector('.rrze-msm-trend-chart-legend');
+        var actions = chart.querySelector('.rrze-msm-trend-chart-actions');
+        var toggle = chart.querySelector('.rrze-msm-toggle-group');
+        var exportButton = chart.querySelector('[data-rrze-msm-trend-export]');
+        var status = chart.querySelector('[data-rrze-msm-trend-status]');
+        var data = null;
+        var lastWidth = 0;
+
+        if (!host || !table || !actions || !toggle) {
+            return;
+        }
+
+        try {
+            data = JSON.parse(host.getAttribute('data-rrze-msm-trend-chart') || '');
+        } catch (error) {
+            return;
+        }
+
+        if (!data || !Array.isArray(data.points) || data.points.length === 0 || !Array.isArray(data.series)) {
+            return;
+        }
+
+        function redraw() {
+            if (host.hidden || host.clientWidth === lastWidth) {
+                return;
+            }
+
+            lastWidth = host.clientWidth;
+            rrzeMsmDrawTrendChart(host, data);
+        }
+
+        function setView(view) {
+            var showTable = view === 'table';
+
+            Array.prototype.forEach.call(toggle.querySelectorAll('button'), function markButton(button) {
+                button.setAttribute('aria-pressed', button.getAttribute('data-rrze-msm-trend-view') === view ? 'true' : 'false');
+            });
+            host.hidden = showTable;
+            table.hidden = !showTable;
+
+            if (legend) {
+                legend.hidden = showTable;
+            }
+
+            redraw();
+        }
+
+        Array.prototype.forEach.call(toggle.querySelectorAll('button'), function bindButton(button) {
+            button.addEventListener('click', function onToggle() {
+                setView(button.getAttribute('data-rrze-msm-trend-view'));
+            });
+        });
+
+        if (exportButton) {
+            if (data.csv && Array.isArray(data.csv.headers)) {
+                exportButton.addEventListener('click', function onExport() {
+                    rrzeMsmDownloadTrendCsv(data);
+
+                    if (status) {
+                        status.textContent = '';
+                        status.textContent = data.i18n.csv_done || '';
+                    }
+                });
+            } else {
+                exportButton.hidden = true;
+            }
+        }
+
+        actions.hidden = false;
+        setView('chart');
+
+        // Widths change with the window and when widgets are moved or the
+        // view changes; redraw() only acts on a new width.
+        if (typeof window.ResizeObserver === 'function') {
+            new window.ResizeObserver(redraw).observe(chart);
+        } else {
+            redraws.push(redraw);
+        }
+    });
+
+    if (redraws.length === 0) {
+        return;
+    }
+
+    window.addEventListener('resize', function onResize() {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(function redrawAll() {
+            redraws.forEach(function run(redraw) {
+                redraw();
+            });
+        }, 150);
+    });
+}
+
 function initRrzeMultisiteManager() {
     var config = getAdminConfig();
     var savedMode = '';
@@ -3220,6 +3835,8 @@ function initRrzeMultisiteManager() {
     initNetworkUsersPerPageSelection();
     initSortableWidgets();
     initSiteTables();
+    initTrendCharts();
+    initPieCharts();
     restoreSiteTableAnchorFocus();
     initModeToggle();
     initSiteSearch();

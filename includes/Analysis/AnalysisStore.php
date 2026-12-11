@@ -9,7 +9,7 @@ defined('ABSPATH') || exit;
 
 /** Installation-wide derived data. Every query is network-scoped; no object-cache payloads. */
 class AnalysisStore {
-    public const SCHEMA_VERSION = 11;
+    public const SCHEMA_VERSION = 12;
     // Destructive legacy-data replacement is independent of additive schema repairs.
     public const DATA_VERSION = 1;
     public const CHECKPOINT_BYTES = 1048576;
@@ -120,6 +120,9 @@ class AnalysisStore {
             media_bytes bigint(20) unsigned NULL,
             space_used_bytes bigint(20) unsigned NULL,
             database_bytes bigint(20) unsigned NULL,
+            filesystem_bytes bigint(20) unsigned NULL,
+            volume_total_bytes bigint(20) unsigned NULL,
+            volume_free_bytes bigint(20) unsigned NULL,
             plugin_count int(10) unsigned NOT NULL DEFAULT 0,
             theme_count int(10) unsigned NOT NULL DEFAULT 0,
             user_count int(10) unsigned NOT NULL DEFAULT 0,
@@ -200,7 +203,8 @@ class AnalysisStore {
                 $required = [
                     'entry_key', 'snapshot_status', 'recorded_at', 'site_status',
                     'websites_total', 'websites_active', 'websites_archived', 'websites_blocked', 'websites_deleted',
-                    'media_bytes', 'space_used_bytes', 'database_bytes', 'plugin_count', 'theme_count', 'user_count',
+                    'media_bytes', 'space_used_bytes', 'database_bytes', 'filesystem_bytes', 'volume_total_bytes', 'volume_free_bytes',
+                    'plugin_count', 'theme_count', 'user_count',
                     'page_count', 'post_count', 'media_count', 'custom_post_type_count',
                 ];
             } elseif (in_array($kind, ['plugin_metrics', 'theme_metrics', 'plugin_metrics_staging', 'theme_metrics_staging'], true)) {

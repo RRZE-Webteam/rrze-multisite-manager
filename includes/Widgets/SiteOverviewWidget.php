@@ -27,8 +27,13 @@ class SiteOverviewWidget extends Widgets {
         return __('Extended overview of sites, users, content, and storage usage.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
+    public function getDefaultWidth(): string {
+        return 'full';
+    }
+
+    // The table needs the full width; it cannot become narrower.
+    public function getAvailableWidths(): array {
+        return ['full'];
     }
 
     protected function getTemplateName(): string {
@@ -99,14 +104,14 @@ class SiteOverviewWidget extends Widgets {
             // returns to the table and the search can be changed or reset.
             return '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-empty" tabindex="-1">'
                 . ($topControlsHtml !== '' ? '<div class="tablenav top rrze-msm-site-table-controls">' . $topControlsHtml . '</div>' : '')
-                . '<p>' . ($search !== ''
-                    ? esc_html(sprintf(
+                . $this->renderNotice($search !== ''
+                    ? sprintf(
                         /* translators: %s: search term. */
                         __('No websites match “%s”.', 'rrze-multisite-manager'),
                         $search
-                    ))
-                    : esc_html__('No entries available.', 'rrze-multisite-manager'))
-                . '</p></div>';
+                    )
+                    : __('No entries available.', 'rrze-multisite-manager'))
+                . '</div>';
         }
 
         ob_start();

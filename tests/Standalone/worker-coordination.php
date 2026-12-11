@@ -259,6 +259,7 @@ $runtimeStats = RRZE\MultisiteManager\Support\WorkerRuntimeStats::get();
 check($runtimeStats['admissions'] > 0 && $runtimeStats['denials'] > 0, 'Worker runtime diagnostics did not record admissions and postponements.');
 check($runtimeStats['max_concurrent'] >= 1 && count($runtimeStats['contexts']) === 1, 'Worker runtime diagnostics did not record parallelism or the runtime context.');
 check(isset($runtimeStats['hooks']['cli']['runs']) && (int)$runtimeStats['hooks']['cli']['runs'] > 0, 'Worker runtime diagnostics did not record the executing hook.');
+check(PHP_VERSION_ID < 80200 || ((int)($runtimeStats['hooks']['cli']['hook_max_memory'] ?? 0) > 0 && !isset($runtimeStats['hooks']['cli']['max_memory'])), 'From PHP 8.2 the peak memory is recorded per run (hook_max_memory), not as the process peak.');
 check($wpdb->owners === [], 'Worker runtime diagnostics left its lock behind.');
 AtomicLock::acquire('shutdown-lock');
 AtomicLock::releaseAll();

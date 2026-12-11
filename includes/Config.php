@@ -41,6 +41,29 @@ class Config {
     //   percentages provide. Not validated for the dark mode.
     // - other_websites, volume_other, free: neutral greys from dark to light;
     //   free storage uses the same grey in both widgets.
+    // Pie charts of the dashboard (Widgets::renderPieChart()), PieChart of the
+    // RRZE WordPress Design System, variant "donut" (ring): 192px viewBox,
+    // inner radius 60 % of the outer radius, share inside a slice from 8 %
+    // on the middle of the ring. Deliberately NOT adopted
+    // (decision of the user, 10.12.2026): the limit of the design system to
+    // four series colours; the widgets keep their own colours and number of
+    // slices, because telling more than four parts apart matters more.
+    public const PIE_CHART_LAYOUT = [
+        'size' => 192,
+        'radius' => 94,
+        'inner_radius' => 0.6,
+        'label_radius' => 0.8,
+        'label_min_percent' => 8,
+    ];
+    // "other": colour of the combined row "Other" of the shared renderer
+    // (rrze-dv-series-other, rrze-gray-600) as [light, dark]. Text inside a
+    // slice uses the design system text colour with the higher contrast
+    // (gray-900 or white).
+    public const PIE_CHART_COLORS = [
+        'other' => ['#949494', '#949494'],
+        'ink_dark' => '#1e1e1e',
+        'ink_light' => '#ffffff',
+    ];
     public const STORAGE_CHART_COLORS = [
         'network_sites' => ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
         'system_categories' => [
@@ -61,9 +84,68 @@ class Config {
     // Longest website URL in the legend of the network storage chart (in
     // characters); longer URLs are shortened in the middle.
     public const NETWORK_STORAGE_LEGEND_URL_MAX_LENGTH = 40;
+    // Widths of the dashboard widgets: key => columns of the 12-column grid.
+    // Each widget names the widths it can be shown in
+    // (Widgets::getAvailableWidths()); the user picks one per widget with the
+    // width icons (cookie per view), the view settings set it per view.
+    // Thirds instead of 30 %, so three widgets fill a row without a gap.
+    public const WIDGET_WIDTHS = [
+        'full' => 12,
+        'half' => 6,
+        'third' => 4,
+        'quarter' => 3,
+    ];
     // Shortest search term of the website search above website tables
     // (SiteOverviewWidget); shorter terms are ignored.
     public const SITE_TABLE_SEARCH_MIN_LENGTH = 3;
+    // History charts of the dashboard (WebsiteStatusHistoryWidget,
+    // StorageHistoryWidget, Presentation\LineChart). They show only statistic
+    // rows of the metric history, at most this many of the most recent ones
+    // (two years with the weekly cycle).
+    public const METRICS_HISTORY_CHART_MAX_POINTS = 104;
+    // The charts also show the current snapshot of the network as their most
+    // recent value, so one value (the actual state) is already enough for a
+    // chart; with fewer the widgets show an explanation instead.
+    public const METRICS_HISTORY_CHART_MIN_POINTS = 1;
+    // Share of the statistics cycle (daily, weekly, monthly) by which the
+    // last dashboard run may come early and still become a new statistic
+    // row; 0.25 = six hours with the daily cycle. At most 0.5.
+    public const METRICS_HISTORY_COMPACTION_TOLERANCE_RATIO = 0.25;
+    // Geometry of the trend charts in CSS pixels, as in the LineChart of the
+    // RRZE WordPress Design System. The script draws the SVG at the real
+    // width of the widget, so the text stays at its size.
+    // plot_height: height of the plot area; grid_lines: horizontal lines
+    // above the zero line (round steps); date_gap: minimum free space
+    // between two date labels (their width is measured in the browser); label_gap: minimum vertical distance between
+    // two line end labels; dot_radius: point on the crosshair.
+    public const METRICS_HISTORY_CHART_LAYOUT = [
+        'plot_height' => 200,
+        'grid_lines' => 3,
+        'date_gap' => 24,
+        'label_gap' => 14,
+        'dot_radius' => 4,
+    ];
+    // Line colours (light / dark mode) from the data series of the RRZE
+    // WordPress Design System (rrze-dv-series-1 … 5, PatternFly), fixed per
+    // entity, never by rank. Checked with a colour-vision simulation
+    // (Machado 2009, OKLab distance, all pairs): series 4 (#b98412) is left
+    // out, it is too close to series 2 (protanopia 3.1, deuteranopia 5.0).
+    // Dark mode: series 3 (#5e40be) has only 2.95:1 on the black surface and
+    // is replaced by a light violet (#c9bdf2); all pairs then reach at least
+    // 8, only blue/green under tritanopia stays at 7.9, which the end labels
+    // compensate.
+    public const METRICS_HISTORY_CHART_COLORS = [
+        'website_status' => [
+            'active' => ['light' => '#4394e5', 'dark' => '#4394e5'],
+            'archived' => ['light' => '#63993d', 'dark' => '#63993d'],
+            'blocked' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+            'deleted' => ['light' => '#9e4a06', 'dark' => '#9e4a06'],
+        ],
+        'storage' => [
+            'filesystem' => ['light' => '#4394e5', 'dark' => '#4394e5'],
+            'database' => ['light' => '#63993d', 'dark' => '#63993d'],
+        ],
+    ];
     // Time limit per website for WordPress' get_dirsize() in the dashboard
     // metric run (SiteSpaceUsageService).
     public const SITE_SPACE_USAGE_TIME_LIMIT_SECONDS = 5.0;
@@ -226,7 +308,6 @@ class Config {
                 'shortcode_block_analysis_tools_slug' => 'rrze-multisite-manager-shortcodes-blocks-tools',
                 'site_status_slug' => 'rrze-multisite-manager-site-status',
                 'monitoring_slug' => 'rrze-multisite-manager-monitoring',
-                'views_slug' => 'rrze-multisite-manager-views',
                 'settings_slug' => 'rrze-multisite-manager-settings',
             ],
             'visibility' => [
