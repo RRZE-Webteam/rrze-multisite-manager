@@ -1300,7 +1300,6 @@ class ShortcodeBlockAnalysisSchedulerService {
     }
 
     protected function runAnalysis(int $siteId): bool {
-        Analysis\AnalysisLifecycle::prepareSite($siteId);
         $state = $this->getAnalysisState($siteId);
         $processedBatches = 0;
         $assignmentMode = $this->getSiteAssignmentMode($siteId);

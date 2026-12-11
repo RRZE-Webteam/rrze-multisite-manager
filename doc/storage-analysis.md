@@ -83,7 +83,7 @@ Files without a media-library attachment record and registered attachments witho
 
 Each persistent storage or metadata result is capped at 2 MiB of PHP-serialized data, summary metadata at 16 KiB. Compaction bounds every variable list and string before serialization and preserves scalar totals and progress. Shortened details are indicated in the UI. Oversized identifiers are cleared rather than shortened into another actionable path. Database write failures are reported. For 800 sites, the two result types can still occupy up to 3.125 GiB plus summaries and database overhead; these caps are safety limits, not expected usage.
 
-Legacy oversized derived results are size-gated in SQL before reading: their verbose details are replaced by a bounded reanalysis notice, preserving any available bounded storage summary. Original media and content remain intact. Reading a result or the bounded maintenance traversal performs this repair; details require a new analysis.
+Result options above their cap are size-gated in SQL before reading (`StorageAnalysisResultService::readBoundedOption()`): their details are replaced by a bounded notice asking for a new analysis, keeping any bounded storage summary. Original media and content remain intact.
 
 Attachment statistics are accumulated from paginated media-index segments before the file scan. Shared physical paths are deduplicated across attachments. Finalization uses that compact summary and does not reload the entire media library. Media-file debugging reads only the selected attachment and its metadata.
 
@@ -94,7 +94,3 @@ Base/orphan/metadata checkpoints and idle reservations expire after 24 hours; me
 Execution admission uses connection-owned named database locks and owner tokens. Storage/index reservations remain main-site options guarded by an atomic database mutex. Expired worker leases are reclaimed only when local process termination can be verified, or a later non-threaded request reuses the same PID with no live callback token. An unverified remote worker remains reserved and is logged after 24 hours. Operators must verify it has stopped before clearing such a reservation. Server-enforced PHP-FPM and database/filesystem timeouts remain necessary: the five-second budget is checked between steps and cannot interrupt a blocking operation.
 
 Administrative pages never call `get_space_used()` to recalculate usage. They prefer the compact last analysis measurement, fall back to an existing Core `dirsize_cache` entry, and show unknown when neither is available. Measured values are labelled as the last measurement. Unknown sites prevent a misleading free-capacity chart or utilization percentage for the network.
-
-## Upgrade to central storage
-
-Previous analyses and intermediate data are intentionally removed; none are imported. Existing scheduling preferences remain. Websites with previous analyses are marked as requiring a fresh analysis. The upgrade processes ten websites at a time, or prepares one website before its first new analysis. Large legacy values are deleted by name without loading them. See [central analysis tables](runtime-state.md#central-analysis-tables) for migration markers, expiry and cleanup.

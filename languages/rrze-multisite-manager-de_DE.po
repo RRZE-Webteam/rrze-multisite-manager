@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-11T15:33:25+00:00\n"
+"POT-Creation-Date: 2026-12-11T16:50:52+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -41,24 +41,12 @@ msgstr "RRZE-Webteam"
 msgid "https://www.wp.rrze.fau.de"
 msgstr "https://www.wp.rrze.fau.de"
 
-#: includes/Analysis/AnalysisLifecycle.php:20
-#: includes/Analysis/AnalysisLifecycle.php:71
+#: includes/Analysis/AnalysisLifecycle.php:18
 msgid "Analysis storage is being updated. Retry shortly."
 msgstr ""
 "Der Analysespeicher wird aktualisiert. Bitte in Kürze erneut versuchen."
 
-#: includes/Analysis/AnalysisLifecycle.php:90
-#: includes/Analysis/AnalysisLifecycle.php:204
-msgid "Old analysis data could not be removed."
-msgstr "Alte Analysedaten konnten nicht entfernt werden."
-
-#: includes/Analysis/AnalysisLifecycle.php:100
-msgid "Analysis storage has changed. Run a new analysis."
-msgstr ""
-"Die Speicherung der Analysedaten wurde geändert. Eine neue Analyse ist "
-"erforderlich."
-
-#: includes/Analysis/AnalysisLifecycle.php:149
+#: includes/Analysis/AnalysisLifecycle.php:63
 msgid ""
 "Analysis storage could not be initialized. Check the database permissions "
 "and retry. Multisite Manager has been paused for this request."
@@ -67,10 +55,9 @@ msgstr ""
 "Datenbankberechtigungen prüfen und erneut versuchen. Multisite Manager wurde "
 "für diese Anfrage angehalten."
 
-#: includes/Analysis/AnalysisLifecycle.php:182
-#: includes/Analysis/AnalysisLifecycle.php:227
-#: includes/Analysis/AnalysisLifecycle.php:248
-#: includes/Analysis/AnalysisLifecycle.php:272
+#: includes/Analysis/AnalysisLifecycle.php:102
+#: includes/Analysis/AnalysisLifecycle.php:123
+#: includes/Analysis/AnalysisLifecycle.php:147
 msgid "Analysis data could not be read or saved. Retry the analysis."
 msgstr ""
 "Analysedaten konnten nicht gelesen oder gespeichert werden. Bitte die "
@@ -85,7 +72,7 @@ msgstr ""
 "Analysedaten konnten nicht gelesen oder gespeichert werden (Vorgang: %1$s; "
 "Ursache: %2$s). Siehe Fehlerprotokoll."
 
-#: includes/Analysis/AnalysisStore.php:481
+#: includes/Analysis/AnalysisStore.php:479
 msgid "The analysis data exceeded its storage budget."
 msgstr "Die Analysedaten haben ihr Speicherbudget überschritten."
 
@@ -1190,7 +1177,7 @@ msgstr "Shortcode"
 
 #: includes/ContentAnalysisListTable.php:46 includes/Settings.php:1592
 #: includes/Settings.php:1622
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:1845
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:1844
 #: includes/Widgets/PluginUsageWidget.php:213
 #: templates/site-storage-analysis-page.php:507
 msgid "Plugin"
@@ -1208,7 +1195,7 @@ msgstr "Es liegen noch keine Ergebnisse vor."
 
 #. translators: %s: most recently measured storage size.
 #: includes/ContentAnalysisListTable.php:88 includes/Dashboard.php:4419
-#: includes/Metrics/MediaMetadataAnalysisService.php:279
+#: includes/Metrics/MediaMetadataAnalysisService.php:278
 #: includes/Metrics/MetricsImplementationService.php:820
 #: includes/Metrics/MetricsImplementationService.php:3310
 #: includes/Metrics/MetricsImplementationService.php:3459
@@ -1223,8 +1210,8 @@ msgstr "Es liegen noch keine Ergebnisse vor."
 #: includes/Metrics/MetricsImplementationService.php:8364
 #: includes/Metrics/StorageUsageService.php:44
 #: includes/Presentation/StatusFormatter.php:41
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:1745
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:1826
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:1744
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:1825
 #: includes/Widgets/SiteOverviewWidget.php:222
 #: includes/Widgets/Widgets.php:1321 includes/Widgets/Widgets.php:1554
 #: includes/Widgets/Widgets.php:1781 includes/Widgets/Widgets.php:1789
@@ -1379,7 +1366,7 @@ msgstr "Die Mediathek konnte nicht durchsucht werden."
 msgid "The storage analysis is complete. The page is being reloaded."
 msgstr "Die Speicheranalyse ist abgeschlossen. Die Seite wird neu geladen."
 
-#: includes/Dashboard.php:643 includes/StorageAnalysisSchedulerService.php:2318
+#: includes/Dashboard.php:643 includes/StorageAnalysisSchedulerService.php:2317
 msgid "The storage analysis could not be completed."
 msgstr "Die Speicheranalyse konnte nicht abgeschlossen werden."
 
@@ -2166,16 +2153,16 @@ msgstr ""
 msgid "Invalid website."
 msgstr "Ungültige Website."
 
-#: includes/Metrics/MediaMetadataAnalysisService.php:89
+#: includes/Metrics/MediaMetadataAnalysisService.php:88
 msgid "Media metadata analysis is running."
 msgstr "Die Analyse der Medienmetadaten läuft."
 
-#: includes/Metrics/MediaMetadataAnalysisService.php:169
+#: includes/Metrics/MediaMetadataAnalysisService.php:168
 msgid "The media metadata analysis has been completed."
 msgstr "Die Analyse der Medienmetadaten ist abgeschlossen."
 
 #. translators: %s: processed media items.
-#: includes/Metrics/MediaMetadataAnalysisService.php:176
+#: includes/Metrics/MediaMetadataAnalysisService.php:175
 msgid "%s media items have already been checked."
 msgstr "%s Medieneinträge wurden bereits geprüft."
 
@@ -2395,7 +2382,7 @@ msgstr "Beitragsbild"
 
 #: includes/Metrics/MetricsImplementationService.php:2631
 #: includes/Metrics/MetricsImplementationService.php:9066
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:1744
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:1743
 msgid "WordPress Core"
 msgstr "WordPress Core"
 
@@ -3925,14 +3912,14 @@ msgid "The base analysis must be completed before the orphan check can run."
 msgstr ""
 "Vor der Verwaist-Prüfung muss zuerst die Basisanalyse abgeschlossen werden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:110
+#: includes/Metrics/StorageAnalysisResourceService.php:109
 msgid "Storage analysis capacity is occupied. The analysis will be retried."
 msgstr ""
 "Die Kapazität für Speicheranalysen ist belegt. Die Analyse wird erneut "
 "versucht."
 
 #. translators: %s: comma-separated IDs of websites holding temporary storage-analysis reservations.
-#: includes/Metrics/StorageAnalysisResourceService.php:116
+#: includes/Metrics/StorageAnalysisResourceService.php:115
 msgid ""
 "Storage analysis capacity is reserved by website ID %s. The analysis will be "
 "retried."
@@ -3946,30 +3933,30 @@ msgstr[1] ""
 "Die Kapazität für Speicheranalysen ist durch die Website-IDs %s belegt. Die "
 "Analyse wird erneut versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:135
+#: includes/Metrics/StorageAnalysisResourceService.php:134
 msgid "Background processes are busy. The analysis will be retried."
 msgstr ""
 "Die Kapazität für Hintergrundprozesse ist ausgelastet. Die Analyse wird "
 "später fortgesetzt."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:151
-#: includes/Metrics/StorageAnalysisResourceService.php:162
-#: includes/Metrics/StorageAnalysisResourceService.php:350
+#: includes/Metrics/StorageAnalysisResourceService.php:150
+#: includes/Metrics/StorageAnalysisResourceService.php:161
+#: includes/Metrics/StorageAnalysisResourceService.php:349
 msgid "Another request is already processing this website."
 msgstr "Ein anderer Request verarbeitet diese Website bereits."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:170
+#: includes/Metrics/StorageAnalysisResourceService.php:169
 msgid "Storage analysis workers are occupied. The analysis will be retried."
 msgstr ""
 "Die Worker für Speicheranalysen sind belegt. Die Analyse wird erneut "
 "versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:221
-#: includes/Metrics/StorageAnalysisResourceService.php:228
+#: includes/Metrics/StorageAnalysisResourceService.php:220
+#: includes/Metrics/StorageAnalysisResourceService.php:227
 msgid "Invalid media index reservation."
 msgstr "Ungültige Reservierung für den Medienindex."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:232
+#: includes/Metrics/StorageAnalysisResourceService.php:231
 msgid ""
 "The media index exceeded its segment limit. The analysis was stopped without "
 "classifying additional files as orphaned."
@@ -3977,7 +3964,7 @@ msgstr ""
 "Der Medienindex überschreitet seine Segmentgrenze. Die Analyse wurde "
 "gestoppt, ohne weitere Dateien als verwaist einzustufen."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:245
+#: includes/Metrics/StorageAnalysisResourceService.php:244
 msgid ""
 "The media index exceeded the temporary storage budget. The previous "
 "completed result is preserved."
@@ -3985,7 +3972,7 @@ msgstr ""
 "Der Medienindex überschreitet das temporäre Speicherbudget. Das bisherige "
 "abgeschlossene Ergebnis bleibt erhalten."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:254
+#: includes/Metrics/StorageAnalysisResourceService.php:253
 msgid ""
 "The temporary analysis reservation is unavailable. The analysis will be "
 "retried."
@@ -3993,7 +3980,7 @@ msgstr ""
 "Die temporäre Analysereservierung ist nicht verfügbar. Die Analyse wird "
 "erneut versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:273
+#: includes/Metrics/StorageAnalysisResourceService.php:272
 msgid ""
 "A media index segment is missing or expired. The analysis was stopped to "
 "avoid incorrect orphan classifications."
@@ -4001,7 +3988,7 @@ msgstr ""
 "Ein Segment des Medienindex fehlt oder ist abgelaufen. Die Analyse wurde "
 "gestoppt, um falsche Einstufungen als verwaiste Dateien zu vermeiden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:280
+#: includes/Metrics/StorageAnalysisResourceService.php:279
 msgid ""
 "The analysis working state exceeded its storage limit. The previous "
 "completed result is preserved."
@@ -4009,23 +3996,23 @@ msgstr ""
 "Der Arbeitszustand der Analyse überschreitet seine Speichergrenze. Das "
 "bisherige abgeschlossene Ergebnis bleibt erhalten."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:303
+#: includes/Metrics/StorageAnalysisResourceService.php:302
 msgid "The temporary storage reservation could not be saved."
 msgstr "Die temporäre Speicherreservierung konnte nicht gespeichert werden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:312
+#: includes/Metrics/StorageAnalysisResourceService.php:311
 msgid ""
 "The central storage-analysis lock is busy. The analysis will be retried."
 msgstr ""
 "Die zentrale Sperre der Speicheranalyse ist belegt. Die Analyse wird erneut "
 "versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:379
+#: includes/Metrics/StorageAnalysisResourceService.php:378
 msgid "Temporary analysis data could not be removed from the database."
 msgstr ""
 "Temporäre Analysedaten konnten nicht aus der Datenbank entfernt werden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:413
+#: includes/Metrics/StorageAnalysisResourceService.php:412
 msgid ""
 "A stale storage worker cannot be verified as stopped. Its reservation "
 "remains occupied to prevent excess parallel work."
@@ -4034,7 +4021,7 @@ msgstr ""
 "werden. Seine Reservierung bleibt belegt, um übermäßige parallele "
 "Verarbeitung zu verhindern."
 
-#: includes/Metrics/StorageAnalysisResultService.php:121
+#: includes/Metrics/StorageAnalysisResultService.php:117
 #: templates/site-storage-analysis-page.php:42
 #: templates/site-storage-missing-metadata.php:39
 msgid ""
@@ -4044,17 +4031,17 @@ msgstr ""
 "Die gespeicherte Analyse überschreitet ihre Speichergrenze. Die Analyse muss "
 "erneut ausgeführt werden, um ihre Details wiederherzustellen."
 
-#: includes/Metrics/StorageAnalysisResultService.php:143
+#: includes/Metrics/StorageAnalysisResultService.php:139
 msgid "The analysis result changed during its update. Retry the analysis."
 msgstr ""
 "Das Analyseergebnis hat sich während seiner Aktualisierung geändert. Die "
 "Analyse muss erneut versucht werden."
 
-#: includes/Metrics/StorageAnalysisResultService.php:148
+#: includes/Metrics/StorageAnalysisResultService.php:144
 msgid "The oversized legacy analysis result could not be replaced."
 msgstr "Das übergroße alte Analyseergebnis konnte nicht ersetzt werden."
 
-#: includes/Metrics/StorageAnalysisResultService.php:171
+#: includes/Metrics/StorageAnalysisResultService.php:167
 msgid "The analysis result could not be saved to the database."
 msgstr "Das Analyseergebnis konnte nicht in der Datenbank gespeichert werden."
 
@@ -4273,7 +4260,7 @@ msgstr "Fehlt"
 
 #: includes/Presentation/StatusFormatter.php:39 includes/Settings.php:4451
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1022
-#: includes/StorageAnalysisSchedulerService.php:3110
+#: includes/StorageAnalysisSchedulerService.php:3109
 msgid "Error"
 msgstr "Fehler"
 
@@ -5347,7 +5334,7 @@ msgid "-"
 msgstr "-"
 
 #: includes/Settings.php:3191 includes/Settings.php:4455
-#: includes/StorageAnalysisSchedulerService.php:3109
+#: includes/StorageAnalysisSchedulerService.php:3108
 msgid "Aborted"
 msgstr "Abgebrochen"
 
@@ -5363,15 +5350,15 @@ msgstr "Nächster Zyklus"
 #: includes/Settings.php:3466 includes/Settings.php:4268
 #: includes/Settings.php:4447
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1021
-#: includes/StorageAnalysisSchedulerService.php:3106
+#: includes/StorageAnalysisSchedulerService.php:3105
 msgid "Running"
 msgstr "Läuft"
 
 #: includes/Settings.php:3209 includes/Settings.php:3459
 #: includes/Settings.php:4459
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1023
-#: includes/StorageAnalysisSchedulerService.php:2731
-#: includes/StorageAnalysisSchedulerService.php:3111
+#: includes/StorageAnalysisSchedulerService.php:2730
+#: includes/StorageAnalysisSchedulerService.php:3110
 msgid "Stopped"
 msgstr "Gestoppt"
 
@@ -5381,7 +5368,7 @@ msgstr "Nicht geplant"
 
 #: includes/Settings.php:3215
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1024
-#: includes/StorageAnalysisSchedulerService.php:3108
+#: includes/StorageAnalysisSchedulerService.php:3107
 msgid "Waiting for cron"
 msgstr "Wartet auf Cron"
 
@@ -5417,7 +5404,7 @@ msgstr "Vrsl. Ausführung"
 #: includes/Settings.php:3330 includes/Settings.php:3555
 #: includes/Settings.php:4314 includes/Settings.php:4463
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1027
-#: includes/StorageAnalysisSchedulerService.php:3114
+#: includes/StorageAnalysisSchedulerService.php:3113
 msgid "Not scheduled"
 msgstr "Nicht geplant"
 
@@ -6009,8 +5996,8 @@ msgstr "Abgeschlossen"
 
 #: includes/Settings.php:4272 includes/Settings.php:4468
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1026
-#: includes/StorageAnalysisSchedulerService.php:2733
-#: includes/StorageAnalysisSchedulerService.php:3113
+#: includes/StorageAnalysisSchedulerService.php:2732
+#: includes/StorageAnalysisSchedulerService.php:3112
 msgid "Scheduled"
 msgstr "Eingeplant"
 
@@ -6070,7 +6057,7 @@ msgstr "Zusammenführung ausstehend"
 
 #: includes/Settings.php:4467
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1025
-#: includes/StorageAnalysisSchedulerService.php:3112
+#: includes/StorageAnalysisSchedulerService.php:3111
 msgid "Ok"
 msgstr "Ok"
 
@@ -6298,16 +6285,16 @@ msgid "The shortcode and block analysis was stopped manually."
 msgstr "Die Shortcode- und Blockanalyse wurde manuell gestoppt."
 
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1020
-#: includes/StorageAnalysisSchedulerService.php:3107
+#: includes/StorageAnalysisSchedulerService.php:3106
 msgid "Inactive"
 msgstr "Deaktiv"
 
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:1849
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:1848
 #: templates/site-details-page.php:106 templates/theme-details-page.php:38
 msgid "Theme"
 msgstr "Theme"
 
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:2017
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:2016
 msgid ""
 "The shortcode and block analysis was aborted because it exceeded the "
 "configured runtime limit."
@@ -6316,7 +6303,7 @@ msgstr ""
 "konfigurierte Laufzeitgrenze überschritten hat."
 
 #. translators: 1: analysis phase, 2: processed posts, 3: total posts.
-#: includes/ShortcodeBlockAnalysisSchedulerService.php:2685
+#: includes/ShortcodeBlockAnalysisSchedulerService.php:2684
 msgid ""
 "The analysis was interrupted in the %1$s phase after %2$d of %3$d posts. The "
 "last saved checkpoint is included in the error log."
@@ -6338,7 +6325,7 @@ msgid "The individual storage analysis was stopped manually."
 msgstr "Die einzelne Speicheranalyse wurde manuell abgebrochen."
 
 #: includes/StorageAnalysisSchedulerService.php:1189
-#: includes/StorageAnalysisSchedulerService.php:1299
+#: includes/StorageAnalysisSchedulerService.php:1298
 msgid "Storage analysis is paused while maintenance is running."
 msgstr "Die Speicheranalyse pausiert, während Wartungsarbeiten laufen."
 
@@ -6350,45 +6337,45 @@ msgstr "Für diese Website läuft bereits eine andere Speicheranalyse-Anfrage."
 msgid "All storage analysis execution slots are occupied."
 msgstr "Alle Ausführungsplätze für Speicheranalysen sind belegt."
 
-#: includes/StorageAnalysisSchedulerService.php:1384
+#: includes/StorageAnalysisSchedulerService.php:1383
 msgid "The analysis run has no run ID."
 msgstr "Der Analyselauf hat keine Lauf-ID."
 
-#: includes/StorageAnalysisSchedulerService.php:1389
+#: includes/StorageAnalysisSchedulerService.php:1388
 msgid "Storage-analysis tasks are currently being removed."
 msgstr "Speicheranalyse-Aufgaben werden derzeit entfernt."
 
-#: includes/StorageAnalysisSchedulerService.php:1394
+#: includes/StorageAnalysisSchedulerService.php:1393
 msgid "Scheduling for this website has been removed."
 msgstr "Die Planung für diese Website wurde entfernt."
 
 #. translators: %s: WordPress Cron scheduling error.
-#: includes/StorageAnalysisSchedulerService.php:1434
-#: includes/StorageAnalysisSchedulerService.php:1497
+#: includes/StorageAnalysisSchedulerService.php:1433
+#: includes/StorageAnalysisSchedulerService.php:1496
 msgid "WordPress could not create the continuation event: %s"
 msgstr "WordPress konnte das Fortsetzungsereignis nicht erstellen: %s"
 
-#: includes/StorageAnalysisSchedulerService.php:1438
+#: includes/StorageAnalysisSchedulerService.php:1437
 msgid "WordPress could not create the continuation event."
 msgstr "WordPress konnte das Fortsetzungsereignis nicht anlegen."
 
-#: includes/StorageAnalysisSchedulerService.php:1504
+#: includes/StorageAnalysisSchedulerService.php:1503
 msgid ""
 "WordPress could not create the continuation event for an unknown reason."
 msgstr ""
 "WordPress konnte das Fortsetzungsereignis aus unbekanntem Grund nicht "
 "erstellen."
 
-#: includes/StorageAnalysisSchedulerService.php:1516
+#: includes/StorageAnalysisSchedulerService.php:1515
 msgid "The storage analysis continuation could not be scheduled."
 msgstr "Die Fortsetzung der Speicherplatzanalyse konnte nicht geplant werden."
 
-#: includes/StorageAnalysisSchedulerService.php:2078
+#: includes/StorageAnalysisSchedulerService.php:2077
 msgid "Storage analysis continuation diagnostic."
 msgstr "Diagnose der Speicheranalyse-Fortsetzung."
 
-#: includes/StorageAnalysisSchedulerService.php:2265
-#: includes/StorageAnalysisSchedulerService.php:2286
+#: includes/StorageAnalysisSchedulerService.php:2264
+#: includes/StorageAnalysisSchedulerService.php:2285
 msgid ""
 "The storage analysis was aborted because it exceeded the configured runtime "
 "limit."
@@ -6396,13 +6383,13 @@ msgstr ""
 "Die Speicheranalyse wurde abgebrochen, weil sie die konfigurierte "
 "Laufzeitgrenze überschritten hat."
 
-#: includes/StorageAnalysisSchedulerService.php:2281
+#: includes/StorageAnalysisSchedulerService.php:2280
 msgid "Not enough PHP memory is available to start another analysis step."
 msgstr ""
 "Es ist nicht genügend PHP-Arbeitsspeicher verfügbar, um einen weiteren "
 "Analyseschritt zu starten."
 
-#: includes/StorageAnalysisSchedulerService.php:2290
+#: includes/StorageAnalysisSchedulerService.php:2289
 msgid ""
 "The storage analysis was stopped because its scheduled tasks are being "
 "removed."
@@ -6410,11 +6397,11 @@ msgstr ""
 "Die Speicheranalyse wurde gestoppt, weil ihre geplanten Aufgaben entfernt "
 "werden."
 
-#: includes/StorageAnalysisSchedulerService.php:2314
+#: includes/StorageAnalysisSchedulerService.php:2313
 msgid "Invalid storage analysis phase."
 msgstr "Ungültige Phase der Speicherplatzanalyse."
 
-#: includes/StorageAnalysisSchedulerService.php:2380
+#: includes/StorageAnalysisSchedulerService.php:2379
 msgid ""
 "Storage analysis remained blocked for more than 24 hours. Check the network-"
 "wide reservations before restarting it."
@@ -6423,30 +6410,30 @@ msgstr ""
 "netzwerkweiten Reservierungen vor einem Neustart."
 
 #. translators: %s: domain of the currently processed website.
-#: includes/StorageAnalysisSchedulerService.php:2756
+#: includes/StorageAnalysisSchedulerService.php:2755
 msgid "Waiting for completion of website %s."
 msgstr "Wartet auf Fertigstellung der Website %s."
 
 #. translators: %s: WordPress Cron scheduling error.
-#: includes/StorageAnalysisSchedulerService.php:3263
+#: includes/StorageAnalysisSchedulerService.php:3262
 msgid "WordPress could not create the individual retry event: %s"
 msgstr ""
 "WordPress konnte den Wiederholungsauftrag für die einzelne Website nicht "
 "anlegen: %s"
 
-#: includes/StorageAnalysisSchedulerService.php:3267
+#: includes/StorageAnalysisSchedulerService.php:3266
 msgid "WordPress could not create the individual retry event."
 msgstr ""
 "WordPress konnte den Wiederholungsauftrag für die einzelne Website nicht "
 "anlegen."
 
-#: includes/StorageAnalysisSchedulerService.php:3368
+#: includes/StorageAnalysisSchedulerService.php:3367
 msgid "The storage analysis was interrupted before it could finish."
 msgstr ""
 "Die Speicheranalyse wurde unterbrochen, bevor sie abgeschlossen werden "
 "konnte."
 
-#: includes/StorageAnalysisSchedulerService.php:3723
+#: includes/StorageAnalysisSchedulerService.php:3722
 msgid ""
 "The storage analysis completed, but its next scheduled run could not be "
 "created."
@@ -9887,6 +9874,14 @@ msgstr "Langsamste Laufzeit"
 #: templates/widgets/storage-analysis-batch-performance-widget.php:22
 msgid "Last execution"
 msgstr "Letzte Ausführung"
+
+#~ msgid "Old analysis data could not be removed."
+#~ msgstr "Alte Analysedaten konnten nicht entfernt werden."
+
+#~ msgid "Analysis storage has changed. Run a new analysis."
+#~ msgstr ""
+#~ "Die Speicherung der Analysedaten wurde geändert. Eine neue Analyse ist "
+#~ "erforderlich."
 
 #~ msgid "Quick explanation"
 #~ msgstr "Kurz erklärt"

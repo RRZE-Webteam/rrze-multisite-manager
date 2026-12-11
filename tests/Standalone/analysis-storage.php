@@ -251,7 +251,6 @@ class SchedulerHarness extends FindingCollector {
         $this->appendFinding('blocks', ['post_id' => $postId, 'block' => 'core/image'], $state['blocks']);
     }
 }
-$GLOBALS['options'][77]['rrze_msm_analysis_storage_version'] = 1;
 $harness = new SchedulerHarness();
 check(!$harness->step(77), 'Shortcode completion prematurely completed the whole analysis.');
 check($store->summary(77) === [], 'Half-complete generation was visible.');
@@ -285,40 +284,5 @@ try { $verify->invoke($store); } catch (RuntimeException $error) {
 check($failed, 'Schema validation accepted an InnoDB table without registered.');
 $GLOBALS['wpdb']->query('ALTER TABLE wp_rrze_msm_analysis_shortcodes ADD COLUMN registered INTEGER DEFAULT 1');
 $verify->invoke($store);
-check(AnalysisStore::SCHEMA_VERSION > AnalysisStore::DATA_VERSION, 'Schema repair must not repeat destructive data migration.');
 
-// Upgrade reads names only, preserves unrelated data and retains a reanalysis request.
-class LegacyFixtureDatabase {
-    public string $options = 'wp_options';
-    public string $sitemeta = 'wp_sitemeta';
-    public array $names = ['rrze_msm_site_storage_analysis_result', 'rrze_msm_shortcode_block_analysis_result'];
-    public array $deleted = [];
-    public function prepare(string $query, ...$args): string { return vsprintf($query, $args); }
-    public function get_col(string $query): array {
-        if (str_contains($query, 'GET_LOCK') || str_contains($query, 'RELEASE_LOCK')) { return [1]; }
-        check(str_starts_with($query, 'SELECT option_name FROM wp_options WHERE option_name IN'), 'Migration read a value or an unrelated table.');
-        return $this->names;
-    }
-    public function query(string $query): int {
-        if (str_starts_with($query, 'DELETE FROM wp_sitemeta WHERE site_id = 1 AND meta_key IN')) { return 0; }
-        check(str_starts_with($query, 'DELETE FROM wp_options WHERE option_name IN'), 'Migration deletion escaped its allowlist.');
-        $this->deleted = $this->names;
-        $this->names = [];
-        return count($this->deleted);
-    }
-}
-$legacy = new LegacyFixtureDatabase();
-$GLOBALS['wpdb'] = new AnalysisDatabase($legacy);
-$GLOBALS['options'][9]['unrelated_setting'] = 'keep';
-$GLOBALS['options'][9]['rrze_msm_shortcode_block_analysis_status'] = ['status' => 'complete'];
-RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite(9);
-check(count($legacy->deleted) === 2, 'Upgrade left legacy results.');
-check(get_blog_option(9, 'rrze_msm_analysis_reanalysis') === ['storage' => true, 'content' => true], 'Upgrade did not request both analyses.');
-check(get_blog_option(9, 'unrelated_setting') === 'keep', 'Upgrade removed unrelated data.');
-check(get_blog_option(9, 'rrze_msm_analysis_storage_version') === 1, 'Upgrade did not checkpoint completion.');
-$legacy->names = ['rrze_msm_site_storage_analysis_result'];
-RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite(9);
-check(count($legacy->names) === 1, 'Repeated upgrade removed a newly generated result.');
-RRZE\MultisiteManager\Analysis\AnalysisLifecycle::completed(9, 'content');
-check(get_blog_option(9, 'rrze_msm_analysis_reanalysis') === ['storage' => true], 'Completing one analysis cleared the other reanalysis request.');
-echo "PASS: separated checkpoints/findings, replay, rollback, publication, paging, network/site isolation, expiry, bounded cleanup, legacy removal and collection byte budgets.\n";
+echo "PASS: separated checkpoints/findings, replay, rollback, publication, paging, network/site isolation, expiry, bounded cleanup and collection byte budgets.\n";

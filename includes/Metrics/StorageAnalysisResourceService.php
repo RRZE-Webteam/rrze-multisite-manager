@@ -76,7 +76,6 @@ class StorageAnalysisResourceService {
     }
 
     public function acquire(int $siteId, string $assignmentMode = 'site'): void {
-        \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
         $mode = $this->normalizeAssignmentMode($assignmentMode);
         $this->locked(function () use ($siteId, $mode): void {
             $available = -1;

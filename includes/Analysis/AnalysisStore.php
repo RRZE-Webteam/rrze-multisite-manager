@@ -10,8 +10,6 @@ defined('ABSPATH') || exit;
 /** Installation-wide derived data. Every query is network-scoped; no object-cache payloads. */
 class AnalysisStore {
     public const SCHEMA_VERSION = 12;
-    // Destructive legacy-data replacement is independent of additive schema repairs.
-    public const DATA_VERSION = 1;
     public const CHECKPOINT_BYTES = 1048576;
     public const FINDING_BYTES = 8192;
     public const PAGE_SIZE = 50;

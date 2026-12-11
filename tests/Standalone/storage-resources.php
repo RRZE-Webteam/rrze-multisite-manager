@@ -92,7 +92,7 @@ function add_option($key, $value, $deprecated = '', $autoload = true) {
     return true;
 }
 function delete_option($key) { unset($GLOBALS['test_options'][get_current_blog_id()][$key]); return true; }
-function get_blog_option($id, $key, $default = false) { if ($key === 'rrze_msm_analysis_storage_version') { return 1; } return $GLOBALS['test_options'][$id][$key] ?? $default; }
+function get_blog_option($id, $key, $default = false) { return $GLOBALS['test_options'][$id][$key] ?? $default; }
 function update_blog_option($id, $key, $value) { $GLOBALS['test_options'][$id][$key] = $value; return true; }
 function get_site_option($key, $default = false) { return $GLOBALS['test_network_options'][$key] ?? $default; }
 function update_site_option($key, $value) { $GLOBALS['test_network_options'][$key] = $value; return true; }

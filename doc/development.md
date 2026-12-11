@@ -77,10 +77,9 @@ The nine central analysis tables are specified in [Runtime state and scheduler](
 When changing this schema:
 
 1. Update `AnalysisStore::SCHEMA_VERSION`, the `dbDelta()` declarations, and `verifySchema()` together.
-2. Keep `AnalysisStore::DATA_VERSION` separate from additive schema versions. Raising the schema version must not repeat the destructive legacy-data migration.
-3. Preserve separate `shortcodes` and `blocks` tables and their phase checkpoints. Do not move large findings back to options, post types, or object-cache payloads.
-4. Add or update isolated persistence regressions and, where possible, WordPress/MySQL integration coverage for upgrades and cleanup.
-5. Document new columns, indexes, retention, and deletion behaviour in the central-schema section before shipping.
+2. Preserve separate `shortcodes` and `blocks` tables and their phase checkpoints. Do not move large findings back to options, post types, or object-cache payloads.
+3. Add or update isolated persistence regressions and, where possible, WordPress/MySQL integration coverage for upgrades and cleanup.
+4. Document new columns, indexes, retention, and deletion behaviour in the central-schema section before shipping.
 
 ### Private operational records
 

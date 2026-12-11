@@ -46,7 +46,6 @@ class MediaMetadataAnalysisService {
             ];
         }
 
-        \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
         switch_to_blog($siteId);
 
         try {

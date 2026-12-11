@@ -4,11 +4,9 @@ namespace RRZE\MultisiteManager\Analysis;
 
 defined('ABSPATH') || exit;
 
-/** Bounded upgrade and expiry cleanup; never loads legacy analysis payloads. */
+/** Schema installation and bounded expiry cleanup of the central analysis tables. */
 class AnalysisLifecycle {
     public const HOOK = 'rrze_msm_analysis_maintenance';
-    private const SITE_VERSION = 'rrze_msm_analysis_storage_version';
-    private const CURSOR = 'rrze_msm_analysis_upgrade_cursor';
 
     public function register(): void {
         add_action(self::HOOK, [$this, 'runMaintenance']);
@@ -60,90 +58,6 @@ class AnalysisLifecycle {
         }
     }
 
-    /** Called before any new site analysis; safe to repeat after an interrupted upgrade. */
-    public static function prepareSite(int $siteId): void {
-        if ((int)get_blog_option($siteId, self::SITE_VERSION, 0) === AnalysisStore::DATA_VERSION) {
-            return;
-        }
-        global $wpdb;
-        $lock = 'rrze_msm_upgrade_' . md5($wpdb->base_prefix . ':' . $siteId);
-        if ((int)\RRZE\MultisiteManager\Support\AtomicLock::query('SELECT GET_LOCK(%s, 0)', $lock) !== 1) {
-            throw new \RuntimeException(esc_html__('Analysis storage is being updated. Retry shortly.', 'rrze-multisite-manager'));
-        }
-        switch_to_blog($siteId);
-        try {
-            if ((int)get_option(self::SITE_VERSION, 0) === AnalysisStore::DATA_VERSION) {
-                return;
-            }
-            // Respect live-worker admission while discarding old index reservations.
-            (new \RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService())->clearSite($siteId);
-            $names = [
-                'rrze_msm_site_storage_analysis_result', 'rrze_msm_site_storage_analysis_result_meta',
-                'rrze_msm_site_media_metadata_analysis_result', 'rrze_msm_shortcode_block_analysis_result',
-                'rrze_msm_shortcode_block_analysis_state', '_transient_rrze_msm_shortcode_block_analysis_state',
-                '_transient_timeout_rrze_msm_shortcode_block_analysis_state',
-            ];
-            $placeholders = implode(',', array_fill(0, count($names), '%s'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
-            $existing = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name IN ($placeholders)", ...$names));
-            if ($wpdb->last_error) {
-                throw new \RuntimeException(esc_html__('Old analysis data could not be removed.', 'rrze-multisite-manager'));
-            }
-            $flags = (array)get_option('rrze_msm_analysis_reanalysis', []);
-            foreach ($existing as $name) {
-                $flags[str_contains($name, 'shortcode') ? 'content' : 'storage'] = true;
-            }
-            foreach (['content' => 'rrze_msm_shortcode_block_analysis_status', 'storage' => 'rrze_msm_storage_analysis_scheduler_status'] as $kind => $option) {
-                $status = get_option($option, []);
-                if ($status) {
-                    $flags[$kind] = true;
-                    self::saveOption($option, ['status' => 'error', 'phase' => 'idle', 'last_error' => __('Analysis storage has changed. Run a new analysis.', 'rrze-multisite-manager')]);
-                }
-            }
-            // Persist the internal reanalysis marker before deleting its evidence.
-            if ($flags) {
-                self::saveOption('rrze_msm_analysis_reanalysis', $flags);
-            }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
-            (new AnalysisStore())->check($wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name IN ($placeholders)", ...$names)));
-            foreach ($names as $name) {
-                wp_cache_delete($name, 'options');
-            }
-            wp_cache_delete('alloptions', 'options');
-            wp_cache_delete('notoptions', 'options');
-            wp_cache_delete('rrze_msm_shortcode_block_analysis_state', 'transient');
-            // Known old network-cache keys may exist only in an external cache.
-            $cacheKeys = [];
-            foreach (['v1', 'v2'] as $version) {
-                foreach (['base', 'orphan'] as $phase) {
-                    $cacheKeys[] = 'rrze_msm_site_storage_analysis_' . $phase . '_state_resumable_' . $version . '_' . $siteId;
-                }
-                for ($bucket = 0; $bucket < 256; $bucket++) {
-                    $cacheKeys[] = 'rrze_msm_site_storage_attachment_index_bucket_resumable_' . $version . '_' . $siteId . '_' . sprintf('%02x', $bucket);
-                }
-            }
-            wp_cache_delete_multiple($cacheKeys, 'site-transient');
-            self::saveOption(self::SITE_VERSION, AnalysisStore::DATA_VERSION);
-        } finally {
-            restore_current_blog();
-            \RRZE\MultisiteManager\Support\AtomicLock::query('SELECT RELEASE_LOCK(%s)', $lock);
-        }
-    }
-
-    private static function saveOption(string $key, mixed $value): void {
-        if (get_option($key, null) === $value) {
-            return;
-        }
-        $saved = get_option($key, null) === null ? add_option($key, $value, '', false) : update_option($key, $value, false);
-        (new AnalysisStore())->check($saved);
-    }
-
-    public static function completed(int $siteId, string $kind): void {
-        $flags = (array)get_blog_option($siteId, 'rrze_msm_analysis_reanalysis', []);
-        unset($flags[$kind]);
-        update_blog_option($siteId, 'rrze_msm_analysis_reanalysis', $flags);
-    }
-
     public function unavailableNotice(): void {
         if (current_user_can('manage_network_options')) {
             echo '<div class="notice notice-error"><p>' . esc_html__('Analysis storage could not be initialized. Check the database permissions and retry. Multisite Manager has been paused for this request.', 'rrze-multisite-manager') . '</p></div>';
@@ -172,47 +86,8 @@ class AnalysisLifecycle {
         if (get_current_blog_id() !== (int)get_main_site_id(get_current_network_id())) {
             return;
         }
-        global $wpdb;
-        $store = new AnalysisStore();
-        $cursor = (int)get_site_option(self::CURSOR, 0);
-        if ($cursor >= 0) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
-            $ids = $wpdb->get_col($wpdb->prepare("SELECT blog_id FROM {$wpdb->blogs} WHERE site_id = %d AND blog_id > %d ORDER BY blog_id LIMIT 10", get_current_network_id(), $cursor));
-            if ($wpdb->last_error) {
-                throw new \RuntimeException(esc_html__('Analysis data could not be read or saved. Retry the analysis.', 'rrze-multisite-manager'));
-            }
-            foreach ($ids as $id) {
-                self::prepareSite((int)$id);
-                update_site_option(self::CURSOR, (int)$id);
-            }
-            if (count($ids) < 10) {
-                update_site_option(self::CURSOR, -1);
-            }
-        }
-        // Exact plugin-owned prefixes only. No payload is fetched or unserialized.
-        $patterns = [];
-        foreach (['_site_transient_', '_site_transient_timeout_'] as $prefix) {
-            // rrze_msm_plugin_source_: removed per-plugin registration index (1.3.36-4).
-            foreach (['rrze_msm_site_storage_analysis_', 'rrze_msm_site_storage_attachment_index_', 'rrze_msm_site_media_metadata_analysis_', 'rrze_msm_plugin_source_'] as $suffix) {
-                $patterns[] = $wpdb->prepare('meta_key LIKE %s', $wpdb->esc_like($prefix . $suffix) . '%');
-            }
-        }
-        $where = implode(' OR ', $patterns);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT meta_id, meta_key FROM {$wpdb->sitemeta} WHERE site_id = %d AND ($where) ORDER BY meta_id LIMIT 250", get_current_network_id()));
-        if ($wpdb->last_error) {
-            throw new \RuntimeException(esc_html__('Old analysis data could not be removed.', 'rrze-multisite-manager'));
-        }
-        foreach ($rows as $row) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
-            $store->check($wpdb->delete($wpdb->sitemeta, ['meta_id' => (int)$row->meta_id, 'site_id' => get_current_network_id()]));
-            wp_cache_delete(get_current_network_id() . ':' . $row->meta_key, 'site-options');
-            $key = preg_replace('/^_site_transient_(?:timeout_)?/', '', $row->meta_key);
-            wp_cache_delete($key, 'site-transient');
-        }
-        delete_site_option('rrze_msm_plugin_source_index_generation');
         $hasExpired = $this->cleanupExpired();
-        if (((int)get_site_option(self::CURSOR, 0) >= 0 || count($rows) === 250 || $hasExpired) && !wp_next_scheduled(self::HOOK, [true])) {
+        if ($hasExpired && !wp_next_scheduled(self::HOOK, [true])) {
             wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::HOOK, [true]);
         }
     }

@@ -36,4 +36,4 @@ The result limit (**Settings > Monitoring > Shortcode and block analysis**, `mon
 
 The detail page filters and sorts in the database and shows up to 50 findings per page. Locations are grouped within that page; a block or shortcode may therefore appear on several pages. Summary counts cover the entire completed generation. Monitoring does not load the findings.
 
-The central-storage upgrade deliberately removes old analyses and requests reanalysis, retaining schedules and unrelated settings. A failed new run keeps the last successful result created with the new storage format. [Runtime state and scheduler](runtime-state.md#central-analysis-tables) documents the schema and cleanup lifecycle.
+A failed new run keeps the last successful result. [Runtime state and scheduler](runtime-state.md#central-analysis-tables) documents the schema and cleanup lifecycle.

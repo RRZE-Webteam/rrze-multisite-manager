@@ -71,7 +71,6 @@ class AnalysisStoreTest extends \WP_UnitTestCase {
         $siteId = get_current_blog_id();
         $run = $store->ensureRun($siteId, 'schema-repair-test', 'test');
         $store->saveCheckpoint($siteId, 'schema-repair-test', 'test', ['preserved' => true]);
-        update_blog_option($siteId, 'rrze_msm_analysis_storage_version', AnalysisStore::DATA_VERSION);
         try {
             foreach (['shortcodes', 'blocks'] as $kind) {
                 $table = $store->table($kind);
@@ -91,7 +90,6 @@ class AnalysisStoreTest extends \WP_UnitTestCase {
             self::assertContains('plugin_file', $wpdb->get_col('SHOW COLUMNS FROM ' . $store->table('plugin_metrics_staging')));
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name from AnalysisStore::table() allowlist.
             self::assertContains('stylesheet', $wpdb->get_col('SHOW COLUMNS FROM ' . $store->table('theme_metrics_staging')));
-            self::assertSame(AnalysisStore::DATA_VERSION, (int)get_blog_option($siteId, 'rrze_msm_analysis_storage_version'));
             self::assertSame(['preserved' => true], $store->checkpoint($siteId, 'schema-repair-test'));
             foreach (['shortcodes', 'blocks'] as $kind) {
                 $store->writeEntry($kind, $siteId, $run->run_id, 'repair', ['post_id' => 7, 'registered' => true], 'test', 7);

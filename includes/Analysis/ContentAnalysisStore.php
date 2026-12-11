@@ -100,7 +100,6 @@ class ContentAnalysisStore {
             $summary[$kind . '_limit_omitted'] = (int)($checkpoint[$prefix . 'limit_omitted'] ?? 0);
         }
         $this->store->publish($siteId, $run->run_id, $summary);
-        AnalysisLifecycle::completed($siteId, 'content');
         return $summary;
     }
 

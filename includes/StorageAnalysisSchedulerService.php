@@ -1253,7 +1253,6 @@ class StorageAnalysisSchedulerService {
                 return;
             }
 
-            \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
             $this->runSingleProcessAnalysis($siteId);
         } catch (StorageAnalysisBusyException $exception) {
             $this->recordRunWait($siteId, $exception->getMessage());
