@@ -137,6 +137,11 @@ $expected = [
     'PluginUsageDistributionWidget' => ['full', 'half', 'third'],
     'InactivePluginsWidget' => ['full', 'half', 'third'],
     'InactiveThemesWidget' => ['full', 'half', 'third'],
+    // System environment widgets (11.12.2026): key/value tables, 50 % by default.
+    'MultisiteConfigurationWidget' => ['full', 'half'],
+    'DatabaseConfigurationWidget' => ['full', 'half'],
+    'PhpFpmPoolWidget' => ['full', 'half'],
+    'OverdueCronEventsWidget' => ['full', 'half'],
 ];
 $seen = [];
 

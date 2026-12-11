@@ -20,7 +20,6 @@ defined('ABSPATH') || exit;
  * because their PHP runtime usually differs from the admin request.
  */
 class RuntimeDiagnosticsService {
-    protected const CRON_OVERDUE_SECONDS = 300;
     protected const MYSQL_STATUS_NAMES = ['Uptime', 'Questions', 'Slow_queries', 'Threads_connected', 'Threads_running', 'Max_used_connections', 'Aborted_connects', 'Created_tmp_disk_tables'];
     protected const MYSQL_VARIABLE_NAMES = ['slow_query_log', 'long_query_time', 'log_queries_not_using_indexes', 'max_connections', 'wait_timeout'];
 
@@ -47,6 +46,28 @@ class RuntimeDiagnosticsService {
         ];
 
         return ['sections' => $sections, 'warnings' => $warnings];
+    }
+
+    /**
+     * One section with its own warnings, for the system environment widgets.
+     * Only the requested section is collected. Keys: database, fpm, cron.
+     *
+     * @param array<string, array<string, mixed>> $dropins needed for "database"
+     * @return array{section: array<string, mixed>, warnings: string[]}
+     */
+    public function collectSection(string $key, array $dropins = []): array {
+        $warnings = [];
+        $section = [];
+
+        if ($key === 'database') {
+            $section = $this->getDatabaseSection($dropins, $warnings);
+        } elseif ($key === 'fpm') {
+            $section = $this->getFpmSection($warnings);
+        } elseif ($key === 'cron') {
+            $section = $this->getCronSection($warnings);
+        }
+
+        return ['section' => $section, 'warnings' => $warnings];
     }
 
     /**
@@ -110,6 +131,7 @@ class RuntimeDiagnosticsService {
         }
 
         return [
+            'key' => 'database',
             'title' => __('Database and locking', 'rrze-multisite-manager'),
             'rows' => [
                 ['label' => __('Database server', 'rrze-multisite-manager'), 'value' => trim((string)($server['version'] ?? '') . ' ' . (string)($server['comment'] ?? ''))],
@@ -314,7 +336,7 @@ class RuntimeDiagnosticsService {
             foreach ((array)$hooks as $instances) {
                 $total += count((array)$instances);
 
-                if ((int)$timestamp < $now - self::CRON_OVERDUE_SECONDS) {
+                if ((int)$timestamp < $now - Config::CRON_OVERDUE_SECONDS) {
                     $overdue += count((array)$instances);
                     $oldestOverdue = max($oldestOverdue, $now - (int)$timestamp);
                 }
@@ -330,10 +352,12 @@ class RuntimeDiagnosticsService {
         }
 
         return [
+            'key' => 'cron',
             'title' => __('Cron on the main site', 'rrze-multisite-manager'),
             'rows' => [
                 ['label' => 'DISABLE_WP_CRON', 'value' => $this->yesNo(defined('DISABLE_WP_CRON') && DISABLE_WP_CRON)],
-                ['label' => 'ALTERNATE_WP_CRON', 'value' => $this->yesNo(defined('ALTERNATE_WP_CRON') && ALTERNATE_WP_CRON)],
+                // Shown on the page only when active; always in the export.
+                ['label' => 'ALTERNATE_WP_CRON', 'value' => $this->yesNo(defined('ALTERNATE_WP_CRON') && ALTERNATE_WP_CRON), 'page_hidden' => !(defined('ALTERNATE_WP_CRON') && ALTERNATE_WP_CRON)],
                 ['label' => 'WP_CRON_LOCK_TIMEOUT', 'value' => defined('WP_CRON_LOCK_TIMEOUT') ? (string)WP_CRON_LOCK_TIMEOUT : __('Default (60 s)', 'rrze-multisite-manager')],
                 ['label' => __('Scheduled events', 'rrze-multisite-manager'), 'value' => number_format_i18n($total)],
                 [
@@ -607,7 +631,8 @@ class RuntimeDiagnosticsService {
 
         if (empty($status)) {
             return [
-                'title' => __('PHP-FPM pool of the web server', 'rrze-multisite-manager'),
+                'key' => 'fpm',
+            'title' => __('PHP-FPM pool of the web server', 'rrze-multisite-manager'),
                 'rows' => [
                     [
                         'label' => __('Status', 'rrze-multisite-manager'),
@@ -630,6 +655,7 @@ class RuntimeDiagnosticsService {
         }
 
         return [
+            'key' => 'fpm',
             'title' => __('PHP-FPM pool of the web server', 'rrze-multisite-manager'),
             'rows' => [
                 ['label' => __('Pool / process manager', 'rrze-multisite-manager'), 'value' => (string)($status['pool'] ?? '') . ' / ' . (string)($status['process-manager'] ?? ''), 'code' => true],

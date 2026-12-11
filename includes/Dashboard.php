@@ -16,6 +16,10 @@ use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\PhpFpmPoolWidget;
+use RRZE\MultisiteManager\Widgets\OverdueCronEventsWidget;
 use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
 use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
@@ -390,17 +394,6 @@ class Dashboard {
             [$this, 'renderDashboardPage']
         );
 
-        if ($this->currentUserCanUseNetworkAdminFeatures()) {
-            $this->pageHooks[] = add_submenu_page(
-                $parentSlug,
-                __('Environment', 'rrze-multisite-manager'),
-                __('Environment', 'rrze-multisite-manager'),
-                $capability,
-                $environmentOverviewSlug,
-                [$this, 'renderEnvironmentOverviewPage']
-            );
-        }
-
         $this->pageHooks[] = add_submenu_page(
             $parentSlug,
             __('Website Overview', 'rrze-multisite-manager'),
@@ -509,6 +502,15 @@ class Dashboard {
                 $capability,
                 $monitoringSlug,
                 [$this->settings, 'renderMonitoringPage']
+            );
+
+            $this->pageHooks[] = add_submenu_page(
+                $parentSlug,
+                __('System load', 'rrze-multisite-manager'),
+                __('System load', 'rrze-multisite-manager'),
+                $capability,
+                $environmentOverviewSlug,
+                [$this, 'renderEnvironmentOverviewPage']
             );
 
             $settingsPage = add_submenu_page(
@@ -1309,17 +1311,22 @@ class Dashboard {
 
     public function renderEnvironmentOverviewPage(): void {
         $environmentOverview = [];
+        $msmStorageUsageHtml = '';
 
         if (!$this->currentUserCanUseNetworkAdminFeatures()) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
         }
 
         $environmentOverview = $this->metrics->getEnvironmentOverview();
+        ob_start();
+        $this->settings->renderMsmStorageUsageSection();
+        $msmStorageUsageHtml = (string)ob_get_clean();
 
         echo $this->template->render(
             'environment-overview-page',
             [
                 'environment_overview' => $environmentOverview,
+                'msm_storage_usage_html' => $msmStorageUsageHtml,
                 'response_sampling' => Support\ResponseTimeSampler::getState(),
                 'response_sampling_durations' => Support\ResponseTimeSampler::DURATIONS,
                 'response_sampling_action' => admin_url('admin-post.php'),
@@ -4058,6 +4065,10 @@ class Dashboard {
             'plugin_usage_distribution' => new PluginUsageDistributionWidget($this->plugin, $this->config),
             'inactive_plugins' => new InactivePluginsWidget($this->plugin, $this->config),
             'inactive_themes' => new InactiveThemesWidget($this->plugin, $this->config),
+            'multisite_configuration' => new MultisiteConfigurationWidget($this->plugin, $this->config),
+            'database_configuration' => new DatabaseConfigurationWidget($this->plugin, $this->config),
+            'php_fpm_pool' => new PhpFpmPoolWidget($this->plugin, $this->config),
+            'overdue_cron_events' => new OverdueCronEventsWidget($this->plugin, $this->config),
         ];
     }
 

@@ -107,6 +107,16 @@ class Config {
     // recent value, so one value (the actual state) is already enough for a
     // chart; with fewer the widgets show an explanation instead.
     public const METRICS_HISTORY_CHART_MIN_POINTS = 1;
+    // Scheduled events count as overdue this many seconds after their due
+    // time (System load diagnostics of the main site, widget "Overdue Cron
+    // events" for all websites). The widget lists at most
+    // OVERDUE_CRON_EVENTS_MAX_ROWS rows, reads the Cron option of
+    // OVERDUE_CRON_EVENTS_SITE_BATCH websites per query and keeps the result
+    // for OVERDUE_CRON_EVENTS_CACHE_SECONDS in a network transient.
+    public const CRON_OVERDUE_SECONDS = 300;
+    public const OVERDUE_CRON_EVENTS_MAX_ROWS = 50;
+    public const OVERDUE_CRON_EVENTS_SITE_BATCH = 50;
+    public const OVERDUE_CRON_EVENTS_CACHE_SECONDS = 300;
     // Share of the statistics cycle (daily, weekly, monthly) by which the
     // last dashboard run may come early and still become a new statistic
     // row; 0.25 = six hours with the daily cycle. At most 0.5.

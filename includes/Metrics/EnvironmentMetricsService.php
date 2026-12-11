@@ -12,14 +12,18 @@ defined('ABSPATH') || exit;
 class EnvironmentMetricsService {
     use MetricsServiceEnvironmentTrait;
 
-    protected MetricsImplementationService $metrics;
+    protected ?MetricsImplementationService $metrics;
 
-    public function __construct(MetricsImplementationService $metrics) {
+    /**
+     * Without metrics service only getConfigurationSections() is useful
+     * (system environment widgets); getEnvironmentOverview() needs it.
+     */
+    public function __construct(?MetricsImplementationService $metrics = null) {
         $this->metrics = $metrics;
     }
 
     protected function getDashboardData(): array {
-        return $this->metrics->getDashboardData();
+        return $this->metrics instanceof MetricsImplementationService ? $this->metrics->getDashboardData() : [];
     }
 
     protected static function isUnusedTheme(array $theme): bool {

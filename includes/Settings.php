@@ -18,6 +18,10 @@ use RRZE\MultisiteManager\Widgets\InactiveSitesWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\PhpFpmPoolWidget;
+use RRZE\MultisiteManager\Widgets\OverdueCronEventsWidget;
 use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
 use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
@@ -2327,7 +2331,7 @@ class Settings {
             $currentTab = 'storage';
         }
 
-        if (!in_array($currentTab, ['network', 'storage', 'shortcode-block', 'database-usage', 'tools'], true)) {
+        if (!in_array($currentTab, ['network', 'storage', 'shortcode-block', 'tools'], true)) {
             $currentTab = 'network';
         }
 
@@ -2352,7 +2356,6 @@ class Settings {
         echo '<a class="nav-tab' . ($currentTab === 'network' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['monitoring_tab' => 'network'], $baseUrl)) . '">' . esc_html__('Network-wide', 'rrze-multisite-manager') . '</a>';
         echo '<a class="nav-tab' . ($currentTab === 'storage' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['monitoring_tab' => 'storage'], $baseUrl)) . '">' . esc_html__('Storage analyses', 'rrze-multisite-manager') . '</a>';
         echo '<a class="nav-tab' . ($currentTab === 'shortcode-block' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['monitoring_tab' => 'shortcode-block'], $baseUrl)) . '">' . esc_html__('Shortcodes and Blocks', 'rrze-multisite-manager') . '</a>';
-        echo '<a class="nav-tab' . ($currentTab === 'database-usage' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['monitoring_tab' => 'database-usage'], $baseUrl)) . '">' . esc_html__('MSM storage usage', 'rrze-multisite-manager') . '</a>';
         echo '<a class="nav-tab' . ($currentTab === 'tools' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['monitoring_tab' => 'tools'], $baseUrl)) . '">' . esc_html__('Tools', 'rrze-multisite-manager') . '</a>';
         echo '</nav>';
 
@@ -2360,8 +2363,6 @@ class Settings {
             $this->renderWebsiteStorageMonitoringTab();
         } elseif ($currentTab === 'shortcode-block') {
             $this->renderWebsiteShortcodeBlockMonitoringTable();
-        } elseif ($currentTab === 'database-usage') {
-            $this->renderDatabaseUsageMonitoringTab();
         } elseif ($currentTab === 'tools') {
             $this->renderMonitoringToolsTab();
         } else {
@@ -2809,13 +2810,13 @@ class Settings {
 
         $title = $title !== '' ? $title : __('Central analysis database storage', 'rrze-multisite-manager');
 
-        echo '<section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-analysis-table-storage">';
-        echo '<header class="rrze-msm-widget-header"><h2>' . esc_html($title) . '</h2></header>';
+        echo '<div class="rrze-msm-analysis-table-storage">';
+        echo '<h3>' . esc_html($title) . '</h3>';
         echo '<p class="description">' . esc_html__('Allocated data and index size of the central analysis tables. InnoDB row counts are estimates.', 'rrze-multisite-manager') . '</p>';
 
         if (!$rows) {
             echo '<p>' . esc_html__('No central analysis table metadata is currently available.', 'rrze-multisite-manager') . '</p>';
-            echo '</section>';
+            echo '</div>';
             return;
         }
 
@@ -2844,7 +2845,7 @@ class Settings {
         echo '<th class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalDataBytes + $totalIndexBytes)) . '</strong></th>';
         echo '<th class="rrze-msm-col-numeric"></th>';
         echo '</tr></tfoot></table>';
-        echo '</section>';
+        echo '</div>';
     }
 
     /** Formats central database storage consistently in megabytes. */
@@ -2857,8 +2858,14 @@ class Settings {
     }
 
     /** Displays the central table footprint grouped by its three monitoring areas. */
-    protected function renderDatabaseUsageMonitoringTab(): void {
-        echo '<div class="rrze-msm-widget-grid">';
+    /**
+     * Section "MSM storage usage" of the System load page (formerly the
+     * Monitoring tab of the same name): live workers, central analysis
+     * tables, options and transients of the MSM.
+     */
+    public function renderMsmStorageUsageSection(): void {
+        echo '<section id="rrze-msm-storage-usage" class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-storage-usage-section">';
+        echo '<header class="rrze-msm-widget-header"><h2>' . esc_html__('MSM storage usage', 'rrze-multisite-manager') . '</h2></header>';
         $this->renderLiveMsmWorkerDiagnostics();
         $this->renderAnalysisTableStorage(
             ['dashboard_metrics'],
@@ -2873,20 +2880,20 @@ class Settings {
             __('Shortcode and block analysis data', 'rrze-multisite-manager')
         );
         $this->renderMsmOptionAndTransientStorage();
-        echo '</div>';
+        echo '</section>';
     }
 
     /** Displays the live MSM workers independently from database process-list privileges. */
     protected function renderLiveMsmWorkerDiagnostics(): void {
         $workers = WorkerBudget::getActiveWorkers($this->config->getMaxConcurrentWorkers());
 
-        echo '<section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-analysis-table-storage">';
-        echo '<header class="rrze-msm-widget-header"><h2>' . esc_html__('Live MSM workers', 'rrze-multisite-manager') . '</h2></header>';
+        echo '<div class="rrze-msm-analysis-table-storage">';
+        echo '<h3>' . esc_html__('Live MSM workers', 'rrze-multisite-manager') . '</h3>';
         echo '<p class="description">' . esc_html__('Only currently executing MSM background workers are listed. Every row has a live MSM execution slot; stale records without their database lock are discarded. Other database connections require database process-list or audit privileges to identify.', 'rrze-multisite-manager') . '</p>';
 
         if (empty($workers)) {
             echo '<p>' . esc_html__('No MSM worker is currently executing.', 'rrze-multisite-manager') . '</p>';
-            echo '</section>';
+            echo '</div>';
             return;
         }
 
@@ -2921,7 +2928,7 @@ class Settings {
         }
 
         echo '</tbody></table>';
-        echo '</section>';
+        echo '</div>';
     }
 
     /**
@@ -2942,13 +2949,13 @@ class Settings {
         $totalEntries = 0;
         $totalBytes = 0;
 
-        echo '<section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-analysis-table-storage">';
-        echo '<header class="rrze-msm-widget-header"><h2>' . esc_html__('MSM options and transient caches', 'rrze-multisite-manager') . '</h2></header>';
+        echo '<div class="rrze-msm-analysis-table-storage">';
+        echo '<h3>' . esc_html__('MSM options and transient caches', 'rrze-multisite-manager') . '</h3>';
         echo '<p class="description">' . esc_html__('Stored key and value bytes for MSM-owned options and transients. This does not include InnoDB table overhead or WordPress and third-party data. The aggregation is refreshed at most every five minutes.', 'rrze-multisite-manager') . '</p>';
 
         if (empty($usage)) {
             echo '<p>' . esc_html__('No MSM options or transient cache entries are currently stored.', 'rrze-multisite-manager') . '</p>';
-            echo '</section>';
+            echo '</div>';
             return;
         }
 
@@ -2979,7 +2986,7 @@ class Settings {
         echo '<th class="rrze-msm-col-numeric">' . esc_html(number_format_i18n($totalEntries)) . '</th>';
         echo '<th class="rrze-msm-col-numeric">' . esc_html($this->formatDatabaseStorageMegabytes($totalBytes)) . '</th>';
         echo '</tr></tfoot></table>';
-        echo '</section>';
+        echo '</div>';
     }
 
     /** @return array<string, array{entries: int, bytes: int}> */
@@ -4159,6 +4166,10 @@ class Settings {
             'plugin_usage_distribution' => new PluginUsageDistributionWidget($this->plugin, $this->config),
             'inactive_plugins' => new InactivePluginsWidget($this->plugin, $this->config),
             'inactive_themes' => new InactiveThemesWidget($this->plugin, $this->config),
+            'multisite_configuration' => new MultisiteConfigurationWidget($this->plugin, $this->config),
+            'database_configuration' => new DatabaseConfigurationWidget($this->plugin, $this->config),
+            'php_fpm_pool' => new PhpFpmPoolWidget($this->plugin, $this->config),
+            'overdue_cron_events' => new OverdueCronEventsWidget($this->plugin, $this->config),
         ];
     }
 

@@ -208,7 +208,7 @@ class SystemStorageUsageWidget extends Widgets {
 
         return sprintf(
             /* translators: 1: sum of all website storage quotas, 2: size of the storage volume. */
-            __('Note: Assigned quota (%1$s) exceeds the available storage space on the system (%2$s)', 'rrze-multisite-manager'),
+            __('The assigned quota (%1$s) exceeds the available storage space on the system (%2$s).', 'rrze-multisite-manager'),
             size_format($quotaBytes),
             size_format($volumeBytes)
         );

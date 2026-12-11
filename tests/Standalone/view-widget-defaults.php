@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 define('ABSPATH', __DIR__ . '/');
+require_once dirname(__DIR__, 2) . '/includes/Config.php';
 require_once dirname(__DIR__, 2) . '/includes/ViewManager.php';
 
 $GLOBALS['site_options'] = [];
@@ -67,7 +68,7 @@ check($views['websites']['widgets'] === ['summary', 'website_status', 'website_s
 check($views['monitoring']['widgets'] === ['summary', 'system_storage_usage', 'website_status_history', 'storage_history', 'problem_sites'], 'Monitoring gets both trend charts after system_storage_usage: ' . json_encode($views['monitoring']['widgets']));
 check(!in_array('storage_analysis_monitoring', $views['websites']['widgets'], true), 'Version 2 additions are not applied again.');
 check($views['default']['widgets'] === ['summary', 'website_status'], 'The saved Default view stays unchanged.');
-check($GLOBALS['site_options'][$versionOption] === 4 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
+check($GLOBALS['site_options'][$versionOption] === 6 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
 
 // 2. Removing a trend chart afterwards is permanent.
 $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] = ['summary', 'system_storage_usage', 'problem_sites'];
@@ -103,5 +104,22 @@ $GLOBALS['site_options'] = [
 $views = $manager->getViews($pluginIds);
 check($views['plugins']['widgets'] === ['plugin_key_figures', 'inactive_plugins'], 'Without the overview the key figures come first: ' . json_encode($views['plugins']['widgets']));
 
-echo "PASS: plugin key figures added once to the saved Plugins view (version 4).\n";
+// 6. Version 5: the three charts after the PHP-FPM pool of a saved
+// System environment view.
+$systemIds = ['multisite_configuration', 'database_configuration', 'php_fpm_pool', 'system_storage_usage', 'operational_status', 'storage_history'];
+$GLOBALS['site_options'] = [
+    $versionOption => 4,
+    $viewsOption => ['system_environment' => ['widgets' => ['multisite_configuration', 'php_fpm_pool', 'database_configuration']]],
+];
+$views = $manager->getViews($systemIds);
+check($views['system_environment']['widgets'] === ['multisite_configuration', 'php_fpm_pool', 'system_storage_usage', 'operational_status', 'storage_history', 'database_configuration'], 'Charts after the PHP-FPM pool: ' . json_encode($views['system_environment']['widgets']));
+check(($views['system_environment']['widths']['storage_history'] ?? '') === 'half', 'Storage development gets 50 % in the saved System environment view.');
+$GLOBALS['site_options'] = [
+    $versionOption => 4,
+    $viewsOption => ['system_environment' => ['widgets' => ['storage_history'], 'widths' => ['storage_history' => 'full']]],
+];
+$views = $manager->getViews($systemIds);
+check(($views['system_environment']['widths']['storage_history'] ?? '') === 'full', 'A stored view width is not overwritten.');
+
+echo "PASS: plugin key figures (version 4) and system environment charts (version 5) added once to saved views.\n";
 echo "PASS: trend charts added once to saved Websites and Monitoring views, removal stays, Default view without trend charts.\n";

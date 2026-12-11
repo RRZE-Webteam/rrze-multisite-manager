@@ -210,12 +210,12 @@ check(!in_array('Free storage', array_column($chart['items'], 'label'), true) &&
 
 // Overbooked quotas: note below the system chart, marked as warning.
 $overrun = new ReflectionMethod($widget, 'getQuotaOverrunNote');
-check($overrun->invoke($widget, $usage, ['total_max_bytes' => 66, 'volume_total_bytes' => 42]) === 'Note: Assigned quota (66 B) exceeds the available storage space on the system (42 B)', 'The overbooking note is wrong.');
-check($overrun->invoke($widget, $usage, ['total_max_bytes' => 3000]) === 'Note: Assigned quota (3000 B) exceeds the available storage space on the system (2000 B)', 'Without the upload volume the installation volume is used.');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 66, 'volume_total_bytes' => 42]) === 'The assigned quota (66 B) exceeds the available storage space on the system (42 B).', 'The overbooking note is wrong.');
+check($overrun->invoke($widget, $usage, ['total_max_bytes' => 3000]) === 'The assigned quota (3000 B) exceeds the available storage space on the system (2000 B).', 'Without the upload volume the installation volume is used.');
 check($overrun->invoke($widget, $usage, ['total_max_bytes' => 40, 'volume_total_bytes' => 42]) === '', 'Without overbooking there is no note.');
 check($overrun->invoke($widget, $usage, ['total_max_bytes' => 66, 'volume_total_bytes' => 42, 'has_unlimited_site' => true]) === '', 'With unlimited websites there is no note.');
 $systemData = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, ['system_storage_usage' => $usage, 'network_storage_usage' => ['total_used_bytes' => 500, 'total_max_bytes' => 66, 'volume_total_bytes' => 42]]);
-check($systemData['footer_note_is_warning'] === true && str_starts_with($systemData['footer_note'], 'Note: Assigned quota'), 'The system widget must show the note as a warning.');
+check($systemData['footer_note_is_warning'] === true && str_starts_with($systemData['footer_note'], 'The assigned quota'), 'The system widget must show the note as a warning.');
 
 // No measurement yet.
 check($build->invoke($widget, ['result' => [], 'is_running' => true], $network)['items'] === [], 'Without a result there are no rows.');

@@ -10,9 +10,10 @@ class ViewManager {
     // option name is kept from the first addition (monitoring widgets), so
     // installations that already got version 2 do not get it again.
     protected const WIDGET_DEFAULTS_VERSION_OPTION = 'rrze_multisite_manager_monitoring_widget_defaults_version';
-    protected const WIDGET_DEFAULTS_VERSION = 4;
+    protected const WIDGET_DEFAULTS_VERSION = 6;
     // Widgets added once to saved system views: version => view => anchor
-    // widget ("after", or "before" to insert in front of it) and new widgets.
+    // widget ("after", or "before" to insert in front of it), new widgets
+    // and optional view widths ("widths", only where none is stored yet).
     protected const WIDGET_DEFAULT_ADDITIONS = [
         2 => [
             'websites' => ['after' => '', 'widgets' => ['storage_analysis_monitoring', 'shortcode_block_monitoring']],
@@ -23,6 +24,14 @@ class ViewManager {
         ],
         4 => [
             'plugins' => ['before' => 'plugin_usage', 'widgets' => ['plugin_key_figures']],
+        ],
+        // For installations that saved the views while "System environment"
+        // still had only the three configuration widgets.
+        5 => [
+            'system_environment' => ['after' => 'php_fpm_pool', 'widgets' => ['system_storage_usage', 'operational_status', 'storage_history'], 'widths' => ['storage_history' => 'half']],
+        ],
+        6 => [
+            'system_environment' => ['after' => 'php_fpm_pool', 'widgets' => ['overdue_cron_events']],
         ],
     ];
 
@@ -39,7 +48,7 @@ class ViewManager {
         $view = [];
 
         foreach ($defaults as $slug => $view) {
-            $defaults[$slug]['widths'] = [];
+            $defaults[$slug]['widths'] = $this->sanitizeWidths($view['widths'] ?? [], $availableWidgetIds);
         }
 
         $views = $defaults;
@@ -141,6 +150,14 @@ class ViewManager {
                 }
 
                 $storedViews[$slug]['widgets'] = $widgets;
+
+                // Optional view widths, set only where the view has none yet.
+                foreach ((array)($addition['widths'] ?? []) as $widgetId => $width) {
+                    if (!isset($storedViews[$slug]['widths'][$widgetId])) {
+                        $storedViews[$slug]['widths'][$widgetId] = (string)$width;
+                        $changed = true;
+                    }
+                }
             }
         }
 
@@ -307,6 +324,24 @@ class ViewManager {
                     'new_monitoring_alerts',
                     'problem_sites',
                 ],
+                'system' => true,
+            ],
+            // New system view (1.4.10): not in stored views yet, so it comes
+            // from these defaults until the views are saved the next time.
+            'system_environment' => [
+                'slug' => 'system_environment',
+                'label' => __('System environment', 'rrze-multisite-manager'),
+                'widgets' => [
+                    'multisite_configuration',
+                    'database_configuration',
+                    'php_fpm_pool',
+                    'overdue_cron_events',
+                    'system_storage_usage',
+                    'operational_status',
+                    'storage_history',
+                ],
+                // Widths differing from the widget default in this view.
+                'widths' => ['storage_history' => 'half'],
                 'system' => true,
             ],
             'all_widgets' => [

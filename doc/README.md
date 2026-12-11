@@ -35,7 +35,7 @@ Reasons:
 | Page | Description | Access |
 | --- | --- | --- |
 | [Dashboard](dashboard.md) | Configurable metrics and widgets | Authorised Manager users |
-| [Environment](environment.md) | Server, WordPress, and network configuration | Super admin |
+| [System load](environment.md) | Load, operational diagnostics and MSM storage usage (formerly Environment) | Super admin |
 | [Website overview](website-overview.md) | Filterable list and status of all sites | Authorised Manager users |
 | [Website details](website-details.md) | Detailed data and management actions for one site | Authorised Manager users; sensitive functions only for super admins |
 | [Plugin overview](plugin-overview.md) | Network-wide plugin usage and management | Authorised Manager users; actions only for super admins |
