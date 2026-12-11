@@ -19,6 +19,10 @@ class SiteOverviewWidget extends Widgets {
         return 'site_overview';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Site overview', 'rrze-multisite-manager');
     }

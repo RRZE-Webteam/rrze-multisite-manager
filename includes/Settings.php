@@ -17,6 +17,10 @@ use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveSitesWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\TopContentSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopPagesSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopPostsSitesWidget;
+use RRZE\MultisiteManager\Widgets\TopStorageSitesWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
@@ -4131,6 +4135,10 @@ class Settings {
             'status' => new StatusWidget($this->plugin, $this->config),
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
+            'top_storage_sites' => new TopStorageSitesWidget($this->plugin, $this->config),
+            'top_pages_sites' => new TopPagesSitesWidget($this->plugin, $this->config),
+            'top_posts_sites' => new TopPostsSitesWidget($this->plugin, $this->config),
+            'top_content_sites' => new TopContentSitesWidget($this->plugin, $this->config),
             'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
             'website_status_history' => new WebsiteStatusHistoryWidget($this->plugin, $this->config),
             'storage_history' => new StorageHistoryWidget($this->plugin, $this->config),
@@ -4181,6 +4189,7 @@ class Settings {
             $options[] = [
                 'id' => $widgetId,
                 'label' => $widget->getTitle(),
+                'content_type' => Widgets::getContentTypeLabel($widget->getContentType()),
                 'widths' => $widget->getAvailableWidths(),
                 'default_width' => $widget->resolveWidth(),
             ];
@@ -4209,7 +4218,15 @@ class Settings {
         echo '<div class="rrze-msm-widget-check">';
         echo '<label class="rrze-msm-widget-check-label">';
         echo '<input type="checkbox" name="views[' . esc_attr($slug) . '][widgets][]" value="' . esc_attr($widgetId) . '" ' . checked(in_array($widgetId, $view['widgets'], true), true, false) . ' ' . disabled($slug === 'all_widgets', true, false) . '>';
-        echo '<span>' . esc_html((string)$widgetOption['label']) . '</span>';
+        // What the widget shows (chart, table, key figures) follows the title
+        // in brackets, inside the same text so it wraps with it: information
+        // for choosing widgets, not part of the title itself (user decision
+        // 11.12.2026).
+        echo '<span>' . esc_html((string)$widgetOption['label']);
+        if ((string)($widgetOption['content_type'] ?? '') !== '') {
+            echo ' <span class="rrze-msm-widget-check-type">' . esc_html('(' . (string)$widgetOption['content_type'] . ')') . '</span>';
+        }
+        echo '</span>';
         echo '</label>';
 
         if (count($widths) > 1) {

@@ -9,16 +9,16 @@ class RecentlyUpdatedSitesWidget extends Widgets {
         return 'recently_updated_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Recently updated sites', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Sites with the most recently changed posts, pages, or media.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

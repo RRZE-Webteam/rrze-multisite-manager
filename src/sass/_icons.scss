@@ -12,6 +12,7 @@
     z-index: 3;
 }
 
+.rrze-msm-widget-info-toggle,
 .rrze-msm-widget-move,
 .rrze-msm-widget-width {
     width: var(--rrze-msm-widget-control-size);
@@ -34,17 +35,20 @@
     box-shadow: none;
 }
 
+.rrze-msm-widget-info-toggle:hover,
 .rrze-msm-widget-move:hover,
 .rrze-msm-widget-width:hover {
     color: var(--rrze-msm-text);
     background: var(--rrze-msm-surface-alt);
 }
 
+.rrze-msm-widget-info-toggle:focus,
 .rrze-msm-widget-move:focus,
 .rrze-msm-widget-width:focus {
     outline: none;
 }
 
+.rrze-msm-widget-info-toggle:focus-visible,
 .rrze-msm-widget-move:focus-visible,
 .rrze-msm-widget-width:focus-visible {
     color: var(--rrze-msm-text);
@@ -69,6 +73,22 @@
     cursor: default;
 }
 
+// Info button: first in the toolbar, separated like the width icons; pressed
+// look while the info panel is open.
+.rrze-msm-widget-info-toggle {
+    margin-right: calc((var(--rrze-msm-widget-width-group-gap) - 1px) / 2);
+}
+
+.rrze-msm-widget-controls[data-width-count="0"] .rrze-msm-widget-info-toggle {
+    margin-right: 0;
+}
+
+.rrze-msm-widget-info-toggle[aria-expanded="true"] {
+    color: var(--rrze-msm-text);
+    background: var(--rrze-msm-surface-alt);
+}
+
+.rrze-msm-widget-info-icon,
 .rrze-msm-widget-width-icon,
 .rrze-msm-widget-move-icon {
     display: block;

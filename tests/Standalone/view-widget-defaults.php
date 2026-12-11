@@ -68,7 +68,7 @@ check($views['websites']['widgets'] === ['summary', 'website_status', 'website_s
 check($views['monitoring']['widgets'] === ['summary', 'system_storage_usage', 'website_status_history', 'storage_history', 'problem_sites'], 'Monitoring gets both trend charts after system_storage_usage: ' . json_encode($views['monitoring']['widgets']));
 check(!in_array('storage_analysis_monitoring', $views['websites']['widgets'], true), 'Version 2 additions are not applied again.');
 check($views['default']['widgets'] === ['summary', 'website_status'], 'The saved Default view stays unchanged.');
-check($GLOBALS['site_options'][$versionOption] === 6 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
+check($GLOBALS['site_options'][$versionOption] === 9 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
 
 // 2. Removing a trend chart afterwards is permanent.
 $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] = ['summary', 'system_storage_usage', 'problem_sites'];
@@ -113,13 +113,36 @@ $GLOBALS['site_options'] = [
 ];
 $views = $manager->getViews($systemIds);
 check($views['system_environment']['widgets'] === ['multisite_configuration', 'php_fpm_pool', 'system_storage_usage', 'operational_status', 'storage_history', 'database_configuration'], 'Charts after the PHP-FPM pool: ' . json_encode($views['system_environment']['widgets']));
-check(($views['system_environment']['widths']['storage_history'] ?? '') === 'half', 'Storage development gets 50 % in the saved System environment view.');
+check(!isset($views['system_environment']['widths']['storage_history']), 'Storage development keeps its 33 % default in the saved System environment view.');
 $GLOBALS['site_options'] = [
     $versionOption => 4,
     $viewsOption => ['system_environment' => ['widgets' => ['storage_history'], 'widths' => ['storage_history' => 'full']]],
 ];
 $views = $manager->getViews($systemIds);
 check(($views['system_environment']['widths']['storage_history'] ?? '') === 'full', 'A stored view width is not overwritten.');
+
+// 7. Version 7: the 50 % of version 5 is removed, a changed width stays.
+$GLOBALS['site_options'] = [
+    $versionOption => 6,
+    $viewsOption => ['system_environment' => ['widgets' => ['storage_history'], 'widths' => ['storage_history' => 'half']]],
+];
+$views = $manager->getViews($systemIds);
+check(!isset($views['system_environment']['widths']['storage_history']), 'The 50 % set by version 5 is removed.');
+$GLOBALS['site_options'] = [
+    $versionOption => 6,
+    $viewsOption => ['system_environment' => ['widgets' => ['storage_history'], 'widths' => ['storage_history' => 'full']]],
+];
+$views = $manager->getViews($systemIds);
+check(($views['system_environment']['widths']['storage_history'] ?? '') === 'full', 'A width chosen by the administrator stays.');
+
+// 8. Version 8: the three ranked bar widgets follow the network storage chart.
+$rankedAvailable = ['summary', 'network_storage_usage', 'top_storage_sites', 'top_pages_sites', 'top_posts_sites', 'top_content_sites', 'problem_sites'];
+$GLOBALS['site_options'] = [
+    $versionOption => 7,
+    $viewsOption => ['websites' => ['widgets' => ['summary', 'network_storage_usage', 'problem_sites']]],
+];
+$views = $manager->getViews($rankedAvailable);
+check($views['websites']['widgets'] === ['summary', 'network_storage_usage', 'top_storage_sites', 'top_pages_sites', 'top_posts_sites', 'top_content_sites', 'problem_sites'], 'Websites gets the ranked bars after the network storage chart: ' . json_encode($views['websites']['widgets']));
 
 echo "PASS: plugin key figures (version 4) and system environment charts (version 5) added once to saved views.\n";
 echo "PASS: trend charts added once to saved Websites and Monitoring views, removal stays, Default view without trend charts.\n";

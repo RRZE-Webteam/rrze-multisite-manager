@@ -9,16 +9,17 @@ class SummaryWidget extends Widgets {
         return 'summary';
     }
 
+    public function getContentType(): string {
+        return 'figures';
+    }
+
     public function getTitle(): string {
         return __('Key figures', 'rrze-multisite-manager');
     }
 
+    /** No description (user decision 11.12.2026): the key figures speak for themselves. */
     public function getDescription(): string {
-        return __('A quick overview for this multisite.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
+        return '';
     }
 
     public function getAvailableWidths(): array {

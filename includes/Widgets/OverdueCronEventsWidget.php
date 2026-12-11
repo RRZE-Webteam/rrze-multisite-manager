@@ -25,6 +25,10 @@ class OverdueCronEventsWidget extends Widgets {
         return 'overdue_cron_events';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Overdue Cron events', 'rrze-multisite-manager');
     }

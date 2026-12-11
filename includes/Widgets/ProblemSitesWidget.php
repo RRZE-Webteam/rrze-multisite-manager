@@ -9,16 +9,16 @@ class ProblemSitesWidget extends Widgets {
         return 'problem_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Problematic websites', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Websites with provisioning status, missing DNS, or technical unreachability.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

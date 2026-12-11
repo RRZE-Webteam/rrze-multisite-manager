@@ -3,7 +3,7 @@
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
-        <p><?php echo esc_html($widget_description); ?></p>
+        <?php echo $widget_info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderInfoPanel() escapes all values. ?>
     </header>
     <?php if (empty($themes)) { ?>
         <?php echo $this->renderNotice(__('No theme data available.', 'rrze-multisite-manager')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderNotice() escapes all values. ?>

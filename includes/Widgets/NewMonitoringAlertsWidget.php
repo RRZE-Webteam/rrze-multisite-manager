@@ -9,16 +9,16 @@ class NewMonitoringAlertsWidget extends Widgets {
         return 'new_monitoring_alerts';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('New monitoring alerts', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Websites that have newly changed to a technical problem status since the last monitoring run.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

@@ -9,16 +9,16 @@ class BlockedSitesWidget extends Widgets {
         return 'blocked_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Blocked websites', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Websites with status "Blocked", including timestamp, executing user, and note.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

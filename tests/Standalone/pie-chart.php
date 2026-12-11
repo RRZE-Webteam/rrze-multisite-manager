@@ -9,7 +9,8 @@
  * - widgets keep their own colours and number of slices (no limit to
  *   four series colours, decision of the user); status colours stay;
  * - small parts become a visible grey "Other" row; names are escaped;
- * - every chart widget title ends in "(chart)", e.g. "Status distribution (chart)".
+ * - chart widgets name their content type "chart" for the view management;
+ *   the title itself has no "(chart)" (since 11.12.2026).
  * Run: php tests/Standalone/pie-chart.php
  */
 declare(strict_types=1);
@@ -31,6 +32,10 @@ spl_autoload_register(static function (string $class): void {
         }
     }
 });
+
+function _x($text, $context, $domain = '') {
+    return $text;
+}
 
 function __($text, $domain = '') {
     return $text;
@@ -132,7 +137,8 @@ check(str_contains($widget->renderNotice('x', 'evil"onload'), 'is-info') && $wid
 // 4. Titles.
 foreach (['StatusWidget', 'OperationalStatusWidget', 'NetworkStorageUsageWidget', 'SystemStorageUsageWidget', 'StorageAnalysisMonitoringWidget', 'ShortcodeBlockMonitoringWidget', 'ThemeUsageWidget', 'EditorUsageWidget', 'PluginUsageDistributionWidget'] as $class) {
     $instance = (new ReflectionClass('RRZE\\MultisiteManager\\Widgets\\' . $class))->newInstanceWithoutConstructor();
-    check(str_ends_with($instance->getTitle(), ' (chart)') && !str_contains($instance->getTitle(), ':'), $class . ': title ends in (chart): ' . $instance->getTitle());
+    check(!str_contains($instance->getTitle(), '(chart)') && !str_contains($instance->getTitle(), ':') && $instance->getContentType() === 'chart', $class . ': plain title, content type chart: ' . $instance->getTitle());
 }
+check(RRZE\MultisiteManager\Widgets\Widgets::getContentTypeLabel('chart') === 'Chart' && RRZE\MultisiteManager\Widgets\Widgets::getContentTypeLabel('table') === 'Table' && RRZE\MultisiteManager\Widgets\Widgets::getContentTypeLabel('figures') === 'Key figures' && RRZE\MultisiteManager\Widgets\Widgets::getContentTypeLabel('') === '', 'content type labels');
 
 echo 'PASS: pie charts: slices, labels, legend, own colours, other row, status colours, titles.' . PHP_EOL;

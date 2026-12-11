@@ -9,7 +9,7 @@ $siteTable = $this->renderStatusSiteTable($sites, ['table_id' => $tableId, 'defa
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
-        <p><?php echo esc_html($widget_description); ?></p>
+        <?php echo $widget_info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderInfoPanel() escapes all values. ?>
     </header>
     <?php echo wp_kses($siteTable, $this->getWidgetTableAllowedHtml()); ?>
 </section>

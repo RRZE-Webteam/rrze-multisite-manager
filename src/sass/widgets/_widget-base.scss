@@ -291,21 +291,32 @@
     padding-right: var(--rrze-msm-space-40);
 }
 
-// Dashboard widgets: keep title and description clear of the move buttons.
+// Dashboard widgets: keep the title clear of the controls. Only the title
+// needs the room: everything below it (info panel, links) starts below the
+// controls and may use the full width.
 .rrze-msm-widget-controls ~ .rrze-msm-widget-header {
-    padding-right: var(--rrze-msm-widget-controls-space);
+    padding-right: 0;
 }
 
-.rrze-msm-widget-controls[data-width-count="2"] ~ .rrze-msm-widget-header {
-    padding-right: calc(var(--rrze-msm-widget-controls-space) + 2 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
+.rrze-msm-widget-controls ~ .rrze-msm-widget-header h2 {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + var(--rrze-msm-widget-info-room, 0px));
 }
 
-.rrze-msm-widget-controls[data-width-count="3"] ~ .rrze-msm-widget-header {
-    padding-right: calc(var(--rrze-msm-widget-controls-space) + 3 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
+.rrze-msm-widget-controls[data-width-count="2"] ~ .rrze-msm-widget-header h2 {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 2 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap) + var(--rrze-msm-widget-info-room, 0px));
 }
 
-.rrze-msm-widget-controls[data-width-count="4"] ~ .rrze-msm-widget-header {
-    padding-right: calc(var(--rrze-msm-widget-controls-space) + 4 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap));
+.rrze-msm-widget-controls[data-width-count="3"] ~ .rrze-msm-widget-header h2 {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 3 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap) + var(--rrze-msm-widget-info-room, 0px));
+}
+
+.rrze-msm-widget-controls[data-width-count="4"] ~ .rrze-msm-widget-header h2 {
+    padding-right: calc(var(--rrze-msm-widget-controls-space) + 4 * var(--rrze-msm-widget-width-button) + var(--rrze-msm-widget-width-group-gap) + var(--rrze-msm-widget-info-room, 0px));
+}
+
+// One more control button when the widget has an info panel.
+.rrze-msm-widget-controls[data-has-info="1"] ~ .rrze-msm-widget-header {
+    --rrze-msm-widget-info-room: var(--rrze-msm-widget-width-button);
 }
 
 .rrze-msm-widget-header h2 {
@@ -317,6 +328,47 @@
 .rrze-msm-widget-header p {
     margin: 0;
     color: var(--rrze-msm-muted);
+}
+
+// Info panel (Widgets::renderInfoPanel()): description and explanations,
+// hidden until the info button opens it. Without its title the h2 needs no
+// space below.
+.rrze-msm-widget-header h2:only-child,
+.rrze-msm-widget-header h2:has(+ .rrze-msm-widget-info[hidden]:last-child) {
+    margin-bottom: 0;
+}
+
+.rrze-msm-widget-info {
+    margin-top: var(--rrze-msm-space-8);
+    padding: var(--rrze-msm-space-10) var(--rrze-msm-space-12);
+    border-left: 3px solid var(--rrze-msm-border);
+    background: var(--rrze-msm-surface-alt);
+    color: var(--rrze-msm-muted);
+}
+
+.rrze-msm-widget-info[hidden] {
+    display: none;
+}
+
+.rrze-msm-widget-info p + .rrze-msm-widget-info-details {
+    margin-top: var(--rrze-msm-space-8);
+}
+
+.rrze-msm-widget-info-details {
+    margin: 0;
+}
+
+.rrze-msm-widget-info-details dt {
+    font-weight: 600;
+    color: var(--rrze-msm-text);
+}
+
+.rrze-msm-widget-info-details dd {
+    margin: 0 0 var(--rrze-msm-space-6);
+}
+
+.rrze-msm-widget-info-details dd:last-child {
+    margin-bottom: 0;
 }
 
 .rrze-msm-widget-footnote {

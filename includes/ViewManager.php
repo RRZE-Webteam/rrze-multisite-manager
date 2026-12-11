@@ -10,10 +10,11 @@ class ViewManager {
     // option name is kept from the first addition (monitoring widgets), so
     // installations that already got version 2 do not get it again.
     protected const WIDGET_DEFAULTS_VERSION_OPTION = 'rrze_multisite_manager_monitoring_widget_defaults_version';
-    protected const WIDGET_DEFAULTS_VERSION = 6;
+    protected const WIDGET_DEFAULTS_VERSION = 9;
     // Widgets added once to saved system views: version => view => anchor
     // widget ("after", or "before" to insert in front of it), new widgets
-    // and optional view widths ("widths", only where none is stored yet).
+    // and optional view widths ("widths", only where none is stored yet;
+    // "unset_widths", only while the stored width still has that value).
     protected const WIDGET_DEFAULT_ADDITIONS = [
         2 => [
             'websites' => ['after' => '', 'widgets' => ['storage_analysis_monitoring', 'shortcode_block_monitoring']],
@@ -28,10 +29,23 @@ class ViewManager {
         // For installations that saved the views while "System environment"
         // still had only the three configuration widgets.
         5 => [
-            'system_environment' => ['after' => 'php_fpm_pool', 'widgets' => ['system_storage_usage', 'operational_status', 'storage_history'], 'widths' => ['storage_history' => 'half']],
+            'system_environment' => ['after' => 'php_fpm_pool', 'widgets' => ['system_storage_usage', 'operational_status', 'storage_history']],
         ],
         6 => [
             'system_environment' => ['after' => 'php_fpm_pool', 'widgets' => ['overdue_cron_events']],
+        ],
+        // Chart widgets default to 33 % everywhere: drop the 50 % that
+        // version 5 set for Storage development, if it is still that value.
+        7 => [
+            'system_environment' => ['widgets' => [], 'unset_widths' => ['storage_history' => 'half']],
+        ],
+        // Ranked bars of the largest websites (11.12.2026).
+        8 => [
+            'websites' => ['after' => 'network_storage_usage', 'widgets' => ['top_storage_sites', 'top_pages_sites', 'top_posts_sites']],
+        ],
+        // Segmented bars of the websites with the most content (11.12.2026).
+        9 => [
+            'websites' => ['after' => 'top_posts_sites', 'widgets' => ['top_content_sites']],
         ],
     ];
 
@@ -150,6 +164,15 @@ class ViewManager {
                 }
 
                 $storedViews[$slug]['widgets'] = $widgets;
+
+                // Optional removal of view widths, only while they still have
+                // the given value (not changed by the administrator since).
+                foreach ((array)($addition['unset_widths'] ?? []) as $widgetId => $width) {
+                    if ((string)($storedViews[$slug]['widths'][$widgetId] ?? '') === (string)$width) {
+                        unset($storedViews[$slug]['widths'][$widgetId]);
+                        $changed = true;
+                    }
+                }
 
                 // Optional view widths, set only where the view has none yet.
                 foreach ((array)($addition['widths'] ?? []) as $widgetId => $width) {
@@ -295,6 +318,10 @@ class ViewManager {
                     'status',
                     'operational_status',
                     'network_storage_usage',
+                    'top_storage_sites',
+                    'top_pages_sites',
+                    'top_posts_sites',
+                    'top_content_sites',
                     'new_monitoring_alerts',
                     'problem_sites',
                     'recent_sites',
@@ -340,8 +367,6 @@ class ViewManager {
                     'operational_status',
                     'storage_history',
                 ],
-                // Widths differing from the widget default in this view.
-                'widths' => ['storage_history' => 'half'],
                 'system' => true,
             ],
             'all_widgets' => [

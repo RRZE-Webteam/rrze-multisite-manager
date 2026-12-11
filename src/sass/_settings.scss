@@ -40,6 +40,8 @@ body.rrze-msm-mode-dark {
     --rrze-msm-pie-size-min: 12rem; /* pie chart diameter in narrow widgets (design system: 12rem) */
     --rrze-msm-pie-size-max: 18rem; /* pie chart diameter in wide widgets */
     --rrze-msm-pie-legend-max: 30rem; /* widest legend next to a pie chart, so it does not stretch over a 100 % widget */
+    --rrze-msm-ranked-bar-height: 1rem; /* bar thickness of ranked bars (design system ds-bars__bar, at most rrze-dv-bar-max 1.5rem) */
+    --rrze-msm-ranked-bar-value-room: 4.5rem; /* room for the value at the end of the longest bar (design system ds-bars__bar) */
 }
 
 /*
@@ -146,6 +148,7 @@ body.rrze-msm-mode-dark {
     --rrze-msm-notice-error-border: #e0afa7;
     --rrze-msm-notice-error-text: #470000;
     --rrze-msm-notice-border-radius: 8px; /* rrze-radius-large */
+    --rrze-msm-ranked-bar-radius: 4px; /* rounded end of a bar, square start at the baseline */
 }
 
 .rrze-msm-mode-dark,

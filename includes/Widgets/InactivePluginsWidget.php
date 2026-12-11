@@ -9,6 +9,10 @@ class InactivePluginsWidget extends Widgets {
         return 'inactive_plugins';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Inactive plugins', 'rrze-multisite-manager');
     }

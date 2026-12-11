@@ -5,6 +5,7 @@ defined('ABSPATH') || exit;
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
+        <?php echo $widget_info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderInfoPanel() escapes all values. ?>
     </header>
     <?php echo $this->renderStatTiles($cards); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderStatTiles() escapes all values. ?>
 </section>

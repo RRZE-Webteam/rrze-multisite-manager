@@ -9,12 +9,21 @@ class PluginUsageDistributionWidget extends Widgets {
         return 'plugin_usage_distribution';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Plugin usage', 'rrze-multisite-manager'));
+        return __('Plugin usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Percentage distribution of how often plugins are used across all websites in the network.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {

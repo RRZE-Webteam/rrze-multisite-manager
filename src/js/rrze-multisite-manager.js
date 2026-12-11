@@ -760,9 +760,50 @@ function onWidgetMoveClick(event) {
     saveWidgetOrder(grid);
 }
 
+// Info button of a widget: shows or hides the info panel below the title
+// (description and explanations, Widgets::renderInfoPanel()).
+function setWidgetInfoOpen(button, open) {
+    var panel = document.getElementById(button.getAttribute('aria-controls') || '');
+
+    if (!panel) {
+        return;
+    }
+
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function onWidgetInfoClick(event) {
+    var button = event.currentTarget;
+
+    setWidgetInfoOpen(button, button.getAttribute('aria-expanded') !== 'true');
+}
+
+// Escape closes the open info panel of the widget that has the focus and
+// returns the focus to its info button.
+function onWidgetInfoKeydown(event) {
+    var widget = null;
+    var button = null;
+
+    if (event.key !== 'Escape' || !event.target || !event.target.closest) {
+        return;
+    }
+
+    widget = event.target.closest('.rrze-msm-widget');
+    button = widget ? widget.querySelector('.rrze-msm-widget-info-toggle[aria-expanded="true"]') : null;
+
+    if (!button) {
+        return;
+    }
+
+    setWidgetInfoOpen(button, false);
+    button.focus();
+}
+
 function initWidgetControls() {
     var buttons = document.querySelectorAll('.rrze-msm-widget-move');
     var widthButtons = document.querySelectorAll('.rrze-msm-widget-width');
+    var infoButtons = document.querySelectorAll('.rrze-msm-widget-info-toggle');
     var i = 0;
 
     for (i = 0; i < buttons.length; i++) {
@@ -771,6 +812,14 @@ function initWidgetControls() {
 
     for (i = 0; i < widthButtons.length; i++) {
         widthButtons[i].addEventListener('click', onWidgetWidthClick);
+    }
+
+    for (i = 0; i < infoButtons.length; i++) {
+        infoButtons[i].addEventListener('click', onWidgetInfoClick);
+    }
+
+    if (infoButtons.length > 0) {
+        document.addEventListener('keydown', onWidgetInfoKeydown);
     }
 }
 

@@ -50,14 +50,19 @@ abstract class HistoryChartWidget extends Widgets {
 
     /**
      * Like every widget with a chart, the title ends in "(chart)", so it is
-     * easy to recognise in the view management (getChartTitle()).
+     * easy to recognise in the view management (getContentType() "chart").
      */
-    public function getTitle(): string {
-        return $this->getChartTitle($this->getSubject());
+    public function getContentType(): string {
+        return 'chart';
     }
 
+    public function getTitle(): string {
+        return $this->getSubject();
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
     public function getDefaultWidth(): string {
-        return 'full';
+        return 'third';
     }
 
     public function getAvailableWidths(): array {

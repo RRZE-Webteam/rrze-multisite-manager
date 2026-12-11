@@ -20,12 +20,21 @@ class StorageAnalysisMonitoringWidget extends Widgets {
         return 'storage_analysis_monitoring';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Monitoring storage analyses', 'rrze-multisite-manager'));
+        return __('Monitoring storage analyses', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Distribution of active websites by their storage-analysis schedule.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {

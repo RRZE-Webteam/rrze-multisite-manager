@@ -9,16 +9,16 @@ class DeletedSitesWidget extends Widgets {
         return 'deleted_sites';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Sites marked for deletion', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('These instances are already marked as deleted.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

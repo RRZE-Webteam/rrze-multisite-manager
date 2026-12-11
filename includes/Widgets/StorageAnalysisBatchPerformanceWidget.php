@@ -20,16 +20,16 @@ class StorageAnalysisBatchPerformanceWidget extends Widgets {
         return 'storage_analysis_batch_performance';
     }
 
+    public function getContentType(): string {
+        return 'table';
+    }
+
     public function getTitle(): string {
         return __('Storage-analysis batch performance', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Completed per-website analysis runtimes. Cron waiting time between individual runs is not included.', 'rrze-multisite-manager');
-    }
-
-    public function getDefaultWidth(): string {
-        return 'full';
     }
 
     protected function getTemplateName(): string {

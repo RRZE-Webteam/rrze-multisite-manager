@@ -22,12 +22,21 @@ class SystemStorageUsageWidget extends Widgets {
         return 'system_storage_usage';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('System storage usage', 'rrze-multisite-manager'));
+        return __('System storage usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Storage volume of the WordPress installation, split into WordPress core, plugins, themes, logs, uploads of all websites, other WordPress files, other data on the volume and free space.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {

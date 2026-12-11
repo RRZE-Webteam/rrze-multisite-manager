@@ -9,12 +9,21 @@ class ThemeUsageWidget extends Widgets {
         return 'theme_usage';
     }
 
+    public function getContentType(): string {
+        return 'chart';
+    }
+
     public function getTitle(): string {
-        return $this->getChartTitle(__('Theme usage', 'rrze-multisite-manager'));
+        return __('Theme usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {
         return __('Distribution of themes currently used on sites.', 'rrze-multisite-manager');
+    }
+
+    /** Chart widgets are 33 % wide by default in every view (user decision 11.12.2026). */
+    public function getDefaultWidth(): string {
+        return 'third';
     }
 
     public function getAvailableWidths(): array {
