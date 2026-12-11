@@ -306,7 +306,23 @@ defined('ABSPATH') || exit;
                                 <tbody>
                                     <?php foreach ((array)$storage_analysis['top_level_directories'] as $directory_row) { ?>
                                         <tr data-sort-name="<?php echo esc_attr(mb_strtolower((string)($directory_row['path'] ?? ''))); ?>" data-sort-files="<?php echo esc_attr((string)($directory_row['file_count'] ?? 0)); ?>" data-sort-size="<?php echo esc_attr((string)($directory_row['size_bytes'] ?? 0)); ?>" data-sort-share="<?php echo esc_attr((string)($directory_row['percent'] ?? 0)); ?>">
-                                            <td><code><?php echo esc_html((string)($directory_row['path'] ?? '')); ?></code></td>
+                                            <td>
+                                                <code><?php echo esc_html((string)($directory_row['path'] ?? '')); ?></code>
+                                                <?php if (!empty($directory_row['plugin_label'])) { ?>
+                                                    <span class="rrze-msm-plugin-folder-label"><?php echo esc_html(sprintf(
+                                                        /* translators: %s: plugin name(s). */
+                                                        __('Plugin: %s', 'rrze-multisite-manager'),
+                                                        (string)$directory_row['plugin_label']
+                                                    )); ?></span>
+                                                <?php } ?>
+                                                <?php if (!empty($directory_row['protected_label'])) { ?>
+                                                    <span class="rrze-msm-plugin-folder-label"><?php echo esc_html(sprintf(
+                                                        /* translators: %s: plugin name. */
+                                                        __('Protected files (%s)', 'rrze-multisite-manager'),
+                                                        (string)$directory_row['protected_label']
+                                                    )); ?></span>
+                                                <?php } ?>
+                                            </td>
                                             <td class="rrze-msm-col-numeric"><?php echo esc_html(number_format_i18n((int)($directory_row['file_count'] ?? 0))); ?></td>
                                             <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($directory_row['size_label'] ?? '')); ?></td>
                                             <?php $directoryPercent = max(0, min(100, (int)($directory_row['percent'] ?? 0))); ?>
@@ -457,6 +473,97 @@ defined('ABSPATH') || exit;
                         ,
                         <strong><?php echo esc_html((string)($storage_analysis['combined_flagged_total_label'] ?? '')); ?></strong>
                     </p>
+                    <?php
+                    $pluginFolders = is_array($storage_analysis['plugin_upload_folders'] ?? null) ? $storage_analysis['plugin_upload_folders'] : [];
+                    $pluginFolderNotice = isset($plugin_folder_notice) && is_array($plugin_folder_notice) ? $plugin_folder_notice : [];
+                    ?>
+                    <?php if (!empty($pluginFolders) || !empty($pluginFolderNotice)) { ?>
+                        <h3 id="rrze-msm-plugin-folders"><?php echo esc_html__('Folders managed by plugins', 'rrze-multisite-manager'); ?></h3>
+                        <p><?php echo esc_html__('These folders belong to plugins that store their own files in the uploads directory. Their files are not listed as unused. A folder can be deleted with all its files once its plugin is no longer active on this website.', 'rrze-multisite-manager'); ?></p>
+                        <?php if (!empty($pluginFolderNotice)) { ?>
+                            <?php if (!empty($pluginFolderNotice['complete'])) { ?>
+                                <div class="notice notice-success inline" role="status"><p><?php echo esc_html(sprintf(
+                                    /* translators: 1: folder name, 2: number of files, 3: storage size. */
+                                    __('Folder %1$s deleted: %2$s files, %3$s. The storage values update with the next analysis.', 'rrze-multisite-manager'),
+                                    (string)($pluginFolderNotice['folder'] ?? ''),
+                                    number_format_i18n((int)($pluginFolderNotice['files'] ?? 0)),
+                                    size_format((int)($pluginFolderNotice['bytes'] ?? 0))
+                                )); ?></p></div>
+                            <?php } else { ?>
+                                <div class="notice notice-<?php echo !empty($pluginFolderNotice['deleted']) ? 'warning' : 'error'; ?> inline" role="alert"><p><?php echo esc_html(sprintf(
+                                    /* translators: 1: folder name, 2: message, 3: number of deleted files. */
+                                    __('Folder %1$s: %2$s (%3$s files deleted)', 'rrze-multisite-manager'),
+                                    (string)($pluginFolderNotice['folder'] ?? ''),
+                                    (string)($pluginFolderNotice['message'] ?? ''),
+                                    number_format_i18n((int)($pluginFolderNotice['files'] ?? 0))
+                                )); ?></p></div>
+                            <?php } ?>
+                        <?php } ?>
+                        <?php if (!empty($pluginFolders)) { ?>
+                            <table class="widefat striped rrze-msm-table rrze-msm-plugin-folder-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col"><?php echo esc_html__('Folder', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="col"><?php echo esc_html__('Plugin', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="col"><?php echo esc_html__('Status', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="col" class="rrze-msm-col-numeric"><?php echo esc_html__('Files', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="col" class="rrze-msm-col-numeric"><?php echo esc_html__('Size', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="col"><?php echo esc_html__('Action', 'rrze-multisite-manager'); ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($pluginFolders as $plugin_folder) { ?>
+                                        <?php
+                                        $pluginFolderName = (string)($plugin_folder['folder'] ?? '');
+                                        $pluginFolderStatus = (string)($plugin_folder['plugin_status'] ?? '');
+                                        ?>
+                                        <tr>
+                                            <td><code><?php echo esc_html($pluginFolderName); ?></code></td>
+                                            <td><?php echo esc_html((string)($plugin_folder['plugin_label'] ?? '')); ?></td>
+                                            <td><?php
+                                            if ($pluginFolderStatus === 'active') {
+                                                echo esc_html__('Active on this website', 'rrze-multisite-manager');
+                                            } elseif ($pluginFolderStatus === 'inactive') {
+                                                echo esc_html__('Not active on this website', 'rrze-multisite-manager');
+                                            } else {
+                                                echo esc_html__('Not installed', 'rrze-multisite-manager');
+                                            }
+                                            ?></td>
+                                            <td class="rrze-msm-col-numeric"><?php echo esc_html(number_format_i18n((int)($plugin_folder['file_count'] ?? 0))); ?></td>
+                                            <td class="rrze-msm-col-numeric"><?php echo esc_html((string)($plugin_folder['size_label'] ?? '')); ?></td>
+                                            <td>
+                                                <?php if (!empty($plugin_folder['deletable']) && !empty($can_delete_storage_files) && !empty($plugin_folder_delete_action)) { ?>
+                                                    <details class="rrze-msm-plugin-folder-delete">
+                                                        <summary><?php echo esc_html__('Delete folder …', 'rrze-multisite-manager'); ?></summary>
+                                                        <form method="post" action="<?php echo esc_url((string)$plugin_folder_delete_action); ?>">
+                                                            <input type="hidden" name="action" value="rrze_multisite_manager_delete_plugin_folder">
+                                                            <input type="hidden" name="site_id" value="<?php echo esc_attr((string)$site_id); ?>">
+                                                            <input type="hidden" name="folder" value="<?php echo esc_attr($pluginFolderName); ?>">
+                                                            <?php wp_nonce_field('rrze_multisite_manager_delete_plugin_folder_' . $site_id . '_' . $pluginFolderName); ?>
+                                                            <p>
+                                                                <label>
+                                                                    <input type="checkbox" name="confirm_delete" value="1" required>
+                                                                    <?php echo esc_html(sprintf(
+                                                                        /* translators: 1: folder name, 2: number of files. */
+                                                                        __('Permanently delete the folder %1$s with all %2$s files. This cannot be undone.', 'rrze-multisite-manager'),
+                                                                        $pluginFolderName,
+                                                                        number_format_i18n((int)($plugin_folder['file_count'] ?? 0))
+                                                                    )); ?>
+                                                                </label>
+                                                            </p>
+                                                            <p><button type="submit" class="button button-link-delete"><?php echo esc_html__('Delete folder permanently', 'rrze-multisite-manager'); ?></button></p>
+                                                        </form>
+                                                    </details>
+                                                <?php } elseif ($pluginFolderStatus === 'active') { ?>
+                                                    <?php echo esc_html__('Not deletable while the plugin is active', 'rrze-multisite-manager'); ?>
+                                                <?php } ?>
+                                            </td>
+                                        </tr>
+                                    <?php } ?>
+                                </tbody>
+                            </table>
+                        <?php } ?>
+                    <?php } ?>
                     <?php if (!empty($unregisteredImageSizeVariants)) { ?>
                         <h3><?php echo esc_html__('Image sizes no longer used by the theme or plugins', 'rrze-multisite-manager'); ?></h3>
                         <p>

@@ -28,8 +28,8 @@ class StorageAnalysisBatchPerformanceWidget extends Widgets {
         return __('Completed per-website analysis runtimes. Cron waiting time between individual runs is not included.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

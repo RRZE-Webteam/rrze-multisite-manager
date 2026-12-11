@@ -17,8 +17,8 @@ class ThemeOverviewWidget extends Widgets {
         return __('Installed themes with version, number of using sites, and network availability.', 'rrze-multisite-manager');
     }
 
-    public function getWidth(): int {
-        return 12;
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

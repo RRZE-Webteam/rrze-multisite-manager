@@ -1,15 +1,12 @@
 <?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 <section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
-    <div class="rrze-msm-widget-controls">
-        <button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-up" data-direction="up" aria-label="<?php echo esc_attr__('Move widget up', 'rrze-multisite-manager'); ?>">&#9650;</button>
-        <button type="button" class="rrze-msm-widget-move rrze-msm-widget-move-down" data-direction="down" aria-label="<?php echo esc_attr__('Move widget down', 'rrze-multisite-manager'); ?>">&#9660;</button>
-    </div>
+    <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>
         <p><?php echo esc_html($widget_description); ?></p>
     </header>
     <?php if (empty($themes)) { ?>
-        <p><?php echo esc_html__('No theme data available.', 'rrze-multisite-manager'); ?></p>
+        <?php echo $this->renderNotice(__('No theme data available.', 'rrze-multisite-manager')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderNotice() escapes all values. ?>
     <?php } else { ?>
         <div class="rrze-msm-theme-card-list">
             <?php foreach ($themes as $theme) { ?>

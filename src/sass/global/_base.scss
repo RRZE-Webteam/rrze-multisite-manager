@@ -150,11 +150,25 @@ body.rrze-msm-mode-dark {
 .rrze-msm-widget-check {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
     background: var(--rrze-msm-surface);
     border: 1px solid var(--rrze-msm-border);
     border-radius: var(--rrze-msm-widget-border-radius);
     padding: var(--rrze-msm-space-10) var(--rrze-msm-space-12);
+}
+
+.rrze-msm-widget-check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.rrze-msm-widget-check-width {
+    flex: 0 0 auto;
+    color: var(--rrze-msm-muted);
 }
 
 .rrze-msm-delete-toggle {

@@ -5,6 +5,7 @@ namespace RRZE\MultisiteManager;
 
 defined('ABSPATH') || exit;
 
+use RRZE\MultisiteManager\Metrics\PluginUploadFolderService;
 use RRZE\MultisiteManager\Metrics\StorageAnalysisService;
 use RRZE\MultisiteManager\Widgets\ArchivedSitesWidget;
 use RRZE\MultisiteManager\Widgets\BlockedSitesWidget;
@@ -15,8 +16,16 @@ use RRZE\MultisiteManager\Widgets\InactivePluginsWidget;
 use RRZE\MultisiteManager\Widgets\InactiveThemesWidget;
 use RRZE\MultisiteManager\Widgets\NetworkStorageUsageWidget;
 use RRZE\MultisiteManager\Widgets\SystemStorageUsageWidget;
+use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
+use RRZE\MultisiteManager\Widgets\PhpFpmPoolWidget;
+use RRZE\MultisiteManager\Widgets\OverdueCronEventsWidget;
+use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
+use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
 use RRZE\MultisiteManager\Widgets\OperationalStatusWidget;
+use RRZE\MultisiteManager\Widgets\PluginUsageDistributionWidget;
+use RRZE\MultisiteManager\Widgets\PluginKeyFiguresWidget;
 use RRZE\MultisiteManager\Widgets\PluginUsageWidget;
 use RRZE\MultisiteManager\Widgets\ProblemSitesWidget;
 use RRZE\MultisiteManager\Widgets\RecentSitesWidget;
@@ -232,6 +241,7 @@ class Dashboard {
         add_action('admin_post_rrze_multisite_manager_download_site_option', [$this, 'handleSiteOptionDownload']);
         add_action('admin_post_rrze_multisite_manager_delete_site_option_group', [$this, 'handleSiteOptionGroupDelete']);
         add_action('admin_post_rrze_multisite_manager_delete_orphan_file', [$this, 'handleOrphanFileDelete']);
+        add_action('admin_post_rrze_multisite_manager_delete_plugin_folder', [$this, 'handlePluginFolderDelete']);
         add_action('admin_post_rrze_multisite_manager_request_site_storage_analysis', [$this, 'requestSiteStorageAnalysis']);
         add_action('admin_post_rrze_multisite_manager_request_shortcode_block_analysis', [$this, 'requestShortcodeBlockAnalysis']);
         add_action('admin_post_rrze_multisite_manager_network_users_bulk', [$this, 'handleNetworkUsersBulkAction']);
@@ -325,7 +335,6 @@ class Dashboard {
         $shortcodeBlockAnalysisToolsSlug = (string)($menuSettings['shortcode_block_analysis_tools_slug'] ?? 'rrze-multisite-manager-shortcodes-blocks-tools');
         $siteStatusSlug = (string)($menuSettings['site_status_slug'] ?? 'rrze-multisite-manager-site-status');
         $monitoringSlug = (string)($menuSettings['monitoring_slug'] ?? 'rrze-multisite-manager-monitoring');
-        $viewsSlug = (string)($menuSettings['views_slug'] ?? 'rrze-multisite-manager-views');
         $settingsSlug = $this->settings->getSettingsSlug();
 
         // Superadmins retain the network-wide MSM menu, but must also see the
@@ -384,17 +393,6 @@ class Dashboard {
             $dashboardSlug,
             [$this, 'renderDashboardPage']
         );
-
-        if ($this->currentUserCanUseNetworkAdminFeatures()) {
-            $this->pageHooks[] = add_submenu_page(
-                $parentSlug,
-                __('Environment', 'rrze-multisite-manager'),
-                __('Environment', 'rrze-multisite-manager'),
-                $capability,
-                $environmentOverviewSlug,
-                [$this, 'renderEnvironmentOverviewPage']
-            );
-        }
 
         $this->pageHooks[] = add_submenu_page(
             $parentSlug,
@@ -504,6 +502,15 @@ class Dashboard {
                 $capability,
                 $monitoringSlug,
                 [$this->settings, 'renderMonitoringPage']
+            );
+
+            $this->pageHooks[] = add_submenu_page(
+                $parentSlug,
+                __('System load', 'rrze-multisite-manager'),
+                __('System load', 'rrze-multisite-manager'),
+                $capability,
+                $environmentOverviewSlug,
+                [$this, 'renderEnvironmentOverviewPage']
             );
 
             $settingsPage = add_submenu_page(
@@ -709,10 +716,20 @@ class Dashboard {
         );
         $widgetMarkup = [];
         $widget = null;
+        $widgetId = '';
+        $viewWidths = is_array($currentView['widths'] ?? null) ? $currentView['widths'] : [];
+        $userWidths = $this->getUserWidgetWidths((string)$currentView['slug']);
+        $viewWidth = '';
 
         if (!empty($metricsStatus['has_data'])) {
-            foreach ($selectedWidgets as $widget) {
-                $widgetMarkup[] = $widget->render($this->template, $dashboardData);
+            foreach ($selectedWidgets as $widgetId => $widget) {
+                $viewWidth = (string)($viewWidths[$widgetId] ?? '');
+                $widgetMarkup[] = $widget->render(
+                    $this->template,
+                    $dashboardData,
+                    $widget->resolveWidth((string)($userWidths[$widgetId] ?? ''), $viewWidth),
+                    $viewWidth
+                );
             }
         }
 
@@ -1036,27 +1053,6 @@ class Dashboard {
         );
     }
 
-    public function renderViewsPage(): void {
-        if (!$this->currentUserCanUseNetworkAdminFeatures()) {
-            wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
-        }
-
-        $widgets = $this->getWidgetInstances();
-        $views = $this->viewManager->getViews(array_keys($widgets));
-        $widgetOptions = $this->getWidgetOptions($widgets);
-
-        echo $this->template->render(
-            'views-page',
-            [
-                'views' => $views,
-                'widget_options' => $widgetOptions,
-                'form_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_save_views'),
-                'updated' => !empty($_GET['updated']),
-            ],
-            $this
-        );
-    }
-
     public function renderSiteOverviewPage(): void {
         $dashboardData = [];
         $widget = null;
@@ -1075,8 +1071,8 @@ class Dashboard {
         $dashboardData = $this->metrics->getDashboardData();
         $dashboardData['site_table_default_limit'] = max(1, (int)$this->settings->getOption('dashboard', 'activity_site_limit', 10));
         $metricsStatus = $this->metrics->getDashboardDataStatus();
-        $siteSearch = $this->getSiteOverviewSearchTerm();
         $widget = new SiteOverviewWidget($this->plugin, $this->config);
+        $siteSearch = $widget->getSiteSearchTerm('site_overview_search');
         $summary = is_array($dashboardData['summary'] ?? null) ? $dashboardData['summary'] : [];
 
         if (!in_array($currentTab, ['all', 'active', 'archived', 'blocked', 'deleted', 'provisioning', 'dns-missing', 'unreachable'], true)) {
@@ -1229,7 +1225,16 @@ class Dashboard {
             'default_per_page' => (int)($dashboardData['site_table_default_limit'] ?? 10),
             'sort_key' => in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true) ? 'name' : 'registered',
             'sort_direction' => in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true) ? 'asc' : 'desc',
-            'top_controls_html' => $this->renderSiteOverviewSearchControl($siteSearch, $currentTab, $statusFilter),
+            'top_controls_html' => $widget->renderSiteSearchControl(
+                'rrze-msm-site-overview-search',
+                'site_overview_search',
+                $siteSearch,
+                array_filter([
+                    'page' => (string)($this->config->getMenuSettings()['site_overview_slug'] ?? 'rrze-multisite-manager-site-overview'),
+                    'tab' => $currentTab,
+                    'site_status' => $statusFilter,
+                ], 'strlen')
+            ),
             'show_archived_at' => $currentTab === 'archived',
             'show_deleted_at' => $currentTab === 'deleted',
             'show_dns_missing_since' => $currentTab === 'dns-missing',
@@ -1253,13 +1258,7 @@ class Dashboard {
             ));
         }
 
-        if ($siteSearch !== '') {
-            $tableSites = array_values(array_filter(
-                $tableSites,
-                static fn(array $site): bool => stripos((string)($site['url'] ?? ''), $siteSearch) !== false
-                    || stripos((string)($site['name'] ?? ''), $siteSearch) !== false
-            ));
-        }
+        $tableSites = $widget->filterSitesBySearch($tableSites, $siteSearch);
 
         $siteOverviewTable = in_array($currentTab, ['provisioning', 'dns-missing', 'unreachable'], true)
             ? $widget->renderOperationalStatusSiteTable($tableSites, $tableOptions)
@@ -1296,27 +1295,6 @@ class Dashboard {
         return false;
     }
 
-    protected function getSiteOverviewSearchTerm(): string {
-        $search = isset($_GET['site_overview_search'])
-            ? trim(sanitize_text_field(wp_unslash($_GET['site_overview_search'])))
-            : '';
-
-        return strlen($search) >= 3 ? $search : '';
-    }
-
-    protected function renderSiteOverviewSearchControl(string $search, string $currentTab, string $statusFilter = ''): string {
-        $slug = (string)($this->config->getMenuSettings()['site_overview_slug'] ?? 'rrze-multisite-manager-site-overview');
-
-        return '<div class="rrze-msm-site-overview-search"><form method="get" action="' . esc_url(admin_url('admin.php')) . '">'
-            . '<input type="hidden" name="page" value="' . esc_attr($slug) . '">'
-            . '<input type="hidden" name="tab" value="' . esc_attr($currentTab) . '">'
-            . ($statusFilter !== '' ? '<input type="hidden" name="site_status" value="' . esc_attr($statusFilter) . '">' : '')
-            . '<label for="rrze-msm-site-overview-search">' . esc_html__('Search website', 'rrze-multisite-manager') . '</label> '
-            . '<input type="search" id="rrze-msm-site-overview-search" name="site_overview_search" value="' . esc_attr($search) . '" minlength="3" required> '
-            . '<button type="submit" class="button">' . esc_html__('Search', 'rrze-multisite-manager') . '</button>'
-            . '</form></div>';
-    }
-
     /** @param array<string, mixed> $site */
     protected function siteMatchesOverviewStatusFilter(array $site, string $statusFilter): bool {
         $isActive = empty($site['is_archived']) && empty($site['is_spam']) && empty($site['is_deleted']);
@@ -1333,17 +1311,22 @@ class Dashboard {
 
     public function renderEnvironmentOverviewPage(): void {
         $environmentOverview = [];
+        $msmStorageUsageHtml = '';
 
         if (!$this->currentUserCanUseNetworkAdminFeatures()) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
         }
 
         $environmentOverview = $this->metrics->getEnvironmentOverview();
+        ob_start();
+        $this->settings->renderMsmStorageUsageSection();
+        $msmStorageUsageHtml = (string)ob_get_clean();
 
         echo $this->template->render(
             'environment-overview-page',
             [
                 'environment_overview' => $environmentOverview,
+                'msm_storage_usage_html' => $msmStorageUsageHtml,
                 'response_sampling' => Support\ResponseTimeSampler::getState(),
                 'response_sampling_durations' => Support\ResponseTimeSampler::DURATIONS,
                 'response_sampling_action' => admin_url('admin-post.php'),
@@ -1752,6 +1735,17 @@ class Dashboard {
         if ($siteId > 0 && !empty($storageAnalysis)) {
             $storageAnalysis = $this->metrics->addSiteStorageAttachmentAuthors($siteId, $storageAnalysis);
         }
+        if ($siteId > 0 && !empty($storageAnalysis) && empty($storageAnalysis['error'])) {
+            // Plugin folders in the uploads directory are listed with their
+            // plugin instead of as unused files (also for earlier results).
+            $storageAnalysis = (new PluginUploadFolderService($this->config))->applyToAnalysis($siteId, $storageAnalysis);
+        }
+        $pluginFolderNotice = [];
+
+        if ($siteId > 0 && !empty($_GET['plugin_folder_notice'])) {
+            $pluginFolderNotice = get_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId);
+            delete_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId);
+        }
         $storageAnalysisStatus = $siteId > 0 ? $this->metrics->getSiteStorageAnalysisProcessStatus($siteId, true) : [];
         $attachmentDebug = ($storageTab === 'debug' && $siteId > 0 && $debugAttachmentId > 0)
             ? $this->metrics->getSiteStorageAttachmentDebug($siteId, $debugAttachmentId)
@@ -1798,6 +1792,9 @@ class Dashboard {
                 // Same check as the delete path: decides between trash and permanent deletion in the dialog.
                 'media_trash_enabled' => $this->metrics->isMediaTrashEnabled(),
                 'orphan_file_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_orphan_file', $siteId),
+                'plugin_folder_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_plugin_folder', $siteId),
+                'plugin_folder_notice' => is_array($pluginFolderNotice) ? $pluginFolderNotice : [],
+                'can_delete_storage_files' => $this->currentUserCanDeleteSiteStorageFiles($siteId),
                 'site_search_placeholder' => __('Search website by title or URL', 'rrze-multisite-manager'),
                 'site_storage_analysis_base_url' => $isSiteMediaContext ? $this->getCurrentSiteStorageAnalysisUrl() : $this->getSiteStorageAnalysisUrl(),
                 'site_storage_analysis_is_site_context' => $isSiteMediaContext,
@@ -2412,7 +2409,7 @@ class Dashboard {
         $submittedViews = isset($_POST['views']) ? wp_unslash($_POST['views']) : [];
         $newViewName = isset($_POST['new_view_name']) ? sanitize_text_field((string)wp_unslash($_POST['new_view_name'])) : '';
 
-        $this->viewManager->saveViews($submittedViews, array_keys($widgets), $newViewName);
+        $this->viewManager->saveViews($submittedViews, array_keys($widgets), $newViewName, $this->getWidgetWidthOptions($widgets));
 
         $redirectUrl = add_query_arg(
             [
@@ -3168,6 +3165,44 @@ class Dashboard {
         exit;
     }
 
+    /**
+     * Deletes a plugin folder in the uploads directory with all its files.
+     * Allowed for the same users as deleting single files, only with the
+     * confirmation checkbox, and refused by PluginUploadFolderService while a
+     * plugin of the folder is active on the website.
+     */
+    public function handlePluginFolderDelete(): void {
+        $siteId = isset($_POST['site_id']) ? absint($_POST['site_id']) : 0;
+        $folder = isset($_POST['folder']) ? sanitize_text_field((string)wp_unslash($_POST['folder'])) : '';
+        $confirmed = !empty($_POST['confirm_delete']);
+        $result = [];
+
+        if (!$this->currentUserCanDeleteSiteStorageFiles($siteId)) {
+            wp_die(esc_html__('You are not allowed to delete upload files.', 'rrze-multisite-manager'));
+        }
+
+        check_admin_referer('rrze_multisite_manager_delete_plugin_folder_' . $siteId . '_' . $folder);
+
+        if ($siteId <= 0 || $folder === '') {
+            wp_die(esc_html__('Invalid folder.', 'rrze-multisite-manager'));
+        }
+
+        $result = $confirmed
+            ? (new PluginUploadFolderService($this->config))->deleteFolder($siteId, $folder)
+            : ['deleted' => false, 'complete' => false, 'files' => 0, 'bytes' => 0, 'message' => __('Please confirm that the folder and all its files are to be deleted.', 'rrze-multisite-manager')];
+        $result['folder'] = $folder;
+
+        set_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId, $result, 5 * MINUTE_IN_SECONDS);
+        wp_safe_redirect(add_query_arg(
+            [
+                'site_id' => $siteId,
+                'plugin_folder_notice' => '1',
+            ],
+            $this->getSiteStorageAnalysisRedirectUrl($siteId) . '#rrze-msm-plugin-folders'
+        ));
+        exit;
+    }
+
     public function handleSiteOptionGroupDelete(): void {
         $siteId = isset($_POST['site_id']) ? absint($_POST['site_id']) : 0;
         $groupKey = isset($_POST['group_key']) ? sanitize_key((string)wp_unslash($_POST['group_key'])) : '';
@@ -3731,6 +3766,36 @@ class Dashboard {
         return $view === '' ? 'default' : $view;
     }
 
+    /**
+     * Widths the user picked with the width icons of the widgets, stored by
+     * the script as cookie per view (JSON: widget id => width key). Each
+     * widget checks the value against its own widths when rendering.
+     *
+     * @return array<string, string>
+     */
+    protected function getUserWidgetWidths(string $viewSlug): array {
+        $cookieName = 'rrze_msm_widget_widths_' . sanitize_key($viewSlug);
+        $decoded = isset($_COOKIE[$cookieName]) ? json_decode((string)wp_unslash($_COOKIE[$cookieName]), true) : null;
+        $widths = [];
+        $widgetId = '';
+        $width = '';
+
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        foreach ($decoded as $widgetId => $width) {
+            $widgetId = sanitize_key((string)$widgetId);
+            $width = is_string($width) ? sanitize_key($width) : '';
+
+            if ($widgetId !== '' && isset(Config::WIDGET_WIDTHS[$width])) {
+                $widths[$widgetId] = $width;
+            }
+        }
+
+        return $widths;
+    }
+
     public function getColorMode(): string {
         $mode = isset($_COOKIE['rrze_msm_color_mode']) ? sanitize_key((string)wp_unslash($_COOKIE['rrze_msm_color_mode'])) : 'light';
         return $mode === 'dark' ? 'dark' : 'light';
@@ -3978,6 +4043,8 @@ class Dashboard {
             'operational_status' => new OperationalStatusWidget($this->plugin, $this->config),
             'network_storage_usage' => new NetworkStorageUsageWidget($this->plugin, $this->config),
             'system_storage_usage' => new SystemStorageUsageWidget($this->plugin, $this->config),
+            'website_status_history' => new WebsiteStatusHistoryWidget($this->plugin, $this->config),
+            'storage_history' => new StorageHistoryWidget($this->plugin, $this->config),
             'storage_analysis_monitoring' => new StorageAnalysisMonitoringWidget($this->plugin, $this->config, $this->storageAnalysisScheduler),
             'storage_analysis_batch_performance' => new StorageAnalysisBatchPerformanceWidget($this->plugin, $this->config, $this->storageAnalysisScheduler),
             'shortcode_block_monitoring' => new ShortcodeBlockMonitoringWidget($this->plugin, $this->config, $this->shortcodeBlockAnalysisScheduler),
@@ -3993,9 +4060,15 @@ class Dashboard {
             'blocked_sites' => new BlockedSitesWidget($this->plugin, $this->config),
             'deleted_sites' => new DeletedSitesWidget($this->plugin, $this->config),
             'theme_overview' => new ThemeOverviewWidget($this->plugin, $this->config),
+            'plugin_key_figures' => new PluginKeyFiguresWidget($this->plugin, $this->config),
             'plugin_usage' => new PluginUsageWidget($this->plugin, $this->config),
+            'plugin_usage_distribution' => new PluginUsageDistributionWidget($this->plugin, $this->config),
             'inactive_plugins' => new InactivePluginsWidget($this->plugin, $this->config),
             'inactive_themes' => new InactiveThemesWidget($this->plugin, $this->config),
+            'multisite_configuration' => new MultisiteConfigurationWidget($this->plugin, $this->config),
+            'database_configuration' => new DatabaseConfigurationWidget($this->plugin, $this->config),
+            'php_fpm_pool' => new PhpFpmPoolWidget($this->plugin, $this->config),
+            'overdue_cron_events' => new OverdueCronEventsWidget($this->plugin, $this->config),
         ];
     }
 
@@ -4033,6 +4106,23 @@ class Dashboard {
         }
 
         return $sorted;
+    }
+
+    /**
+     * @return array<string, array{available: array<int, string>, default: string}>
+     */
+    protected function getWidgetWidthOptions(array $widgets): array {
+        $options = [];
+        $widgetId = '';
+
+        foreach ($widgets as $widgetId => $widget) {
+            $options[$widgetId] = [
+                'available' => $widget->getAvailableWidths(),
+                'default' => $widget->resolveWidth(),
+            ];
+        }
+
+        return $options;
     }
 
     protected function getWidgetOptions(array $widgets): array {

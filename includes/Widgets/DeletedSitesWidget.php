@@ -17,8 +17,8 @@ class DeletedSitesWidget extends Widgets {
         return __('These instances are already marked as deleted.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-wide';
+    public function getDefaultWidth(): string {
+        return 'full';
     }
 
     protected function getTemplateName(): string {

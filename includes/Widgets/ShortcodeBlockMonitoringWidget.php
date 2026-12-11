@@ -21,15 +21,15 @@ class ShortcodeBlockMonitoringWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Monitoring shortcodes and blocks', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Monitoring shortcodes and blocks', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Distribution of active websites by their shortcode and block analysis schedule.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {

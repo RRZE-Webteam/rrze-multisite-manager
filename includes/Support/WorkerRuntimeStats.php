@@ -23,6 +23,18 @@ class WorkerRuntimeStats {
         self::record('completion', $hook, $concurrent, $seconds);
     }
 
+    /**
+     * Starts the memory measurement of one admitted run: resets the peak
+     * memory of the process (PHP 8.2 and later), so the peak recorded on
+     * completion belongs to this run and not to earlier events of the same
+     * Cron process. Display only; nothing in the plugin is steered by it.
+     */
+    public static function startMeasurement(): void {
+        if (function_exists('memory_reset_peak_usage')) {
+            memory_reset_peak_usage();
+        }
+    }
+
     public static function recordDenial(string $hook): void {
         self::record('denial', $hook, 0, 0.0);
     }
@@ -89,7 +101,11 @@ class WorkerRuntimeStats {
                 $hookStats['runs'] = max(0, (int)($hookStats['runs'] ?? 0)) + 1;
                 $hookStats['total_seconds'] = max(0.0, (float)($hookStats['total_seconds'] ?? 0.0)) + max(0.0, $seconds);
                 $hookStats['max_seconds'] = max((float)($hookStats['max_seconds'] ?? 0.0), $seconds);
-                $hookStats['max_memory'] = max((int)($hookStats['max_memory'] ?? 0), (int)memory_get_peak_usage(true));
+                // With startMeasurement() the peak belongs to this run (key
+                // hook_max_memory); without it (PHP < 8.2) it is the peak of
+                // the whole process (key max_memory, as before).
+                $memoryKey = function_exists('memory_reset_peak_usage') ? 'hook_max_memory' : 'max_memory';
+                $hookStats[$memoryKey] = max((int)($hookStats[$memoryKey] ?? 0), (int)memory_get_peak_usage(true));
                 $hookStats['last_run'] = $now;
 
                 if ($concurrent > $stats['max_concurrent']) {

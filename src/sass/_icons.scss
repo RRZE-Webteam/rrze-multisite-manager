@@ -1,26 +1,31 @@
+// Widget controls at the top right (Widgets::renderControls()): a quiet
+// toolbar without frames, so it stays behind title and content. Icons in
+// muted grey, a grey fill on hover and for the current width; keyboard focus
+// keeps a clear 2px outline.
 .rrze-msm-widget-controls {
     position: absolute;
     top: 14px;
     right: 14px;
     display: inline-flex;
-    gap: 6px;
+    align-items: center;
+    gap: 2px;
     z-index: 3;
 }
 
-.rrze-msm-widget-move {
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
-    min-height: 42px;
-    border: 1px solid var(--rrze-msm-border);
-    border-radius: var(--rrze-msm-widget-border-radius);
-    background: var(--rrze-msm-surface-alt);
+.rrze-msm-widget-move,
+.rrze-msm-widget-width {
+    width: var(--rrze-msm-widget-control-size);
+    height: var(--rrze-msm-widget-control-size);
+    min-width: var(--rrze-msm-widget-control-size);
+    min-height: var(--rrze-msm-widget-control-size);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
     color: var(--rrze-msm-muted);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--rrze-msm-font-size-md);
     line-height: 1;
     appearance: none;
     -webkit-appearance: none;
@@ -30,9 +35,43 @@
 }
 
 .rrze-msm-widget-move:hover,
-.rrze-msm-widget-move:focus {
+.rrze-msm-widget-width:hover {
     color: var(--rrze-msm-text);
-    border-color: var(--rrze-msm-info);
+    background: var(--rrze-msm-surface-alt);
+}
+
+.rrze-msm-widget-move:focus,
+.rrze-msm-widget-width:focus {
+    outline: none;
+}
+
+.rrze-msm-widget-move:focus-visible,
+.rrze-msm-widget-width:focus-visible {
+    color: var(--rrze-msm-text);
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 1px;
+}
+
+// Width icons: one button per available width; a thin line separates them
+// from the move buttons.
+.rrze-msm-widget-widths {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-right: calc((var(--rrze-msm-widget-width-group-gap) - 1px) / 2);
+    padding-right: calc((var(--rrze-msm-widget-width-group-gap) - 1px) / 2);
+    border-right: 1px solid var(--rrze-msm-border);
+}
+
+.rrze-msm-widget-width[aria-pressed="true"] {
+    color: var(--rrze-msm-text);
+    background: var(--rrze-msm-surface-alt);
+    cursor: default;
+}
+
+.rrze-msm-widget-width-icon,
+.rrze-msm-widget-move-icon {
+    display: block;
 }
 
 .rrze-msm-widget-move:disabled,

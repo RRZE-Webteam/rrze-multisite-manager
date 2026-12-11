@@ -17,8 +17,8 @@ class InactiveThemesWidget extends Widgets {
         return __('Installed themes that are not used on any website in the network.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-medium';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
@@ -26,8 +26,19 @@ class InactiveThemesWidget extends Widgets {
     }
 
     protected function getTemplateData(array $dashboardData): array {
+        $items = is_array($dashboardData['inactive_themes'] ?? null) ? $dashboardData['inactive_themes'] : [];
+        $index = 0;
+        $item = [];
+
+        // The theme name links to the theme details page.
+        foreach ($items as $index => $item) {
+            $items[$index]['details_url'] = is_array($item) && trim((string)($item['stylesheet'] ?? '')) !== ''
+                ? $this->getThemeDetailsPageUrl((string)$item['stylesheet'])
+                : '';
+        }
+
         return [
-            'items' => $dashboardData['inactive_themes'] ?? [],
+            'items' => $items,
         ];
     }
 }

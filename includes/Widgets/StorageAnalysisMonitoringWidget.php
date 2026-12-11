@@ -21,15 +21,15 @@ class StorageAnalysisMonitoringWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Monitoring storage analyses', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Monitoring storage analyses', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Distribution of active websites by their storage-analysis schedule.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {

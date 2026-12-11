@@ -43,6 +43,7 @@ class WorkerBudget {
                     'concurrent' => self::countOccupiedSlots($limit, $this->networkId),
                 ];
                 self::registerLiveWorker($this->networkId, $key, $token, $siteId);
+                WorkerRuntimeStats::startMeasurement();
                 $this->acquired = true;
                 return true;
             }

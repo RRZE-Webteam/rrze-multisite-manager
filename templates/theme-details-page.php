@@ -52,7 +52,7 @@ defined('ABSPATH') || exit;
                 <?php if (empty($theme_details['usage_data_available'])) { ?>
                     <p><?php echo esc_html__('The central plugin and theme usage index has not run yet.', 'rrze-multisite-manager'); ?> <a href="<?php echo esc_url((string)($theme_details['usage_monitoring_url'] ?? '')); ?>"><?php echo esc_html__('Open monitoring and start or review the task.', 'rrze-multisite-manager'); ?></a></p>
                 <?php } elseif (!empty($theme_details['active_sites']) && is_array($theme_details['active_sites'])) { ?>
-                    <?php echo $site_overview_widget->renderSiteOverviewTable((array)$theme_details['active_sites'], ['table_id' => 'theme-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc']); ?>
+                    <?php echo $site_overview_widget->renderSiteOverviewTable((array)$theme_details['active_sites'], ['table_id' => 'theme-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc', 'search' => true]); ?>
                 <?php } else { ?>
                     <p><?php echo esc_html__('This theme is currently not used actively on any website.', 'rrze-multisite-manager'); ?></p>
                 <?php } ?>

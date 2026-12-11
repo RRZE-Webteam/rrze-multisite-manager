@@ -1,0 +1,68 @@
+/*
+ * Messages inside widgets (Widgets::renderNotice()) in the style of the
+ * Notice of the RRZE WordPress Design System (@wordpress/components Notice):
+ * coloured surface, 1px frame and text per status, 12px padding, 8px radius,
+ * text 13/20, optional link below. Colours in ../_settings.scss
+ * (--rrze-msm-notice-*), with own values for dark mode.
+ */
+.rrze-msm-notice {
+    --rrze-msm-notice-bg: var(--rrze-msm-notice-info-bg);
+    --rrze-msm-notice-border: var(--rrze-msm-notice-info-border);
+    --rrze-msm-notice-text: var(--rrze-msm-notice-info-text);
+    margin: var(--rrze-msm-space-12) 0;
+    padding: var(--rrze-msm-space-12);
+    border: 1px solid var(--rrze-msm-notice-border);
+    border-radius: var(--rrze-msm-notice-border-radius);
+    background: var(--rrze-msm-notice-bg);
+    color: var(--rrze-msm-notice-text);
+    font-size: var(--rrze-msm-font-size-sm);
+    line-height: 1.25rem;
+}
+
+.rrze-msm-notice.is-success {
+    --rrze-msm-notice-bg: var(--rrze-msm-notice-success-bg);
+    --rrze-msm-notice-border: var(--rrze-msm-notice-success-border);
+    --rrze-msm-notice-text: var(--rrze-msm-notice-success-text);
+}
+
+.rrze-msm-notice.is-warning {
+    --rrze-msm-notice-bg: var(--rrze-msm-notice-warning-bg);
+    --rrze-msm-notice-border: var(--rrze-msm-notice-warning-border);
+    --rrze-msm-notice-text: var(--rrze-msm-notice-warning-text);
+}
+
+.rrze-msm-notice.is-error {
+    --rrze-msm-notice-bg: var(--rrze-msm-notice-error-bg);
+    --rrze-msm-notice-border: var(--rrze-msm-notice-error-border);
+    --rrze-msm-notice-text: var(--rrze-msm-notice-error-text);
+}
+
+.rrze-msm-notice-content {
+    padding: var(--rrze-msm-space-2) 0;
+}
+
+.rrze-msm-notice-content p,
+.rrze-msm-widget .rrze-msm-notice-content p {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.rrze-msm-notice-actions {
+    display: flex;
+    gap: var(--rrze-msm-space-12);
+    margin-top: var(--rrze-msm-space-8);
+}
+
+.rrze-msm-notice-actions a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.rrze-msm-notice-actions a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    box-shadow: none;
+}

@@ -7971,6 +7971,15 @@ class MetricsImplementationService {
             ];
         }
 
+        // Files in plugin folders belong to the plugin; old analysis results
+        // may still list them as unused.
+        if ((new PluginUploadFolderService($this->config))->isPluginFolderPath($normalizedRelativePath)) {
+            return [
+                'deleted' => false,
+                'message' => __('This file belongs to a plugin folder and is not deleted individually.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!str_starts_with(wp_normalize_path($targetPath), $normalizedBaseDir)) {
             return [
                 'deleted' => false,
@@ -9775,8 +9784,10 @@ class MetricsImplementationService {
         return $rightValue <=> $leftValue;
     }
 
+    // Unused: active on no website and not network active (site_count does
+    // not count network activation).
     protected static function isUnusedPlugin(array $plugin): bool {
-        return (int)($plugin['site_count'] ?? 0) === 0;
+        return (int)($plugin['site_count'] ?? 0) === 0 && empty($plugin['network_active']);
     }
 
     protected static function isUnusedTheme(array $theme): bool {
@@ -10016,6 +10027,14 @@ class MetricsImplementationService {
         $this->ensureDashboardHistoryCompactionSchedule();
     }
 
+    /**
+     * Network statistic rows (oldest first) for the history widgets, at most
+     * Config::METRICS_HISTORY_CHART_MAX_POINTS. Only immutable statistic rows
+     * are used (issue #100); "available" is false if the table cannot be
+     * read, "frequency" is the statistics cycle for the empty state.
+     *
+     * @return array{points: array<int, array<string, int|null>>, frequency: string, available: bool}
+     */
     protected function getDashboardHistoryCompactionFrequency(): string {
         $frequency = (string)($this->settings?->getOption('monitoring', 'dashboard_metrics_history_frequency', 'weekly') ?? 'weekly');
 
@@ -10564,6 +10583,7 @@ class MetricsImplementationService {
      */
     protected function buildDashboardHistorySnapshots(array $data): array {
         $summary = is_array($data['summary'] ?? null) ? $data['summary'] : [];
+        $networkStorage = $this->getDashboardHistoryNetworkValues($data);
         $snapshots = [[
             'blog_id' => 0,
             'site_status' => '',
@@ -10574,9 +10594,12 @@ class MetricsImplementationService {
             'websites_deleted' => (int)($summary['deleted_sites'] ?? 0),
             'media_bytes' => null,
             'space_used_bytes' => null,
-            'database_bytes' => null,
-            'plugin_count' => 0,
-            'theme_count' => 0,
+            'database_bytes' => $networkStorage['database_bytes'],
+            'filesystem_bytes' => $networkStorage['filesystem_bytes'],
+            'volume_total_bytes' => $networkStorage['volume_total_bytes'],
+            'volume_free_bytes' => $networkStorage['volume_free_bytes'],
+            'plugin_count' => $networkStorage['plugin_count'],
+            'theme_count' => $networkStorage['theme_count'],
             'user_count' => 0,
             'page_count' => 0,
             'post_count' => 0,
@@ -10612,6 +10635,53 @@ class MetricsImplementationService {
         }
 
         return $snapshots;
+    }
+
+    /**
+     * Values of the network row (blog_id 0) of the metric history:
+     * - database_bytes: size of the whole active database (all tables, also
+     *   the global ones that no website row contains);
+     * - filesystem_bytes: files of the WordPress installation from the system
+     *   storage measurement (core, plugins, themes, logs, other files) plus
+     *   the uploads of all websites; null while the measurement has no result
+     *   or the uploads of a website are unknown, so the history shows a gap
+     *   instead of a value that is too low;
+     * - volume_total_bytes / volume_free_bytes: storage volume of the
+     *   installation as PHP reports it;
+     * - plugin_count / theme_count: installed plugins and themes (numbers
+     *   only; which ones is kept by the plugin and theme usage index).
+     *
+     * @param array<string, mixed> $data completed dashboard payload
+     * @return array{database_bytes: ?int, filesystem_bytes: ?int, volume_total_bytes: ?int, volume_free_bytes: ?int, plugin_count: int, theme_count: int}
+     */
+    protected function getDashboardHistoryNetworkValues(array $data): array {
+        $usage = $this->systemStorageScan->getUsage();
+        $result = is_array($usage['result'] ?? null) ? $usage['result'] : [];
+        $totals = is_array($result['totals'] ?? null) ? $result['totals'] : [];
+        $network = is_array($data['network_storage_usage'] ?? null) ? $data['network_storage_usage'] : [];
+        $filesystemBytes = null;
+        $key = '';
+
+        if ($totals !== [] && (int)($network['unknown_site_count'] ?? 0) === 0) {
+            $filesystemBytes = max(0, (int)($network['total_used_bytes'] ?? 0));
+
+            foreach (['core', 'plugins', 'themes', 'logs', 'content_other'] as $key) {
+                $filesystemBytes += max(0, (int)($totals[$key] ?? 0));
+            }
+        }
+
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        return [
+            'database_bytes' => \RRZE\MultisiteManager\Support\DatabaseSize::totalBytes(),
+            'filesystem_bytes' => $filesystemBytes,
+            'volume_total_bytes' => is_numeric($usage['volume_total_bytes'] ?? null) ? max(0, (int)$usage['volume_total_bytes']) : null,
+            'volume_free_bytes' => is_numeric($usage['volume_free_bytes'] ?? null) ? max(0, (int)$usage['volume_free_bytes']) : null,
+            'plugin_count' => count((array)get_plugins()),
+            'theme_count' => count((array)wp_get_themes()),
+        ];
     }
 
     /**

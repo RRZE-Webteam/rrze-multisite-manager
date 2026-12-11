@@ -141,6 +141,9 @@ function renderStoragePage(bool $superAdmin, bool $mediaTrash): string {
     $debug_attachment_id = 0;
     $attachment_debug = [];
     $media_trash_enabled = $mediaTrash;
+    $plugin_folder_delete_action = 'admin-post.php?action=rrze_multisite_manager_delete_plugin_folder';
+    $plugin_folder_notice = [];
+    $can_delete_storage_files = true;
     $row = ['path' => '2026/11/a.pdf', 'size_bytes' => 2048, 'size_label' => '2 KB', 'type_label' => 'PDF', 'file_url' => 'https://example.org/a.pdf', 'attachment_id' => 0];
     $storage_analysis = [
         'orphan_analysis_state' => 'complete',
@@ -151,7 +154,11 @@ function renderStoragePage(bool $superAdmin, bool $mediaTrash): string {
             ['label' => 'Found in the uploads directory', 'value' => '980 MB'],
             ['label' => 'Files', 'value' => '1.234'],
         ],
-        'top_level_directories' => [['path' => '2026', 'file_count' => 10, 'size_bytes' => 900, 'size_label' => '900 MB', 'percent' => 92]],
+        'top_level_directories' => [['path' => '2026', 'file_count' => 10, 'size_bytes' => 900, 'size_label' => '900 MB', 'percent' => 92], ['path' => 'ws-form', 'file_count' => 7, 'size_bytes' => 200, 'size_label' => '200 KB', 'percent' => 1, 'plugin_label' => 'WS Form LITE']],
+        'plugin_upload_folders' => [
+            ['folder' => 'ws-form', 'plugin_label' => 'WS Form LITE', 'plugin_status' => 'inactive', 'file_count' => 7, 'size_label' => '200 KB', 'deletable' => true],
+            ['folder' => 'elementor', 'plugin_label' => 'Elementor', 'plugin_status' => 'active', 'file_count' => 3, 'size_label' => '1 MB', 'deletable' => false],
+        ],
         'largest_files' => [$row],
         'used_attachment_files' => [array_merge($row, ['attachment_id' => 5, 'content_usage_label' => '1 post'])],
         'largest_orphan_files' => [$row],
@@ -208,5 +215,10 @@ check(str_contains($admin, 'data-sort-key="folder"') && str_contains($admin, '<t
 check(str_contains($admin, 'class="rrze-msm-site-table-folder-filter"') && str_contains($admin, 'rrze-msm-site-table-folder-filter-apply'), 'The folder filter with its button is missing.');
 check(str_contains($admin, '<option value="2026">2026 (1 file, 4096 B)</option>') && str_contains($admin, '<option value="2025">2025 (2 files, 1500 B)</option>'), 'Folder options need count and size per folder.');
 check(strpos($admin, '<option value="2026">') < strpos($admin, '<option value="2025">'), 'Folders must be listed newest first.');
+
+// Plugin folders: marked in the folder table, listed with status, deletable only when inactive.
+check(str_contains($admin, 'Plugin: WS Form LITE') && str_contains($admin, 'id="rrze-msm-plugin-folders"'), 'Plugin folders must be marked and listed.');
+check(substr_count($admin, 'name="action" value="rrze_multisite_manager_delete_plugin_folder"') === 1 && str_contains($admin, 'name="folder" value="ws-form"') && !str_contains($admin, 'name="folder" value="elementor"'), 'Only the folder of an inactive plugin may offer deletion.');
+check(str_contains($admin, 'name="confirm_delete" value="1" required') && str_contains($admin, 'Not deletable while the plugin is active'), 'Deleting needs the confirmation; active plugins explain why not.');
 
 echo "PASS: storage analysis page shows one storage value to website admins, hides diagnosis, removes chart and inline script, and words the delete dialog.\n";

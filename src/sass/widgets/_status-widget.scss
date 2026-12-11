@@ -1,91 +1,156 @@
-.rrze-msm-pie-layout {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 20px;
-    align-items: center;
-}
+// Pie charts (Widgets::renderPieChart()) after the PieChart of the RRZE
+// WordPress Design System, variant "pie": 12rem circle and legend side by
+// side, wrapping below each other in narrow widgets. Slice colours come as
+// --rrze-msm-series / --rrze-msm-series-dark (class rrze-msm-trend-series),
+// text inside a slice as --rrze-msm-ink / --rrze-msm-ink-dark.
 
-.rrze-msm-pie-chart {
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    position: relative;
-    margin: 0 auto;
-    overflow: hidden;
-}
-
-.rrze-msm-pie-chart::after {
-    content: "";
-    position: absolute;
-    inset: 28px;
-    background: var(--rrze-msm-surface);
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--rrze-msm-border);
-}
-
-.rrze-msm-pie-center {
-    position: absolute;
-    inset: 28px;
-    z-index: 2;
+.rrze-msm-pie {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    text-align: center;
-    padding: var(--rrze-msm-space-12);
+    gap: var(--rrze-msm-space-24);
 }
 
-.rrze-msm-pie-center-title {
-    font-size: var(--rrze-msm-font-size-xs);
-    color: var(--rrze-msm-muted);
-    line-height: 1.2;
+.rrze-msm-pie-figure {
+    // Grows with the widget between the two sizes; the legend keeps its
+    // maximum width, the rest of the row is left free.
+    width: clamp(var(--rrze-msm-pie-size-min), 40%, var(--rrze-msm-pie-size-max));
+    aspect-ratio: 1;
+    flex: none;
+    position: relative;
 }
 
-.rrze-msm-pie-center-value {
+.rrze-msm-pie-figure svg {
+    // Height from the viewBox, not from the parent: a percentage height
+    // against a height set only by aspect-ratio is 0 in Firefox/Safari.
     display: block;
-    color: var(--rrze-msm-text);
-    line-height: 1.2;
-    font-size: var(--rrze-msm-font-size-lg);
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.rrze-msm-pie .rrze-msm-trend-series {
+    --rrze-msm-ink-current: var(--rrze-msm-ink);
+}
+
+.rrze-msm-mode-dark .rrze-msm-pie .rrze-msm-trend-series {
+    --rrze-msm-ink-current: var(--rrze-msm-ink-dark);
+}
+
+.rrze-msm-pie-slice {
+    fill: var(--rrze-msm-series-current);
+    stroke: var(--rrze-msm-surface);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    cursor: default;
+}
+
+.rrze-msm-pie-slice:hover,
+.rrze-msm-pie-slice.is-active {
+    opacity: 0.8;
+}
+
+.rrze-msm-pie-slice:focus {
+    outline: none;
+}
+
+.rrze-msm-pie-slice:focus-visible {
+    opacity: 1;
+    stroke: var(--rrze-msm-text);
+    stroke-width: 3px;
 }
 
 .rrze-msm-pie-slice-label {
     position: absolute;
-    z-index: 3;
     transform: translate(-50%, -50%);
-    color: #fff;
-    background: rgba(0, 0, 0, 0.68);
-    border-radius: 999px;
-    padding: var(--rrze-msm-space-3) var(--rrze-msm-space-6);
-    font-size: var(--rrze-msm-font-size-2xs);
-    font-weight: 700;
+    color: var(--rrze-msm-ink-current);
+    font-size: var(--rrze-msm-font-size-xs);
+    font-weight: 600;
     line-height: 1;
-    text-shadow: none;
-    pointer-events: none;
     white-space: nowrap;
+    pointer-events: none;
 }
 
 .rrze-msm-pie-legend {
+    flex: 1 1 14rem;
+    min-width: 14rem;
+    max-width: var(--rrze-msm-pie-legend-max);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rrze-msm-pie-legend li {
     display: grid;
-    gap: 12px;
-}
-
-.rrze-msm-pie-legend-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-.rrze-msm-pie-legend-item span {
-    color: var(--rrze-msm-muted);
+    grid-template-columns: auto minmax(0, 1fr) auto 3.5rem;
+    gap: var(--rrze-msm-space-8);
+    align-items: center;
+    margin: 0;
+    padding: var(--rrze-msm-space-4) var(--rrze-msm-space-8);
+    border-radius: var(--rrze-msm-space-2);
     font-size: var(--rrze-msm-font-size-sm);
+    line-height: 1.25rem;
+    color: var(--rrze-msm-text);
 }
 
-.rrze-msm-pie-swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    margin-top: var(--rrze-msm-space-3);
+.rrze-msm-pie-legend li.is-active {
+    background: var(--rrze-msm-surface-alt);
+}
+
+.rrze-msm-pie-key {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: var(--rrze-msm-space-2);
+    background: var(--rrze-msm-series-current);
+}
+
+.rrze-msm-pie-name {
+    overflow-wrap: anywhere;
+}
+
+.rrze-msm-pie-value,
+.rrze-msm-pie-share {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.rrze-msm-pie-share {
+    font-weight: 600;
+}
+
+// Total below the legend (former centre value of the ring).
+// Centre of the ring: total with unit (stat value weight, 1.25rem) and an
+// uppercase label; kept inside the hole (inner radius 60 %).
+.rrze-msm-pie-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 52%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+.rrze-msm-pie-center-value {
+    color: var(--rrze-msm-text);
+    font-size: var(--rrze-msm-font-size-3xl);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.rrze-msm-pie-center-title {
+    margin-top: var(--rrze-msm-space-2);
+    color: var(--rrze-msm-muted);
+    font-size: var(--rrze-msm-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
 }
 
 .rrze-msm-swatch-positive,
@@ -209,16 +274,4 @@
 
 .rrze-msm-status-explanation-swatch.rrze-msm-status-out-of-service {
     background-color: var(--rrze-msm-status-color-out-of-service);
-}
-
-@media (max-width: 960px) {
-    .rrze-msm-pie-layout {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 640px) {
-    .rrze-msm-pie-layout {
-        grid-template-columns: 1fr;
-    }
 }

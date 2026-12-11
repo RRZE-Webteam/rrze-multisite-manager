@@ -1,0 +1,11 @@
+<?php
+defined('ABSPATH') || exit;
+?>
+<section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
+    <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
+    <header class="rrze-msm-widget-header">
+        <h2><?php echo esc_html($widget_title); ?></h2>
+        <p><?php echo esc_html($widget_description); ?></p>
+    </header>
+    <?php echo $this->renderStatTiles($tiles); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderStatTiles() escapes all values. ?>
+</section>

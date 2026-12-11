@@ -6,8 +6,7 @@ defined('ABSPATH') || exit;
     <div class="rrze-msm-page-shell">
         <div class="rrze-msm-page-header">
             <div>
-                <h1><?php echo esc_html__('Environment', 'rrze-multisite-manager'); ?></h1>
-                <p><?php echo esc_html__('Curated operational and environment data for the entire multisite network.', 'rrze-multisite-manager'); ?></p>
+                <h1><?php echo esc_html__('System load', 'rrze-multisite-manager'); ?></h1>
             </div>
             <div class="rrze-msm-header-controls">
                 <button type="button" class="button button-secondary rrze-msm-mode-toggle" data-next-mode="<?php echo esc_attr($mode_class === 'rrze-msm-mode-dark' ? 'light' : 'dark'); ?>">
@@ -107,6 +106,7 @@ defined('ABSPATH') || exit;
         <div class="rrze-msm-grid">
             <?php if (!empty($environment_overview['sections']) && is_array($environment_overview['sections'])) { ?>
                 <?php foreach ($environment_overview['sections'] as $section) { ?>
+                    <?php if (!empty($section['export_only'])) { continue; } ?>
                     <section class="rrze-msm-widget rrze-msm-widget-span-12">
                         <header class="rrze-msm-widget-header">
                             <h2><?php echo esc_html((string)($section['title'] ?? '')); ?></h2>
@@ -140,6 +140,7 @@ defined('ABSPATH') || exit;
                     </section>
                 <?php } ?>
             <?php } ?>
+            <?php echo (string)($msm_storage_usage_html ?? ''); // Settings::renderMsmStorageUsageSection() escapes all values. ?>
         </div>
     </div>
 </div>

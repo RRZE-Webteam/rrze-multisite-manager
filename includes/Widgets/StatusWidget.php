@@ -10,15 +10,15 @@ class StatusWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Status distribution', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Status distribution', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Distribution of site states within this network.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {

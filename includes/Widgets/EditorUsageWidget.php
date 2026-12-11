@@ -10,15 +10,15 @@ class EditorUsageWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Editor usage', 'rrze-multisite-manager');
+        return $this->getChartTitle(__('Editor usage', 'rrze-multisite-manager'));
     }
 
     public function getDescription(): string {
         return __('Based on the default editor configured for each website in RRZE Settings.', 'rrze-multisite-manager');
     }
 
-    public function getLayoutClass(): string {
-        return 'rrze-msm-widget-size-fluid-chart';
+    public function getAvailableWidths(): array {
+        return ['full', 'half', 'third'];
     }
 
     protected function getTemplateName(): string {
