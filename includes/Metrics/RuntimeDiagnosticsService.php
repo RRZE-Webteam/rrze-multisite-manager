@@ -35,6 +35,10 @@ class RuntimeDiagnosticsService {
      */
     public function collect(array $dropins): array {
         $warnings = [];
+        // Overdue Cron events are a state, not a measurement: their warning is
+        // shown by the widgets (Multisite configuration, Overdue Cron events),
+        // not in the issues list of the System load page.
+        $cronWarnings = [];
         $sections = [
             $this->getDatabaseSection($dropins, $warnings),
             $this->getDatabaseLoadSection(),
@@ -42,7 +46,7 @@ class RuntimeDiagnosticsService {
             $this->getFpmSection($warnings),
             $this->getResponseTimeSection(),
             $this->getDatabaseLatencySection(),
-            $this->getCronSection($warnings),
+            $this->getCronSection($cronWarnings),
         ];
 
         return ['sections' => $sections, 'warnings' => $warnings];

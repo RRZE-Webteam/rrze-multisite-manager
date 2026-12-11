@@ -134,17 +134,8 @@ trait MetricsServiceEnvironmentTrait {
         // Not listed as issues (user decision 11.12.2026): configuration values
         // shown by the system environment widgets (DISABLE_WP_CRON, storage
         // quota, file editing), debug mode and notable website statuses (shown
-        // by the dashboard widgets).
-
-        if ($coreUpgradeCount > 0 || $availablePluginUpdates > 0 || $availableThemeUpdates > 0) {
-            $warnings[] = sprintf(
-                /* translators: 1: core update count, 2: plugin update count, 3: theme update count. */
-                __('Updates are available: core %1$d, plugins %2$d, themes %3$d.', 'rrze-multisite-manager'),
-                $coreUpgradeCount,
-                $availablePluginUpdates,
-                $availableThemeUpdates
-            );
-        }
+        // by the dashboard widgets) and available updates (network Updates
+        // screen; counts stay in the export section).
 
         if (!empty($networkStorage['percent']) && (int)$networkStorage['percent'] >= 90) {
             $warnings[] = sprintf(

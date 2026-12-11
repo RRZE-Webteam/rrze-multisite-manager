@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-11T12:46:19+00:00\n"
+"POT-Creation-Date: 2026-12-11T13:06:02+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -1664,8 +1664,8 @@ msgstr "Betriebsstatus"
 #: includes/Dashboard.php:1623 includes/Dashboard.php:1635
 #: includes/Dashboard.php:1643 includes/Dashboard.php:1647
 #: includes/Dashboard.php:4416
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:236
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:242
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:227
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:233
 #: includes/Presentation/StatusFormatter.php:45
 #: includes/WebsiteStatusReportService.php:509 includes/Widgets/Widgets.php:592
 #: includes/Widgets/Widgets.php:593 includes/Widgets/Widgets.php:649
@@ -2331,14 +2331,14 @@ msgstr "Nicht verfügbar."
 
 #: includes/Metrics/MetricsImplementationService.php:2595
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:62
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:244
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:245
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:246
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:247
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:248
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:249
-#: includes/Metrics/RuntimeDiagnosticsService.php:174
-#: includes/Metrics/RuntimeDiagnosticsService.php:947
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:235
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:236
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:237
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:238
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:239
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:240
+#: includes/Metrics/RuntimeDiagnosticsService.php:178
+#: includes/Metrics/RuntimeDiagnosticsService.php:951
 #: includes/Widgets/PluginUsageWidget.php:316
 #: templates/site-details-page.php:191 templates/site-details-page.php:557
 #: templates/site-details-page.php:624
@@ -2354,14 +2354,14 @@ msgstr "Ja"
 
 #: includes/Metrics/MetricsImplementationService.php:2598
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:62
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:244
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:245
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:246
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:247
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:248
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:249
-#: includes/Metrics/RuntimeDiagnosticsService.php:175
-#: includes/Metrics/RuntimeDiagnosticsService.php:947
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:235
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:236
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:237
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:238
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:239
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:240
+#: includes/Metrics/RuntimeDiagnosticsService.php:179
+#: includes/Metrics/RuntimeDiagnosticsService.php:951
 #: templates/site-details-page.php:191 templates/site-details-page.php:557
 #: templates/site-details-page.php:624
 #: templates/site-storage-attachment-debug.php:77
@@ -3064,14 +3064,14 @@ msgid "Network-active plugins"
 msgstr "Netzwerkweit aktive Plugins"
 
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:78
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:217
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:208
 #: includes/Widgets/PluginKeyFiguresWidget.php:77
 msgid "MU plugins"
 msgstr "MU-Plugins"
 
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:79
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:218
-#: includes/Metrics/RuntimeDiagnosticsService.php:206
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:209
+#: includes/Metrics/RuntimeDiagnosticsService.php:210
 #: includes/Widgets/PluginKeyFiguresWidget.php:73
 msgid "Drop-ins"
 msgstr "Drop-ins"
@@ -3118,7 +3118,7 @@ msgid "Not meaningfully calculable (unlimited sites present)"
 msgstr "Nicht sinnvoll berechenbar (unbegrenzte Sites vorhanden)"
 
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:104
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:229
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:220
 msgid "Storage quota per website"
 msgstr "Speicherplatzkontingent pro Website"
 
@@ -3135,66 +3135,61 @@ msgstr "Datenträger der Upload-Verzeichnisse"
 msgid "%1$s, of which %2$s free"
 msgstr "%1$s, davon %2$s frei"
 
-#. translators: 1: core update count, 2: plugin update count, 3: theme update count.
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:142
-msgid "Updates are available: core %1$d, plugins %2$d, themes %3$d."
-msgstr "Es stehen Updates an: Core %1$d, Plugins %2$d, Themes %3$d."
-
 #. translators: %d: network storage usage percentage.
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:152
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:143
 msgid "The calculable network storage is already %d%% used."
 msgstr "Der berechenbare Netzwerkspeicher ist bereits zu %d%% belegt."
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:195
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:186
 #: templates/site-details-page.php:104 templates/site-details-page.php:498
 #: templates/site-storage-analysis-page.php:229
 msgid "Overview"
 msgstr "Übersicht"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:197
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:188
 msgid "Network name"
 msgstr "Netzwerkname"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:198
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:189
 msgid "Network URL"
 msgstr "Netzwerk-URL"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:199
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:190
 msgid "Network ID"
 msgstr "Netzwerk-ID"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:200
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:191
 msgid "WordPress version"
 msgstr "WordPress-Version"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:201
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:192
 msgid "PHP version"
 msgstr "PHP-Version"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:203
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:194
 msgid "Database size (data and indexes)"
 msgstr "Datenbankgröße (Daten und Indizes)"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:206
-#: includes/Metrics/RuntimeDiagnosticsService.php:201
-#: includes/Metrics/RuntimeDiagnosticsService.php:498
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:197
+#: includes/Metrics/RuntimeDiagnosticsService.php:205
+#: includes/Metrics/RuntimeDiagnosticsService.php:502
 msgid "Not available"
 msgstr "Nicht verfügbar."
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:208
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:199
 msgid "Upload base directory"
 msgstr "Upload-Basisverzeichnis"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:211
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:202
 msgid "WordPress"
 msgstr "WordPress"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:212
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:203
 msgid "Server and PHP limits"
 msgstr "Server und PHP-Grenzen"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:213
-#: includes/Metrics/RuntimeDiagnosticsService.php:205
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:204
+#: includes/Metrics/RuntimeDiagnosticsService.php:209
 #: includes/WebsiteStatusReportService.php:398
 #: includes/WebsiteStatusReportService.php:425
 #: includes/WebsiteStatusReportService.php:430
@@ -3203,84 +3198,84 @@ msgstr "Server und PHP-Grenzen"
 msgid "Database"
 msgstr "Datenbank"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:214
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:205
 msgid "WordPress constants and paths"
 msgstr "WordPress-Konstanten und Pfade"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:215
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:206
 msgid "Media handling"
 msgstr "Medienverarbeitung"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:216
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:207
 msgid "Filesystem permissions"
 msgstr "Dateisystem-Berechtigungen"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:224
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:215
 msgid "Network configuration"
 msgstr "Netzwerk-Konfiguration"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:226
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:217
 msgid "Installation type"
 msgstr "Installationsart"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:226
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:217
 msgid "Subdomain"
 msgstr "Subdomain"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:226
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:217
 msgid "Subdirectory"
 msgstr "Unterverzeichnis"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:227
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:218
 msgid "Registration"
 msgstr "Registrierung"
 
 #. translators: %d: default site quota in megabytes.
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:233
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:224
 msgid "%d MB"
 msgstr "%d MB"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:239
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:230
 msgid "Maximum upload file size"
 msgstr "Maximale Upload-Dateigröße"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:244
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:235
 msgid "Upload check disabled"
 msgstr "Upload-Prüfung deaktiviert"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:245
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:236
 msgid "Plugin activation allowed"
 msgstr "Plugin-Aktivierung erlaubt"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:246
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:237
 msgid "Adding new users allowed"
 msgstr "Neue Benutzer hinzufügen erlaubt"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:247
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:238
 msgid "Forced admin SSL"
 msgstr "Erzwungenes Admin-SSL"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:248
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:239
 msgid "File editing disabled in backend"
 msgstr "Dateibearbeitung im Backend gesperrt"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:249
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:240
 msgid "File modifications disabled"
 msgstr "Dateimodifikationen gesperrt"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:262
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:253
 msgid "No registration"
 msgstr "Keine Registrierung"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:263
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:254
 msgid "User accounts only"
 msgstr "Nur Benutzerkonten"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:264
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:255
 msgid "Websites only"
 msgstr "Nur Websites"
 
-#: includes/Metrics/MetricsServiceEnvironmentTrait.php:265
+#: includes/Metrics/MetricsServiceEnvironmentTrait.php:256
 msgid "User accounts and websites"
 msgstr "Benutzerkonten und Websites"
 
@@ -3371,7 +3366,7 @@ msgid "Some files in the folder could not be deleted."
 msgstr "Einige Dateien im Ordner konnten nicht gelöscht werden."
 
 #. translators: %s: failed step of the named lock check.
-#: includes/Metrics/RuntimeDiagnosticsService.php:107
+#: includes/Metrics/RuntimeDiagnosticsService.php:111
 msgid ""
 "The database lock check failed (%s). Background analyses cannot obtain "
 "execution slots and stay idle."
@@ -3379,7 +3374,7 @@ msgstr ""
 "Die Prüfung der Datenbanksperren ist fehlgeschlagen (%s). "
 "Hintergrundanalysen erhalten keine Ausführungsplätze und bleiben untätig."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:113
+#: includes/Metrics/RuntimeDiagnosticsService.php:117
 msgid ""
 "The database is a Galera cluster. Named locks only apply to one cluster "
 "node: all web and Cron servers must write to the same node, otherwise the "
@@ -3389,7 +3384,7 @@ msgstr ""
 "Clusterknoten: Alle Web- und Cron-Server müssen auf denselben Knoten "
 "schreiben, sonst sind Workerlimit und Prozesssperren nicht zuverlässig."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:117
+#: includes/Metrics/RuntimeDiagnosticsService.php:121
 msgid ""
 "Two consecutive queries reported different database connection IDs. A "
 "connection-multiplexing proxy breaks connection-bound locks."
@@ -3398,7 +3393,7 @@ msgstr ""
 "Verbindungs-IDs. Ein Proxy mit Verbindungs-Multiplexing macht "
 "verbindungsgebundene Sperren unwirksam."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:124
+#: includes/Metrics/RuntimeDiagnosticsService.php:128
 msgid ""
 "The database drop-in sends reads to replica servers, and lock statements "
 "cannot be forced to the primary server. Named locks may then be set on "
@@ -3410,7 +3405,7 @@ msgstr ""
 "mehr gegenseitig ausschließen."
 
 #. translators: %s: name of the db.php drop-in.
-#: includes/Metrics/RuntimeDiagnosticsService.php:128
+#: includes/Metrics/RuntimeDiagnosticsService.php:132
 msgid ""
 "A database drop-in is active (%s). Make sure that lock statements (GET_LOCK, "
 "IS_USED_LOCK, RELEASE_LOCK) are sent to the primary server on one connection."
@@ -3419,28 +3414,28 @@ msgstr ""
 "Sperranweisungen (GET_LOCK, IS_USED_LOCK, RELEASE_LOCK) über eine Verbindung "
 "an den primären Server gehen."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:135
+#: includes/Metrics/RuntimeDiagnosticsService.php:139
 msgid "Database and locking"
 msgstr "Datenbank und Sperren"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:137
+#: includes/Metrics/RuntimeDiagnosticsService.php:141
 msgid "Database server"
 msgstr "Datenbankserver"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:140
+#: includes/Metrics/RuntimeDiagnosticsService.php:144
 msgid "Answering server (host / server ID)"
 msgstr "Antwortender Server (Host / Server-ID)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:144
+#: includes/Metrics/RuntimeDiagnosticsService.php:148
 msgid "Read-only server"
 msgstr "Server nur lesbar"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:146
+#: includes/Metrics/RuntimeDiagnosticsService.php:150
 msgid "Galera cluster"
 msgstr "Galera-Cluster"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:148
-#: includes/Metrics/RuntimeDiagnosticsService.php:182
+#: includes/Metrics/RuntimeDiagnosticsService.php:152
+#: includes/Metrics/RuntimeDiagnosticsService.php:186
 #: templates/plugin-details-page.php:99
 #: templates/site-storage-analysis-page.php:274
 #: templates/theme-details-page.php:102
@@ -3448,31 +3443,31 @@ msgid "Not present"
 msgstr "Nicht vorhanden"
 
 #. translators: 1: wsrep_on value, 2: number of cluster nodes.
-#: includes/Metrics/RuntimeDiagnosticsService.php:151
+#: includes/Metrics/RuntimeDiagnosticsService.php:155
 msgid "wsrep_on: %1$s, cluster nodes: %2$s"
 msgstr "wsrep_on: %1$s, Clusterknoten: %2$s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:156
+#: includes/Metrics/RuntimeDiagnosticsService.php:160
 msgid "Database drop-in (db.php)"
 msgstr "Datenbank-Drop-in (db.php)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:156
+#: includes/Metrics/RuntimeDiagnosticsService.php:160
 msgid "None"
 msgstr "Keine"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:158
+#: includes/Metrics/RuntimeDiagnosticsService.php:162
 msgid "Database servers of the drop-in"
 msgstr "Datenbankserver des Drop-ins"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:159
+#: includes/Metrics/RuntimeDiagnosticsService.php:163
 msgid "Not reported by the database class"
 msgstr "Von der Datenbankklasse nicht angegeben"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:162
+#: includes/Metrics/RuntimeDiagnosticsService.php:166
 msgid "Routing of lock statements"
 msgstr "Weiterleitung der Sperranweisungen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:164
+#: includes/Metrics/RuntimeDiagnosticsService.php:168
 msgid ""
 "Forced to the primary server for each lock statement (send-reads-to-masters "
 "flag of the drop-in)"
@@ -3480,43 +3475,43 @@ msgstr ""
 "Für jede Sperranweisung auf den Primärserver erzwungen (Send-Reads-to-"
 "Masters-Schalter des Drop-ins)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:166
+#: includes/Metrics/RuntimeDiagnosticsService.php:170
 msgid "Like other reads; the drop-in offers no primary routing"
 msgstr ""
 "Wie andere Lesezugriffe; der Drop-in bietet keine Weiterleitung an den "
 "Primärserver"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:167
+#: includes/Metrics/RuntimeDiagnosticsService.php:171
 msgid "Single WordPress database connection"
 msgstr "Einzelne WordPress-Datenbankverbindung"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:169
+#: includes/Metrics/RuntimeDiagnosticsService.php:173
 msgid "Stable connection ID"
 msgstr "Stabile Verbindungs-ID"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:170
+#: includes/Metrics/RuntimeDiagnosticsService.php:174
 msgid "Named lock check"
 msgstr "Prüfung der benannten Sperren"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:172
+#: includes/Metrics/RuntimeDiagnosticsService.php:176
 msgid "Persistent object cache"
 msgstr "Persistenter Object Cache"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:184
+#: includes/Metrics/RuntimeDiagnosticsService.php:188
 msgid "Tables in the database"
 msgstr "Tabellen in der Datenbank"
 
 #. translators: 1: number of tables, 2: query duration in milliseconds.
-#: includes/Metrics/RuntimeDiagnosticsService.php:187
+#: includes/Metrics/RuntimeDiagnosticsService.php:191
 msgid "%1$s (counted in %2$s ms)"
 msgstr "%1$s (gezählt in %2$s ms)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:193
+#: includes/Metrics/RuntimeDiagnosticsService.php:197
 msgid "Database size query for one website"
 msgstr "Datenbankgrößen-Abfrage für eine Website"
 
 #. translators: 1: query duration in milliseconds, 2: website ID.
-#: includes/Metrics/RuntimeDiagnosticsService.php:197
+#: includes/Metrics/RuntimeDiagnosticsService.php:201
 msgid ""
 "%1$s ms (website ID %2$d; the dashboard collection runs this query once per "
 "website)"
@@ -3524,52 +3519,52 @@ msgstr ""
 "%1$s ms (Website-ID %2$d; die Dashboard-Erfassung führt diese Abfrage einmal "
 "pro Website aus)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:219
+#: includes/Metrics/RuntimeDiagnosticsService.php:223
 msgid "Configured worker limit"
 msgstr "Eingestelltes Workerlimit"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:220
+#: includes/Metrics/RuntimeDiagnosticsService.php:224
 msgid "Execution slots in use now"
 msgstr "Aktuell belegte Ausführungsplätze"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:222
-#: includes/Metrics/RuntimeDiagnosticsService.php:791
+#: includes/Metrics/RuntimeDiagnosticsService.php:226
+#: includes/Metrics/RuntimeDiagnosticsService.php:795
 msgid "Recorded since"
 msgstr "Erfasst seit"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:223
+#: includes/Metrics/RuntimeDiagnosticsService.php:227
 msgid "No background run recorded yet"
 msgstr "Noch kein Hintergrundlauf erfasst"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:226
+#: includes/Metrics/RuntimeDiagnosticsService.php:230
 msgid "Admitted / postponed heavy runs"
 msgstr "Zugelassene / zurückgestellte schwere Läufe"
 
 #. translators: 1: admitted runs, 2: runs postponed because all slots were occupied.
-#: includes/Metrics/RuntimeDiagnosticsService.php:229
+#: includes/Metrics/RuntimeDiagnosticsService.php:233
 msgid "%1$s admitted, %2$s postponed because all slots were occupied"
 msgstr "%1$s zugelassen, %2$s zurückgestellt, weil alle Plätze belegt waren"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:235
+#: includes/Metrics/RuntimeDiagnosticsService.php:239
 msgid "Highest observed parallelism"
 msgstr "Höchste beobachtete Parallelität"
 
 #. translators: 1: number of concurrent heavy runs, 2: date and time.
-#: includes/Metrics/RuntimeDiagnosticsService.php:239
+#: includes/Metrics/RuntimeDiagnosticsService.php:243
 msgid "%1$d at the same time (%2$s)"
 msgstr "%1$d gleichzeitig (%2$s)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:243
+#: includes/Metrics/RuntimeDiagnosticsService.php:247
 msgid "Not recorded yet"
 msgstr "Noch nicht erfasst"
 
 #. translators: 1: host name, 2: PHP SAPI.
-#: includes/Metrics/RuntimeDiagnosticsService.php:255
+#: includes/Metrics/RuntimeDiagnosticsService.php:259
 msgid "Runtime %1$s (%2$s)"
 msgstr "Laufzeitumgebung %1$s (%2$s)"
 
 #. translators: 1: PHP version, 2: memory_limit, 3: max_execution_time, 4: run count, 5: last seen date and time.
-#: includes/Metrics/RuntimeDiagnosticsService.php:261
+#: includes/Metrics/RuntimeDiagnosticsService.php:265
 msgid ""
 "PHP %1$s, memory_limit %2$s, max_execution_time %3$s, %4$s runs, last %5$s"
 msgstr ""
@@ -3577,7 +3572,7 @@ msgstr ""
 "%5$s"
 
 #. translators: 1: run count, 2: postponed count, 3: average seconds, 4: maximum seconds, 5: peak memory.
-#: includes/Metrics/RuntimeDiagnosticsService.php:285
+#: includes/Metrics/RuntimeDiagnosticsService.php:289
 msgid ""
 "%1$s runs, %2$s postponed, average %3$s s, maximum %4$s s, peak memory %5$s"
 msgstr ""
@@ -3585,7 +3580,7 @@ msgstr ""
 "Spitzenspeicher %5$s"
 
 #. translators: 1: run count, 2: postponed count, 3: average seconds, 4: maximum seconds, 5: peak memory of the whole Cron process.
-#: includes/Metrics/RuntimeDiagnosticsService.php:287
+#: includes/Metrics/RuntimeDiagnosticsService.php:291
 msgid ""
 "%1$s runs, %2$s postponed, average %3$s s, maximum %4$s s, peak memory of "
 "the Cron process %5$s (recorded before the per-run measurement)"
@@ -3593,7 +3588,7 @@ msgstr ""
 "%1$s Läufe, %2$s zurückgestellt, Durchschnitt %3$s s, Maximum %4$s s, "
 "Spitzenspeicher des Cron-Prozesses %5$s (erfasst vor der Messung je Lauf)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:298
+#: includes/Metrics/RuntimeDiagnosticsService.php:302
 msgid ""
 "Background work was executed on more than one host or PHP runtime. Verify "
 "that all of them use the same database server for locks."
@@ -3602,12 +3597,12 @@ msgstr ""
 "Laufzeitumgebung. Prüfen Sie, ob alle für Sperren denselben Datenbankserver "
 "verwenden."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:302
+#: includes/Metrics/RuntimeDiagnosticsService.php:306
 msgid "Background processing (recorded by the background runs)"
 msgstr "Hintergrundverarbeitung (von den Hintergrundläufen erfasst)"
 
 #. translators: %s: human-readable time span.
-#: includes/Metrics/RuntimeDiagnosticsService.php:349
+#: includes/Metrics/RuntimeDiagnosticsService.php:353
 msgid ""
 "Scheduled events on the main site are overdue by up to %s. Check whether the "
 "Cron script still runs and how often it is started."
@@ -3615,42 +3610,42 @@ msgstr ""
 "Geplante Ereignisse der Hauptwebsite sind bis zu %s überfällig. Prüfen Sie, "
 "ob das Cron-Skript noch läuft und wie oft es gestartet wird."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:356
+#: includes/Metrics/RuntimeDiagnosticsService.php:360
 msgid "Cron on the main site"
 msgstr "Cron der Hauptwebsite"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:361
+#: includes/Metrics/RuntimeDiagnosticsService.php:365
 msgid "Default (60 s)"
 msgstr "Standard (60 s)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:362
+#: includes/Metrics/RuntimeDiagnosticsService.php:366
 msgid "Scheduled events"
 msgstr "Geplante Ereignisse"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:364
+#: includes/Metrics/RuntimeDiagnosticsService.php:368
 msgid "Overdue events (more than 5 minutes)"
 msgstr "Überfällige Ereignisse (mehr als 5 Minuten)"
 
 #. translators: 1: number of overdue events, 2: human-readable time span.
-#: includes/Metrics/RuntimeDiagnosticsService.php:368
+#: includes/Metrics/RuntimeDiagnosticsService.php:372
 msgid "%1$s, oldest overdue by %2$s"
 msgstr "%1$s, das älteste ist seit %2$s überfällig"
 
 #. translators: 1: dataset name, 2: writing hosts, 3: reading hosts, 4: read-only replica hosts.
-#: includes/Metrics/RuntimeDiagnosticsService.php:417
+#: includes/Metrics/RuntimeDiagnosticsService.php:421
 msgid "%1$s: writing %2$s; reading %3$s; replicas %4$s"
 msgstr "%1$s: schreibend %2$s; lesend %3$s; Replikate %4$s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:421
+#: includes/Metrics/RuntimeDiagnosticsService.php:425
 msgid "none"
 msgstr "keine"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:487
+#: includes/Metrics/RuntimeDiagnosticsService.php:491
 msgid "Slow query log"
 msgstr "Slow Query Log"
 
 #. translators: 1: slow_query_log value, 2: long_query_time in seconds, 3: log_queries_not_using_indexes value.
-#: includes/Metrics/RuntimeDiagnosticsService.php:490
+#: includes/Metrics/RuntimeDiagnosticsService.php:494
 msgid ""
 "slow_query_log: %1$s, long_query_time: %2$s s, "
 "log_queries_not_using_indexes: %3$s"
@@ -3658,57 +3653,57 @@ msgstr ""
 "slow_query_log: %1$s, long_query_time: %2$s s, "
 "log_queries_not_using_indexes: %3$s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:497
+#: includes/Metrics/RuntimeDiagnosticsService.php:501
 msgid "Server running for"
 msgstr "Server läuft seit"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:501
+#: includes/Metrics/RuntimeDiagnosticsService.php:505
 msgid "Queries / slow queries since server start"
 msgstr "Abfragen / langsame Abfragen seit Serverstart"
 
 #. translators: 1: number of queries, 2: average queries per second, 3: number of slow queries.
-#: includes/Metrics/RuntimeDiagnosticsService.php:504
+#: includes/Metrics/RuntimeDiagnosticsService.php:508
 msgid "%1$s queries (%2$s per second), %3$s slow queries"
 msgstr "%1$s Abfragen (%2$s pro Sekunde), %3$s langsame Abfragen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:511
+#: includes/Metrics/RuntimeDiagnosticsService.php:515
 msgid "Database connections"
 msgstr "Datenbankverbindungen"
 
 #. translators: 1: open connections, 2: connections executing a query, 3: highest number of connections since start, 4: max_connections.
-#: includes/Metrics/RuntimeDiagnosticsService.php:514
+#: includes/Metrics/RuntimeDiagnosticsService.php:518
 msgid "%1$s open, %2$s running now, highest since start %3$s of %4$s"
 msgstr "%1$s offen, %2$s gerade aktiv, Höchststand seit Start %3$s von %4$s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:524
-#: includes/Metrics/RuntimeDiagnosticsService.php:529
+#: includes/Metrics/RuntimeDiagnosticsService.php:528
+#: includes/Metrics/RuntimeDiagnosticsService.php:533
 msgid "Visible database processes"
 msgstr "Sichtbare Datenbankprozesse"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:525
+#: includes/Metrics/RuntimeDiagnosticsService.php:529
 msgid ""
 "Not available. The database account does not permit reading the process list."
 msgstr "Nicht verfügbar. Das Datenbankkonto darf die Prozessliste nicht lesen."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:530
+#: includes/Metrics/RuntimeDiagnosticsService.php:534
 msgid "No database processes are visible."
 msgstr "Keine Datenbankprozesse sichtbar."
 
 #. translators: %d: database process ID.
-#: includes/Metrics/RuntimeDiagnosticsService.php:537
+#: includes/Metrics/RuntimeDiagnosticsService.php:541
 msgid "Database process #%d"
 msgstr "Datenbankprozess Nr. %d"
 
 #. translators: 1: database user, 2: client host, 3: database name, 4: command, 5: state, 6: elapsed seconds.
-#: includes/Metrics/RuntimeDiagnosticsService.php:542
+#: includes/Metrics/RuntimeDiagnosticsService.php:546
 msgid "User %1$s from %2$s; database %3$s; %4$s, %5$s for %6$s s"
 msgstr "Benutzer %1$s von %2$s; Datenbank %3$s; %4$s, %5$s seit %6$s s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:554
+#: includes/Metrics/RuntimeDiagnosticsService.php:558
 msgid "Plugin attribution of database connections"
 msgstr "Plugin-Zuordnung von Datenbankverbindungen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:555
+#: includes/Metrics/RuntimeDiagnosticsService.php:559
 msgid ""
 "Not available: MySQL/MariaDB process lists do not identify the WordPress "
 "plugin that opened a connection."
@@ -3716,30 +3711,30 @@ msgstr ""
 "Nicht verfügbar: MySQL-/MariaDB-Prozesslisten zeigen nicht, welches "
 "WordPress-Plugin eine Verbindung geöffnet hat."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:558
+#: includes/Metrics/RuntimeDiagnosticsService.php:562
 msgid "Temporary tables on disk / refused connections"
 msgstr "Temporäre Tabellen auf Festplatte / abgewiesene Verbindungen"
 
 #. translators: 1: Created_tmp_disk_tables, 2: Aborted_connects.
-#: includes/Metrics/RuntimeDiagnosticsService.php:561
+#: includes/Metrics/RuntimeDiagnosticsService.php:565
 msgid "%1$s temporary tables on disk, %2$s refused connection attempts"
 msgstr ""
 "%1$s temporäre Tabellen auf Festplatte, %2$s abgewiesene Verbindungsversuche"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:568
+#: includes/Metrics/RuntimeDiagnosticsService.php:572
 msgid "Database load (counters since server start)"
 msgstr "Datenbanklast (Zähler seit Serverstart)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:616
+#: includes/Metrics/RuntimeDiagnosticsService.php:620
 msgid "not set"
 msgstr "nicht gesetzt"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:635
-#: includes/Metrics/RuntimeDiagnosticsService.php:659
+#: includes/Metrics/RuntimeDiagnosticsService.php:639
+#: includes/Metrics/RuntimeDiagnosticsService.php:663
 msgid "PHP-FPM pool of the web server"
 msgstr "PHP-FPM-Pool des Webservers"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:638
+#: includes/Metrics/RuntimeDiagnosticsService.php:642
 #: includes/Settings.php:3141 includes/Settings.php:3259
 #: includes/Settings.php:3312 includes/Settings.php:3337
 #: includes/Settings.php:3399 includes/Settings.php:3489
@@ -3754,12 +3749,12 @@ msgid "Status"
 msgstr "Status"
 
 #. translators: %s: PHP SAPI name.
-#: includes/Metrics/RuntimeDiagnosticsService.php:641
+#: includes/Metrics/RuntimeDiagnosticsService.php:645
 msgid "Not available: this request runs as %s, not under PHP-FPM."
 msgstr "Nicht verfügbar: Diese Anfrage läuft als %s, nicht unter PHP-FPM."
 
 #. translators: %d: how often the pool reached pm.max_children.
-#: includes/Metrics/RuntimeDiagnosticsService.php:652
+#: includes/Metrics/RuntimeDiagnosticsService.php:656
 msgid ""
 "The PHP-FPM pool reached its process limit (pm.max_children) %d times since "
 "its start. Requests then wait in the listen queue."
@@ -3767,50 +3762,50 @@ msgstr ""
 "Der PHP-FPM-Pool hat seit seinem Start %d-mal sein Prozesslimit "
 "(pm.max_children) erreicht. Anfragen warten dann in der Warteschlange."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:661
+#: includes/Metrics/RuntimeDiagnosticsService.php:665
 msgid "Pool / process manager"
 msgstr "Pool / Prozessmanager"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:663
+#: includes/Metrics/RuntimeDiagnosticsService.php:667
 msgid "Running since"
 msgstr "Läuft seit"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:667
+#: includes/Metrics/RuntimeDiagnosticsService.php:671
 msgid "Processes now"
 msgstr "Prozesse aktuell"
 
 #. translators: 1: active processes, 2: idle processes, 3: total processes.
-#: includes/Metrics/RuntimeDiagnosticsService.php:670
+#: includes/Metrics/RuntimeDiagnosticsService.php:674
 msgid "%1$s active, %2$s idle, %3$s in total"
 msgstr "%1$s aktiv, %2$s untätig, %3$s insgesamt"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:677
+#: includes/Metrics/RuntimeDiagnosticsService.php:681
 msgid "Highest number of active processes"
 msgstr "Höchstzahl aktiver Prozesse"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:681
+#: includes/Metrics/RuntimeDiagnosticsService.php:685
 msgid "Process limit reached (pm.max_children)"
 msgstr "Prozesslimit erreicht (pm.max_children)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:685
+#: includes/Metrics/RuntimeDiagnosticsService.php:689
 msgid "Listen queue now / highest"
 msgstr "Warteschlange aktuell / höchste"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:689
+#: includes/Metrics/RuntimeDiagnosticsService.php:693
 msgid "Slow requests (request_slowlog_timeout)"
 msgstr "Langsame Anfragen (request_slowlog_timeout)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:692
+#: includes/Metrics/RuntimeDiagnosticsService.php:696
 msgid "Accepted connections"
 msgstr "Angenommene Verbindungen"
 
 #. translators: 1: date and time, 2: host name of the web node, 3: PHP SAPI.
-#: includes/Metrics/RuntimeDiagnosticsService.php:725
+#: includes/Metrics/RuntimeDiagnosticsService.php:729
 msgid "%1$s, %2$s (%3$s)"
 msgstr "%1$s, %2$s (%3$s)"
 
 #. translators: 1: median, 2: mean, 3: minimum, 4: maximum (all in milliseconds), 5: number of successful queries, 6: number of failed queries.
-#: includes/Metrics/RuntimeDiagnosticsService.php:732
+#: includes/Metrics/RuntimeDiagnosticsService.php:736
 msgid ""
 "Median %1$s ms, mean %2$s ms, minimum %3$s ms, maximum %4$s ms (%5$d "
 "queries, %6$d failed)"
@@ -3818,11 +3813,11 @@ msgstr ""
 "Median %1$s ms, Mittelwert %2$s ms, Minimum %3$s ms, Maximum %4$s ms (%5$d "
 "Abfragen, %6$d fehlgeschlagen)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:745
+#: includes/Metrics/RuntimeDiagnosticsService.php:749
 msgid "Measurements"
 msgstr "Messungen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:746
+#: includes/Metrics/RuntimeDiagnosticsService.php:750
 msgid ""
 "No measurement yet. Start one with the button under \"Measurement during "
 "operation\"."
@@ -3830,53 +3825,53 @@ msgstr ""
 "Noch keine Messung. Starten Sie eine mit dem Knopf unter „Messung im "
 "Betrieb“."
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:751
+#: includes/Metrics/RuntimeDiagnosticsService.php:755
 msgid "Database round trip (SELECT 1)"
 msgstr "Datenbank-Roundtrip (SELECT 1)"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:761
+#: includes/Metrics/RuntimeDiagnosticsService.php:765
 msgid "Open editor"
 msgstr "Editor öffnen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:762
+#: includes/Metrics/RuntimeDiagnosticsService.php:766
 msgid "Save"
 msgstr "Speichern"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:763
+#: includes/Metrics/RuntimeDiagnosticsService.php:767
 msgid "Autosave"
 msgstr "Automatisches Speichern"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:764
+#: includes/Metrics/RuntimeDiagnosticsService.php:768
 msgid "Media upload"
 msgstr "Medienupload"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:767
+#: includes/Metrics/RuntimeDiagnosticsService.php:771
 msgid "without running analysis"
 msgstr "ohne laufende Analyse"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:768
+#: includes/Metrics/RuntimeDiagnosticsService.php:772
 msgid "during an analysis"
 msgstr "während einer Analyse"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:780
+#: includes/Metrics/RuntimeDiagnosticsService.php:784
 msgid "Sampling"
 msgstr "Messung"
 
 #. translators: 1: start date and time, 2: end date and time.
-#: includes/Metrics/RuntimeDiagnosticsService.php:784
+#: includes/Metrics/RuntimeDiagnosticsService.php:788
 msgid "Active since %1$s until %2$s"
 msgstr "Aktiv seit %1$s bis %2$s"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:788
+#: includes/Metrics/RuntimeDiagnosticsService.php:792
 msgid "Not active"
 msgstr "Nicht aktiv"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:792
+#: includes/Metrics/RuntimeDiagnosticsService.php:796
 msgid "No samples yet"
 msgstr "Noch keine Messwerte"
 
 #. translators: 1: number of requests, 2: average milliseconds, 3: 95th percentile statement, 4: maximum milliseconds, 5: average database queries.
-#: includes/Metrics/RuntimeDiagnosticsService.php:809
+#: includes/Metrics/RuntimeDiagnosticsService.php:813
 msgid ""
 "%1$s requests, average %2$s ms, %3$s, maximum %4$s ms, average %5$s database "
 "queries"
@@ -3885,34 +3880,34 @@ msgstr ""
 "Datenbankabfragen"
 
 #. translators: %s: bucket bound in milliseconds.
-#: includes/Metrics/RuntimeDiagnosticsService.php:815
+#: includes/Metrics/RuntimeDiagnosticsService.php:819
 msgid "95 %% below %s ms"
 msgstr "95 %% unter %s ms"
 
 #. translators: %s: largest bucket bound in milliseconds.
-#: includes/Metrics/RuntimeDiagnosticsService.php:820
+#: includes/Metrics/RuntimeDiagnosticsService.php:824
 msgid "more than 5 %% above %s ms"
 msgstr "mehr als 5 %% über %s ms"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:831
+#: includes/Metrics/RuntimeDiagnosticsService.php:835
 msgid "Response times of editorial requests"
 msgstr "Antwortzeiten redaktioneller Anfragen"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:930
+#: includes/Metrics/RuntimeDiagnosticsService.php:934
 msgid "GET_LOCK was refused or a second simultaneous lock is not supported"
 msgstr ""
 "GET_LOCK wurde abgelehnt oder eine zweite gleichzeitige Sperre wird nicht "
 "unterstützt"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:936
+#: includes/Metrics/RuntimeDiagnosticsService.php:940
 msgid "the lock was not visible as owned by this connection"
 msgstr "die Sperre war nicht als Eigentum dieser Verbindung sichtbar"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:940
+#: includes/Metrics/RuntimeDiagnosticsService.php:944
 msgid "RELEASE_LOCK did not release the lock"
 msgstr "RELEASE_LOCK hat die Sperre nicht freigegeben"
 
-#: includes/Metrics/RuntimeDiagnosticsService.php:943
+#: includes/Metrics/RuntimeDiagnosticsService.php:947
 msgid "Works (acquired, verified on the same connection, released)"
 msgstr ""
 "Funktioniert (gesetzt, auf derselben Verbindung bestätigt, freigegeben)"
@@ -9787,6 +9782,9 @@ msgstr "Langsamste Laufzeit"
 #: templates/widgets/storage-analysis-batch-performance-widget.php:22
 msgid "Last execution"
 msgstr "Letzte Ausführung"
+
+#~ msgid "Updates are available: core %1$d, plugins %2$d, themes %3$d."
+#~ msgstr "Es stehen Updates an: Core %1$d, Plugins %2$d, Themes %3$d."
 
 #~ msgid ""
 #~ "Note: Assigned quota (%1$s) exceeds the available storage space on the "
