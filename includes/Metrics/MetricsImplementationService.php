@@ -1790,7 +1790,7 @@ class MetricsImplementationService {
         $siteOverview = is_array($state['site_overview'] ?? null) ? (array)$state['site_overview'] : [];
         $networkStorageUsage = $this->finalizeDashboardBatchStorageUsage((array)($state['network_storage_usage'] ?? []));
         $editorUsage = $this->finalizeDashboardBatchEditorUsage((array)($state['editor_usage'] ?? []));
-        $recentSites = array_slice($siteOverview, 0, $this->getSiteTableMaxRows());
+        $recentSites = array_slice($this->sortFormattedSitesByRegistered($siteOverview), 0, $this->getSiteTableMaxRows());
         $recentlyUpdatedSites = $this->sortFormattedSitesByActivity($siteOverview, 'DESC');
         $inactiveSites = $this->sortFormattedSitesByActivity($siteOverview, 'ASC');
 
@@ -9640,6 +9640,24 @@ class MetricsImplementationService {
         }
 
         return (int)$right['last_updated_timestamp'] <=> (int)$left['last_updated_timestamp'];
+    }
+
+    /** Newest sites first; the batch overview is collected in site ID order. */
+    protected function sortFormattedSitesByRegistered(array $sites): array {
+        $results = array_values($sites);
+        usort($results, [$this, 'compareSitesByRegistered']);
+
+        return $results;
+    }
+
+    protected function compareSitesByRegistered(array $left, array $right): int {
+        $comparison = (int)($right['registered_timestamp'] ?? 0) <=> (int)($left['registered_timestamp'] ?? 0);
+
+        if ($comparison !== 0) {
+            return $comparison;
+        }
+
+        return (int)($right['id'] ?? 0) <=> (int)($left['id'] ?? 0);
     }
 
     protected function sortFormattedSitesByActivity(array $sites, string $direction): array {

@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-11T16:50:52+00:00\n"
+"POT-Creation-Date: 2026-12-14T09:16:09+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -117,7 +117,7 @@ msgstr "Multisite Manager"
 #: includes/Dashboard.php:395 includes/Settings.php:3588
 #: includes/WebsiteStatusReportService.php:545
 #: includes/WebsiteStatusReportService.php:563
-#: includes/Widgets/Widgets.php:1362 includes/Widgets/Widgets.php:1448
+#: includes/Widgets/Widgets.php:1377 includes/Widgets/Widgets.php:1463
 msgid "Dashboard"
 msgstr "Dashboard"
 
@@ -224,8 +224,8 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: includes/Config.php:430 includes/Settings.php:171
-#: includes/Widgets/SiteOverviewWidget.php:132 includes/Widgets/Widgets.php:487
-#: includes/Widgets/Widgets.php:600 templates/site-details-page.php:64
+#: includes/Widgets/SiteOverviewWidget.php:132 includes/Widgets/Widgets.php:491
+#: includes/Widgets/Widgets.php:606 templates/site-details-page.php:64
 msgid "Registered"
 msgstr "Registriert"
 
@@ -1034,7 +1034,7 @@ msgstr ""
 #: includes/Widgets/StatusWidget.php:102
 #: includes/Widgets/WebsiteStatusHistoryWidget.php:31
 #: includes/Widgets/WebsiteStatusWidget.php:49
-#: includes/Widgets/Widgets.php:1618
+#: includes/Widgets/Widgets.php:1633
 msgid "Archived"
 msgstr "Archiviert"
 
@@ -1045,7 +1045,7 @@ msgstr "Archiviert"
 #: includes/Metrics/MetricsServiceSiteTrait.php:209
 #: includes/Widgets/WebsiteStatusHistoryWidget.php:32
 #: includes/Widgets/WebsiteStatusWidget.php:52
-#: includes/Widgets/Widgets.php:1636
+#: includes/Widgets/Widgets.php:1651
 msgid "Blocked"
 msgstr "Gesperrt"
 
@@ -1213,8 +1213,8 @@ msgstr "Es liegen noch keine Ergebnisse vor."
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1744
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1825
 #: includes/Widgets/SiteOverviewWidget.php:222
-#: includes/Widgets/Widgets.php:1321 includes/Widgets/Widgets.php:1554
-#: includes/Widgets/Widgets.php:1781 includes/Widgets/Widgets.php:1789
+#: includes/Widgets/Widgets.php:1336 includes/Widgets/Widgets.php:1569
+#: includes/Widgets/Widgets.php:1796 includes/Widgets/Widgets.php:1804
 #: templates/site-storage-analysis-page.php:92
 msgid "Unknown"
 msgstr "Unbekannt"
@@ -1323,26 +1323,26 @@ msgid "No themes found."
 msgstr "Keine Themes gefunden."
 
 #: includes/Dashboard.php:628 includes/Settings.php:2748
-#: includes/Widgets/Widgets.php:1139
+#: includes/Widgets/Widgets.php:1154
 msgid "First page"
 msgstr "Erste Seite"
 
 #: includes/Dashboard.php:629 includes/Settings.php:2749
-#: includes/Widgets/PluginUsageWidget.php:700 includes/Widgets/Widgets.php:1140
-#: includes/Widgets/Widgets.php:1955
+#: includes/Widgets/PluginUsageWidget.php:700 includes/Widgets/Widgets.php:1155
+#: includes/Widgets/Widgets.php:1970
 #: templates/shortcode-block-analysis-page.php:340
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
 #: includes/Dashboard.php:630 includes/Settings.php:2759
-#: includes/Widgets/PluginUsageWidget.php:709 includes/Widgets/Widgets.php:1150
-#: includes/Widgets/Widgets.php:1957
+#: includes/Widgets/PluginUsageWidget.php:709 includes/Widgets/Widgets.php:1165
+#: includes/Widgets/Widgets.php:1972
 #: templates/shortcode-block-analysis-page.php:344
 msgid "Next page"
 msgstr "Nächste Seite"
 
 #: includes/Dashboard.php:631 includes/Settings.php:2760
-#: includes/Widgets/Widgets.php:1151
+#: includes/Widgets/Widgets.php:1166
 msgid "Last page"
 msgstr "Letzte Seite"
 
@@ -1591,7 +1591,7 @@ msgid "Technically unreachable"
 msgstr "Technisch nicht erreichbar"
 
 #: includes/Dashboard.php:1535 includes/Widgets/SiteOverviewWidget.php:135
-#: includes/Widgets/Widgets.php:579
+#: includes/Widgets/Widgets.php:583
 msgid "Archived since"
 msgstr "Archiviert seit"
 
@@ -1599,7 +1599,7 @@ msgstr "Archiviert seit"
 msgid "Archived by"
 msgstr "Archiviert von"
 
-#: includes/Dashboard.php:1546 includes/Widgets/Widgets.php:580
+#: includes/Dashboard.php:1546 includes/Widgets/Widgets.php:584
 msgid "Blocked since"
 msgstr "Gesperrt seit"
 
@@ -1643,7 +1643,7 @@ msgid "Search website by title or URL"
 msgstr "Website nach Titel oder URL suchen"
 
 #: includes/Dashboard.php:1626 includes/Widgets/SiteOverviewWidget.php:131
-#: includes/Widgets/Widgets.php:659 templates/site-details-page.php:213
+#: includes/Widgets/Widgets.php:674 templates/site-details-page.php:213
 msgid "Operational status"
 msgstr "Betriebsstatus"
 
@@ -1653,10 +1653,10 @@ msgstr "Betriebsstatus"
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:227
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:233
 #: includes/Presentation/StatusFormatter.php:45
-#: includes/WebsiteStatusReportService.php:509 includes/Widgets/Widgets.php:679
-#: includes/Widgets/Widgets.php:680 includes/Widgets/Widgets.php:736
-#: includes/Widgets/Widgets.php:738 includes/Widgets/Widgets.php:739
-#: includes/Widgets/Widgets.php:1588 templates/site-details-page.php:189
+#: includes/WebsiteStatusReportService.php:509 includes/Widgets/Widgets.php:694
+#: includes/Widgets/Widgets.php:695 includes/Widgets/Widgets.php:751
+#: includes/Widgets/Widgets.php:753 includes/Widgets/Widgets.php:754
+#: includes/Widgets/Widgets.php:1603 templates/site-details-page.php:189
 #: templates/site-details-page.php:190
 #: templates/site-storage-attachment-debug.php:80
 #: templates/site-storage-attachment-debug.php:81
@@ -1726,7 +1726,7 @@ msgstr "HTTP-Fehlversuche in Folge"
 msgid "Monitoring note"
 msgstr "Monitoring-Notiz"
 
-#: includes/Dashboard.php:1685 includes/Widgets/Widgets.php:1568
+#: includes/Dashboard.php:1685 includes/Widgets/Widgets.php:1583
 #: templates/site-details-page.php:156
 msgid "No note"
 msgstr "Keine Notiz"
@@ -1783,13 +1783,13 @@ msgstr "Ungültige Status-Aktion."
 msgid "The main site cannot be changed in this way."
 msgstr "Die Hauptsite kann nicht auf diese Weise geändert werden."
 
-#: includes/Dashboard.php:2389 includes/Widgets/Widgets.php:1383
-#: includes/Widgets/Widgets.php:1475
+#: includes/Dashboard.php:2389 includes/Widgets/Widgets.php:1398
+#: includes/Widgets/Widgets.php:1490
 msgid "Archive"
 msgstr "Archivieren"
 
-#: includes/Dashboard.php:2390 includes/Widgets/Widgets.php:1390
-#: includes/Widgets/Widgets.php:1476
+#: includes/Dashboard.php:2390 includes/Widgets/Widgets.php:1405
+#: includes/Widgets/Widgets.php:1491
 msgid "Block"
 msgstr "Sperren"
 
@@ -2011,7 +2011,7 @@ msgstr "Aktualisieren"
 #: includes/Metrics/MetricsImplementationService.php:9320
 #: includes/NetworkUsersListTable.php:357
 #: includes/NetworkUsersListTable.php:378
-#: includes/Widgets/PluginUsageWidget.php:145 includes/Widgets/Widgets.php:1627
+#: includes/Widgets/PluginUsageWidget.php:145 includes/Widgets/Widgets.php:1642
 #: templates/site-details-page.php:566 templates/site-details-page.php:775
 #: templates/site-storage-analysis-page.php:758
 #: templates/site-storage-analysis-page.php:835
@@ -2030,7 +2030,7 @@ msgstr "Neue Version %s verfügbar."
 #: includes/Dashboard.php:4264 includes/Settings.php:3590
 #: includes/Settings.php:3999 includes/Widgets/PluginUsageWidget.php:269
 #: includes/Widgets/PluginUsageWidget.php:282
-#: includes/Widgets/PluginUsageWidget.php:594 includes/Widgets/Widgets.php:1441
+#: includes/Widgets/PluginUsageWidget.php:594 includes/Widgets/Widgets.php:1456
 #: templates/site-storage-analysis-page.php:26
 msgid "Details"
 msgstr "Details"
@@ -2052,7 +2052,7 @@ msgid "Delete theme"
 msgstr "Theme löschen"
 
 #. translators: %d: user ID.
-#: includes/Dashboard.php:4416 includes/Widgets/Widgets.php:1560
+#: includes/Dashboard.php:4416 includes/Widgets/Widgets.php:1575
 msgid "User-ID %d"
 msgstr "Benutzer-ID %d"
 
@@ -2391,12 +2391,12 @@ msgid "Not directly assigned"
 msgstr "Nicht direkt zugeordnet"
 
 #: includes/Metrics/MetricsImplementationService.php:3146
-#: includes/Metrics/MetricsImplementationService.php:11029
+#: includes/Metrics/MetricsImplementationService.php:11047
 msgid "Classic Editor"
 msgstr "Classic Editor"
 
 #: includes/Metrics/MetricsImplementationService.php:3152
-#: includes/Metrics/MetricsImplementationService.php:11035
+#: includes/Metrics/MetricsImplementationService.php:11053
 msgid "Block Editor"
 msgstr "Block Editor"
 
@@ -2941,7 +2941,7 @@ msgid "Widgets"
 msgstr "Widgets"
 
 #: includes/Metrics/MetricsImplementationService.php:9086
-#: includes/Widgets/Widgets.php:884
+#: includes/Widgets/Widgets.php:899
 msgid "Other"
 msgstr "Sonstige"
 
@@ -2956,17 +2956,17 @@ msgstr "(leer)"
 #: includes/Metrics/MetricsImplementationService.php:9328
 #: includes/Settings.php:1491
 #: includes/Widgets/WebsiteStatusHistoryWidget.php:30
-#: includes/Widgets/Widgets.php:1645
+#: includes/Widgets/Widgets.php:1660
 msgid "Active"
 msgstr "Aktiv"
 
 #: includes/Metrics/MetricsImplementationService.php:9336
-#: includes/Widgets/Widgets.php:1653
+#: includes/Widgets/Widgets.php:1668
 msgid "Public"
 msgstr "Öffentlich"
 
 #: includes/Metrics/MetricsImplementationService.php:9337
-#: includes/Widgets/Widgets.php:1660
+#: includes/Widgets/Widgets.php:1675
 msgid "Not public"
 msgstr "Nicht öffentlich"
 
@@ -2991,31 +2991,31 @@ msgstr "Nicht genutzt"
 msgid "Block theme"
 msgstr "Block Theme"
 
-#: includes/Metrics/MetricsImplementationService.php:10076
+#: includes/Metrics/MetricsImplementationService.php:10094
 msgid "Dashboard metric statistics disabled"
 msgstr "Dashboard-Metrikstatistik deaktiviert"
 
-#: includes/Metrics/MetricsImplementationService.php:10077
+#: includes/Metrics/MetricsImplementationService.php:10095
 msgid "Daily dashboard metric statistics"
 msgstr "Tägliche Dashboard-Metrikstatistik"
 
-#: includes/Metrics/MetricsImplementationService.php:10078
+#: includes/Metrics/MetricsImplementationService.php:10096
 msgid "Monthly dashboard metric statistics"
 msgstr "Monatliche Dashboard-Metrikstatistik"
 
-#: includes/Metrics/MetricsImplementationService.php:10079
+#: includes/Metrics/MetricsImplementationService.php:10097
 msgid "Weekly dashboard metric statistics"
 msgstr "Wöchentliche Dashboard-Metrikstatistik"
 
 #. translators: 1: smallest storage quota of a website, 2: largest storage quota of a website.
 #. translators: 1: lower bound of a size class, 2: its upper bound, e.g. "1 GB to 5 GB".
-#: includes/Metrics/MetricsImplementationService.php:10963
+#: includes/Metrics/MetricsImplementationService.php:10981
 #: includes/Widgets/NetworkStorageUsageWidget.php:247
 msgid "%1$s to %2$s"
 msgstr "%1$s bis %2$s"
 
 #. translators: %s: sum of measured storage sizes.
-#: includes/Metrics/MetricsImplementationService.php:10971
+#: includes/Metrics/MetricsImplementationService.php:10989
 msgid "At least %s"
 msgstr "Mindestens %s"
 
@@ -4141,13 +4141,13 @@ msgstr "Anzeigen:"
 #. translators: %d: number of rows shown by default.
 #: includes/NetworkUsersListTable.php:92
 #: includes/Widgets/PluginUsageWidget.php:180
-#: includes/Widgets/PluginUsageWidget.php:443 includes/Widgets/Widgets.php:1069
+#: includes/Widgets/PluginUsageWidget.php:443 includes/Widgets/Widgets.php:1084
 msgid "Default (%d)"
 msgstr "Standard (%d)"
 
 #: includes/NetworkUsersListTable.php:98 includes/NetworkUsersListTable.php:380
 #: includes/Settings.php:2702 includes/Widgets/PluginUsageWidget.php:160
-#: includes/Widgets/Widgets.php:1075
+#: includes/Widgets/Widgets.php:1090
 #: templates/site-storage-analysis-page.php:760
 #: templates/site-storage-analysis-page.php:855
 #: templates/site-storage-analysis-page.php:878
@@ -4173,8 +4173,8 @@ msgstr "Auswahl"
 msgid "Bulk actions"
 msgstr "Aktionen"
 
-#: includes/NetworkUsersListTable.php:485 includes/Widgets/Widgets.php:1352
-#: includes/Widgets/Widgets.php:1444
+#: includes/NetworkUsersListTable.php:485 includes/Widgets/Widgets.php:1367
+#: includes/Widgets/Widgets.php:1459
 #: templates/site-storage-analysis-page.php:30
 #: templates/site-storage-attachment-debug.php:74
 #: templates/site-storage-attachment-debug.php:124
@@ -5002,7 +5002,7 @@ msgid "Set up analyses"
 msgstr "Analyse starten"
 
 #: includes/Settings.php:2742 includes/Widgets/PluginUsageWidget.php:329
-#: includes/Widgets/PluginUsageWidget.php:476 includes/Widgets/Widgets.php:1133
+#: includes/Widgets/PluginUsageWidget.php:476 includes/Widgets/Widgets.php:1148
 #: templates/site-storage-analysis-page.php:341
 #: templates/site-storage-analysis-page.php:413
 #: templates/site-storage-analysis-page.php:455
@@ -5016,14 +5016,14 @@ msgid "Pagination"
 msgstr "Seitennavigation"
 
 #. translators: %s: number of websites.
-#: includes/Settings.php:2744 includes/Widgets/Widgets.php:1135
+#: includes/Settings.php:2744 includes/Widgets/Widgets.php:1150
 msgid "%s website"
 msgid_plural "%s websites"
 msgstr[0] "%s Website"
 msgstr[1] "%s Websites"
 
 #. translators: 1: current page number, 2: total page count.
-#: includes/Settings.php:2756 includes/Widgets/Widgets.php:1147
+#: includes/Settings.php:2756 includes/Widgets/Widgets.php:1162
 msgid "Page %1$s of %2$s"
 msgstr "Seite %1$s von %2$s"
 
@@ -5077,7 +5077,7 @@ msgstr "Indizes"
 
 #: includes/Settings.php:2832 includes/WebsiteStatusReportService.php:398
 #: includes/WebsiteStatusReportService.php:426
-#: includes/WebsiteStatusReportService.php:445 includes/Widgets/Widgets.php:859
+#: includes/WebsiteStatusReportService.php:445 includes/Widgets/Widgets.php:874
 msgid "Total"
 msgstr "Gesamt"
 
@@ -5247,9 +5247,9 @@ msgstr "Alle sichtbaren Websites auswählen"
 #: includes/Settings.php:3315 includes/Settings.php:3341
 #: includes/Settings.php:3402 includes/Settings.php:3493
 #: includes/Settings.php:3547 includes/Settings.php:3566
-#: includes/Widgets/SiteOverviewWidget.php:130 includes/Widgets/Widgets.php:486
-#: includes/Widgets/Widgets.php:599 includes/Widgets/Widgets.php:658
-#: includes/Widgets/Widgets.php:719
+#: includes/Widgets/SiteOverviewWidget.php:130 includes/Widgets/Widgets.php:490
+#: includes/Widgets/Widgets.php:605 includes/Widgets/Widgets.php:673
+#: includes/Widgets/Widgets.php:734
 msgid "Site"
 msgstr "Site"
 
@@ -5922,13 +5922,13 @@ msgstr "Zeitpunkt"
 msgid "Event"
 msgstr "Ereignis"
 
-#: includes/Settings.php:4038 includes/Widgets/Widgets.php:660
-#: includes/Widgets/Widgets.php:723 templates/site-details-page.php:176
+#: includes/Settings.php:4038 includes/Widgets/Widgets.php:675
+#: includes/Widgets/Widgets.php:738 templates/site-details-page.php:176
 msgid "DNS"
 msgstr "DNS"
 
-#: includes/Settings.php:4039 includes/Widgets/Widgets.php:661
-#: includes/Widgets/Widgets.php:724 templates/site-details-page.php:177
+#: includes/Settings.php:4039 includes/Widgets/Widgets.php:676
+#: includes/Widgets/Widgets.php:739 templates/site-details-page.php:177
 msgid "HTTP"
 msgstr "HTTP"
 
@@ -6454,7 +6454,7 @@ msgstr "Default"
 #: includes/Widgets/MultisiteConfigurationWidget.php:54
 #: includes/Widgets/PluginKeyFiguresWidget.php:55
 #: includes/Widgets/SummaryWidget.php:57
-#: includes/Widgets/SystemStorageUsageWidget.php:250
+#: includes/Widgets/SystemStorageUsageWidget.php:247
 #: templates/site-details-page.php:107
 msgid "Plugins"
 msgstr "Plugins"
@@ -6462,7 +6462,7 @@ msgstr "Plugins"
 #: includes/ViewManager.php:301
 #: includes/Widgets/MultisiteConfigurationWidget.php:55
 #: includes/Widgets/SummaryWidget.php:66
-#: includes/Widgets/SystemStorageUsageWidget.php:251
+#: includes/Widgets/SystemStorageUsageWidget.php:248
 #: templates/theme-overview-page.php:29
 msgid "Themes"
 msgstr "Themes"
@@ -6948,8 +6948,8 @@ msgstr ""
 "Erste Auswertung der lokal verfügbaren und im Netzwerk verwendeten Plugins."
 
 #: includes/Widgets/PluginUsageWidget.php:129
-#: includes/Widgets/SiteOverviewWidget.php:117 includes/Widgets/Widgets.php:476
-#: includes/Widgets/Widgets.php:589
+#: includes/Widgets/SiteOverviewWidget.php:117 includes/Widgets/Widgets.php:480
+#: includes/Widgets/Widgets.php:595
 msgid "No entries available."
 msgstr "Keine Einträge vorhanden."
 
@@ -7072,21 +7072,21 @@ msgstr "WP ab: %s"
 msgid "PHP from: %s"
 msgstr "PHP ab: %s"
 
-#: includes/Widgets/PluginUsageWidget.php:656 includes/Widgets/Widgets.php:1914
+#: includes/Widgets/PluginUsageWidget.php:656 includes/Widgets/Widgets.php:1929
 msgid "Show websites"
 msgstr "Websites anzeigen"
 
-#: includes/Widgets/PluginUsageWidget.php:658 includes/Widgets/Widgets.php:1916
+#: includes/Widgets/PluginUsageWidget.php:658 includes/Widgets/Widgets.php:1931
 msgid "Hide websites"
 msgstr "Websites verbergen"
 
 #. translators: 1: number of previewed websites, 2: total number of websites.
-#: includes/Widgets/PluginUsageWidget.php:665 includes/Widgets/Widgets.php:1922
+#: includes/Widgets/PluginUsageWidget.php:665 includes/Widgets/Widgets.php:1937
 msgid "A preview of the first %1$s of %2$s websites is shown."
 msgstr "Es wird eine Vorschau der ersten %1$s von %2$s Websites angezeigt."
 
 #. translators: 1: current page number, 2: total number of pages.
-#: includes/Widgets/PluginUsageWidget.php:704 includes/Widgets/Widgets.php:1956
+#: includes/Widgets/PluginUsageWidget.php:704 includes/Widgets/Widgets.php:1971
 msgid "Page %1$d of %2$d"
 msgstr "Seite %1$d von %2$d"
 
@@ -7166,20 +7166,20 @@ msgstr ""
 msgid "No websites match “%s”."
 msgstr "Keine Website passt zu „%s“."
 
-#: includes/Widgets/SiteOverviewWidget.php:129 includes/Widgets/Widgets.php:657
+#: includes/Widgets/SiteOverviewWidget.php:129 includes/Widgets/Widgets.php:672
 msgid "Logo"
 msgstr "Logo"
 
-#: includes/Widgets/SiteOverviewWidget.php:133 includes/Widgets/Widgets.php:488
-#: includes/Widgets/Widgets.php:601 templates/site-details-page.php:68
+#: includes/Widgets/SiteOverviewWidget.php:133 includes/Widgets/Widgets.php:492
+#: includes/Widgets/Widgets.php:607 templates/site-details-page.php:68
 msgid "Last updated"
 msgstr "Zuletzt aktualisiert"
 
-#: includes/Widgets/SiteOverviewWidget.php:138 includes/Widgets/Widgets.php:581
+#: includes/Widgets/SiteOverviewWidget.php:138 includes/Widgets/Widgets.php:585
 msgid "Marked for deletion since"
 msgstr "Zur Löschung markiert seit"
 
-#: includes/Widgets/SiteOverviewWidget.php:140 includes/Widgets/Widgets.php:489
+#: includes/Widgets/SiteOverviewWidget.php:140 includes/Widgets/Widgets.php:493
 #: templates/site-details-page.php:60
 msgid "Admin email"
 msgstr "Admin-E-Mail"
@@ -7460,18 +7460,14 @@ msgstr "Andere Daten auf dem Datenträger"
 msgid "Free storage"
 msgstr "Freier Speicher"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:159
-msgid "A new measurement is running."
-msgstr "Eine neue Messung läuft."
-
 #. translators: %d: number of websites without a storage value.
-#: includes/Widgets/SystemStorageUsageWidget.php:165
+#: includes/Widgets/SystemStorageUsageWidget.php:162
 msgid "The uploads of %d website are not included yet."
 msgid_plural "The uploads of %d websites are not included yet."
 msgstr[0] "Die Uploads von %d Website sind noch nicht enthalten."
 msgstr[1] "Die Uploads von %d Websites sind noch nicht enthalten."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:176
+#: includes/Widgets/SystemStorageUsageWidget.php:173
 msgid ""
 "The upload directories are on a different storage volume. The chart "
 "therefore shows no free space and no other data on the volume."
@@ -7479,7 +7475,7 @@ msgstr ""
 "Die Upload-Verzeichnisse liegen auf einem anderen Datenträger. Das Diagramm "
 "zeigt deshalb weder freien Speicher noch andere Daten auf dem Datenträger."
 
-#: includes/Widgets/SystemStorageUsageWidget.php:178
+#: includes/Widgets/SystemStorageUsageWidget.php:175
 msgid ""
 "The size of the storage volume cannot be determined on this server. The "
 "chart shows only the measured files."
@@ -7488,12 +7484,12 @@ msgstr ""
 "Diagramm zeigt nur die gemessenen Dateien."
 
 #. translators: %s: number of files or directories that could not be read.
-#: includes/Widgets/SystemStorageUsageWidget.php:184
+#: includes/Widgets/SystemStorageUsageWidget.php:181
 msgid "%s files or directories could not be read and are missing."
 msgstr "%s Dateien oder Verzeichnisse konnten nicht gelesen werden und fehlen."
 
 #. translators: 1: sum of all website storage quotas, 2: size of the storage volume.
-#: includes/Widgets/SystemStorageUsageWidget.php:220
+#: includes/Widgets/SystemStorageUsageWidget.php:217
 msgid ""
 "The assigned quota (%1$s) exceeds the available storage space on the system "
 "(%2$s)."
@@ -7502,28 +7498,28 @@ msgstr ""
 "Speicherplatz des Systems (%2$s)."
 
 #. translators: 1: used storage label, 2: maximum storage label, 3: used percentage.
-#: includes/Widgets/SystemStorageUsageWidget.php:232
+#: includes/Widgets/SystemStorageUsageWidget.php:229
 msgid "%1$s of %2$s used (%3$d%%)"
 msgstr "%1$s von %2$s belegt (%3$d%%)"
 
 #. translators: %s: total size of the measured WordPress files.
-#: includes/Widgets/SystemStorageUsageWidget.php:241
+#: includes/Widgets/SystemStorageUsageWidget.php:238
 msgid "WordPress files: %s"
 msgstr "WordPress-Dateien: %s"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:249
+#: includes/Widgets/SystemStorageUsageWidget.php:246
 msgid "WordPress core"
 msgstr "WordPress-Core"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:252
+#: includes/Widgets/SystemStorageUsageWidget.php:249
 msgid "Log files"
 msgstr "Logdateien"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:253
+#: includes/Widgets/SystemStorageUsageWidget.php:250
 msgid "Uploads"
 msgstr "Uploads"
 
-#: includes/Widgets/SystemStorageUsageWidget.php:254
+#: includes/Widgets/SystemStorageUsageWidget.php:251
 msgid "Other WordPress files"
 msgstr "Sonstige WordPress-Dateien"
 
@@ -7743,87 +7739,91 @@ msgid_plural "%d websites use this theme."
 msgstr[0] "%d Website nutzt dieses Theme."
 msgstr[1] "%d Websites nutzen dieses Theme."
 
-#: includes/Widgets/Widgets.php:603
+#: includes/Widgets/Widgets.php:609
 msgid "By"
 msgstr "Von"
 
-#: includes/Widgets/Widgets.php:604 includes/Widgets/Widgets.php:666
+#: includes/Widgets/Widgets.php:610 includes/Widgets/Widgets.php:681
 #: templates/site-details-page.php:151
 msgid "Note"
 msgstr "Notiz"
 
-#: includes/Widgets/Widgets.php:646
-msgid "No problematic websites found."
-msgstr "Keine problematischen Websites vorhanden."
-
-#: includes/Widgets/Widgets.php:662
-msgid "Last check"
-msgstr "Letzte Prüfung"
-
-#: includes/Widgets/Widgets.php:664
+#: includes/Widgets/Widgets.php:650
 msgid "DNS missing since"
 msgstr "DNS fehlerhaft seit"
 
-#: includes/Widgets/Widgets.php:709
+#: includes/Widgets/Widgets.php:652
+msgid "Status since"
+msgstr "Status seit"
+
+#: includes/Widgets/Widgets.php:661
+msgid "No problematic websites found."
+msgstr "Keine problematischen Websites vorhanden."
+
+#: includes/Widgets/Widgets.php:677
+msgid "Last check"
+msgstr "Letzte Prüfung"
+
+#: includes/Widgets/Widgets.php:724
 msgid ""
 "There have been no new technical warnings since the last monitoring run."
 msgstr ""
 "Seit dem letzten Monitoring-Lauf gibt es keine neuen technischen Warnungen."
 
-#: includes/Widgets/Widgets.php:720
+#: includes/Widgets/Widgets.php:735
 msgid "New operational status"
 msgstr "Neuer Betriebsstatus"
 
-#: includes/Widgets/Widgets.php:721 templates/site-details-page.php:178
+#: includes/Widgets/Widgets.php:736 templates/site-details-page.php:178
 msgid "Previous status"
 msgstr "Vorheriger Status"
 
-#: includes/Widgets/Widgets.php:722
+#: includes/Widgets/Widgets.php:737
 msgid "Changed at"
 msgstr "Geändert am"
 
 #. translators: 1: name of a pie slice, 2: its value, 3: its share in percent.
-#: includes/Widgets/Widgets.php:830
+#: includes/Widgets/Widgets.php:845
 msgid "%1$s: %2$s, %3$s %%"
 msgstr "%1$s: %2$s, %3$s %%"
 
 #. translators: %s: list of slices with their share, e.g. "Active 80 %, Archived 20 %".
-#: includes/Widgets/Widgets.php:874
+#: includes/Widgets/Widgets.php:889
 msgid "Shares: %s"
 msgstr "Anteile: %s"
 
-#: includes/Widgets/Widgets.php:878
+#: includes/Widgets/Widgets.php:893
 msgid "Legend with values"
 msgstr "Legende mit Werten"
 
 #. translators: %d: number of websites.
-#: includes/Widgets/Widgets.php:990
+#: includes/Widgets/Widgets.php:1005
 msgctxt "website count in usage chart"
 msgid "%d website"
 msgid_plural "%d websites"
 msgstr[0] "%d Website"
 msgstr[1] "%d Websites"
 
-#: includes/Widgets/Widgets.php:1369 includes/Widgets/Widgets.php:1451
+#: includes/Widgets/Widgets.php:1384 includes/Widgets/Widgets.php:1466
 msgid "Open"
 msgstr "Aufrufen"
 
-#: includes/Widgets/Widgets.php:1400 includes/Widgets/Widgets.php:1409
-#: includes/Widgets/Widgets.php:1482 includes/Widgets/Widgets.php:1489
+#: includes/Widgets/Widgets.php:1415 includes/Widgets/Widgets.php:1424
+#: includes/Widgets/Widgets.php:1497 includes/Widgets/Widgets.php:1504
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: includes/Widgets/Widgets.php:1416 includes/Widgets/Widgets.php:1490
+#: includes/Widgets/Widgets.php:1431 includes/Widgets/Widgets.php:1505
 msgid "Mark for deletion"
 msgstr "Zum Löschen markieren"
 
-#: includes/Widgets/Widgets.php:1507 includes/Widgets/Widgets.php:1536
+#: includes/Widgets/Widgets.php:1522 includes/Widgets/Widgets.php:1551
 #: templates/dashboard-page.php:56 templates/site-details-page.php:876
 #: templates/site-overview-page.php:64
 msgid "Permanently delete site"
 msgstr "Site endgültig löschen"
 
-#: includes/Widgets/Widgets.php:1773 templates/site-details-page.php:47
+#: includes/Widgets/Widgets.php:1788 templates/site-details-page.php:47
 #: templates/site-storage-analysis-page.php:132
 msgid "No logo"
 msgstr "Kein Logo"
@@ -9874,6 +9874,9 @@ msgstr "Langsamste Laufzeit"
 #: templates/widgets/storage-analysis-batch-performance-widget.php:22
 msgid "Last execution"
 msgstr "Letzte Ausführung"
+
+#~ msgid "A new measurement is running."
+#~ msgstr "Eine neue Messung läuft."
 
 #~ msgid "Old analysis data could not be removed."
 #~ msgstr "Alte Analysedaten konnten nicht entfernt werden."

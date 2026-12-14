@@ -468,16 +468,20 @@ abstract class Widgets {
         $defaultPerPage = max(1, (int)($args['default_per_page'] ?? 10));
         $sortKey = $this->normalizeSiteTableSortKey((string)($args['sort_key'] ?? 'name'));
         $sortDirection = strtolower((string)($args['sort_direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
-        $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage);
+        // Rows are sorted on the server across all pages; sorting only the
+        // rows of the current page in the browser would show a wrong order.
+        $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage, $sortKey, $sortDirection);
         $sites = $serverPagination['sites'];
         $perPage = $serverPagination['per_page'];
+        $sortKey = $serverPagination['sort_key'];
+        $sortDirection = $serverPagination['sort_direction'];
 
         if (empty($sites)) {
             return $this->renderNotice(__('No entries available.', 'rrze-multisite-manager'));
         }
 
         ob_start();
-        echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
+        echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-server-sorted" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top">';
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
@@ -581,16 +585,18 @@ abstract class Widgets {
             'deleted' => [__('Marked for deletion since', 'rrze-multisite-manager'), 'deleted_at'],
         ];
         [$statusLabel, $statusMetaKey] = $statusDefinitions[$statusType] ?? $statusDefinitions['archive'];
-        $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage);
+        $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage, $sortKey, $sortDirection);
         $sites = $serverPagination['sites'];
         $perPage = $serverPagination['per_page'];
+        $sortKey = $serverPagination['sort_key'];
+        $sortDirection = $serverPagination['sort_direction'];
 
         if (empty($sites)) {
             return $this->renderNotice(__('No entries available.', 'rrze-multisite-manager'));
         }
 
         ob_start();
-        echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
+        echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-server-sorted rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top">';
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-status-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
@@ -636,7 +642,16 @@ abstract class Widgets {
         $sortKey = $this->normalizeSiteTableSortKey((string)($args['sort_key'] ?? 'name'));
         $sortDirection = strtolower((string)($args['sort_direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
         $topControlsHtml = (string)($args['top_controls_html'] ?? '');
-        $showDnsMissingSince = !empty($args['show_dns_missing_since']);
+        // Both columns show when the website entered its current operational
+        // status (MonitoringService sets the date on every status change).
+        $statusSinceLabel = '';
+
+        if (!empty($args['show_dns_missing_since'])) {
+            $statusSinceLabel = __('DNS missing since', 'rrze-multisite-manager');
+        } elseif (!empty($args['show_status_since'])) {
+            $statusSinceLabel = __('Status since', 'rrze-multisite-manager');
+        }
+
         $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage);
         $sites = $serverPagination['sites'];
         $perPage = $serverPagination['per_page'];
@@ -660,8 +675,8 @@ abstract class Widgets {
         echo '<th>' . esc_html__('DNS', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('HTTP', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Last check', 'rrze-multisite-manager') . '</th>';
-        if ($showDnsMissingSince) {
-            echo '<th>' . esc_html__('DNS missing since', 'rrze-multisite-manager') . '</th>';
+        if ($statusSinceLabel !== '') {
+            echo '<th>' . esc_html($statusSinceLabel) . '</th>';
         }
         echo '<th>' . esc_html__('Note', 'rrze-multisite-manager') . '</th>';
         echo '</tr></thead><tbody>';
@@ -679,7 +694,7 @@ abstract class Widgets {
             echo '<td>' . esc_html((string)($site['dns_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
             echo '<td>' . esc_html((string)($site['http_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
             echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['last_availability_check'] ?? ''))) . '</td>';
-            if ($showDnsMissingSince) {
+            if ($statusSinceLabel !== '') {
                 echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['operational_status_changed_at'] ?? ''))) . '</td>';
             }
             echo '<td>' . $this->renderStatusNote((string)($site['monitoring_note'] ?? '')) . '</td>';
