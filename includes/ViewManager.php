@@ -10,7 +10,7 @@ class ViewManager {
     // option name is kept from the first addition (monitoring widgets), so
     // installations that already got version 2 do not get it again.
     protected const WIDGET_DEFAULTS_VERSION_OPTION = 'rrze_multisite_manager_monitoring_widget_defaults_version';
-    protected const WIDGET_DEFAULTS_VERSION = 9;
+    protected const WIDGET_DEFAULTS_VERSION = 10;
     // Widgets added once to saved system views: version => view => anchor
     // widget ("after", or "before" to insert in front of it), new widgets
     // and optional view widths ("widths", only where none is stored yet;
@@ -46,6 +46,10 @@ class ViewManager {
         // Segmented bars of the websites with the most content (11.12.2026).
         9 => [
             'websites' => ['after' => 'top_posts_sites', 'widgets' => ['top_content_sites']],
+        ],
+        // Running and waiting background processes at the top of Monitoring (15.12.2026).
+        10 => [
+            'monitoring' => ['before' => 'summary', 'widgets' => ['running_processes', 'waiting_processes']],
         ],
     ];
 
@@ -337,6 +341,8 @@ class ViewManager {
                 'slug' => 'monitoring',
                 'label' => __('Monitoring', 'rrze-multisite-manager'),
                 'widgets' => [
+                    'running_processes',
+                    'waiting_processes',
                     'summary',
                     'website_status',
                     'status',

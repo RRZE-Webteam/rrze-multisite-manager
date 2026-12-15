@@ -17,7 +17,7 @@ This tab maintains defaults for dashboard tables, inactivity marking, and option
 
 The **Debugging** section has two independent switches, both disabled by default:
 
-* **Logging** (`debugging_logging`) sends informational messages to the `rrze.log.info` channel: start and end of network processes (dashboard metrics, availability checks) and the start and end of each website analysis, plus failures, aborts and recoveries.
+* **Logging** (`debugging_logging`) sends informational messages to the `rrze.log.info` channel: start and end of network processes (dashboard metrics, availability checks) and the start and end of each website analysis, the end of each storage-analysis slice with its reason, plus failures, aborts and recoveries.
 * **Fine-grained debugging** (`debugging_fine_grained`) additionally sends intermediate steps of background runs: storage-analysis phase transitions, per-slice continuation diagnostics, shared-batch invocations and queue handling, and assignment decisions. It has no effect while **Logging** is disabled.
 
 `LoggingService::info()` is used for the first group, `LoggingService::debug()` for the second. Errors and warnings (`rrze.log.error`, `rrze.log.warning`) are not affected by either switch.

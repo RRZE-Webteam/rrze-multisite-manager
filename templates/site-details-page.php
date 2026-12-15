@@ -439,12 +439,26 @@ defined('ABSPATH') || exit;
                 <?php } ?>
 
                 <?php if ($site_detail_current_section === 'image-sizes') { ?>
+                <?php $image_sizes = is_array($site_details['image_sizes'] ?? null) ? $site_details['image_sizes'] : []; ?>
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
                     <header class="rrze-msm-widget-header">
                         <h2><?php echo esc_html__('Registered image sizes', 'rrze-multisite-manager'); ?></h2>
-                        <p><?php echo esc_html__('The image sizes currently registered on this website are listed here from the actual runtime environment.', 'rrze-multisite-manager'); ?></p>
+                        <?php if (!empty($image_sizes['known']) && !empty($image_sizes['is_live'])) { ?>
+                            <p><?php echo esc_html__('The image sizes currently registered by WordPress, the theme and the plugins of this website.', 'rrze-multisite-manager'); ?></p>
+                        <?php } elseif (!empty($image_sizes['known'])) { ?>
+                            <p>
+                                <?php
+                                echo esc_html(sprintf(
+                                    /* translators: 1: date and time the list was recorded, 2: theme directory name. */
+                                    __('The image sizes registered by WordPress, the theme and the plugins of this website, as recorded the last time its admin area was opened (%1$s, theme %2$s).', 'rrze-multisite-manager'),
+                                    (int)$image_sizes['captured_at'] > 0 ? wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int)$image_sizes['captured_at']) : __('unknown', 'rrze-multisite-manager'),
+                                    (string)$image_sizes['theme']
+                                ));
+                                ?>
+                            </p>
+                        <?php } ?>
                     </header>
-                    <?php if (!empty($site_details['image_sizes']) && is_array($site_details['image_sizes'])) { ?>
+                    <?php if (!empty($image_sizes['rows']) && is_array($image_sizes['rows'])) { ?>
                         <table class="widefat striped rrze-msm-table">
                             <thead>
                                 <tr>
@@ -454,25 +468,26 @@ defined('ABSPATH') || exit;
                                     <th class="rrze-msm-col-numeric"><?php echo esc_html__('Height', 'rrze-multisite-manager'); ?></th>
                                     <th><?php echo esc_html__('Crop', 'rrze-multisite-manager'); ?></th>
                                     <th><?php echo esc_html__('Source', 'rrze-multisite-manager'); ?></th>
-                                    <th><?php echo esc_html__('Source', 'rrze-multisite-manager'); ?></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($site_details['image_sizes'] as $image_size) { ?>
+                                <?php foreach ($image_sizes['rows'] as $image_size) { ?>
                                     <tr>
                                         <td><strong><?php echo esc_html((string)($image_size['label'] ?? '')); ?></strong></td>
                                         <td><code><?php echo esc_html((string)($image_size['slug'] ?? '')); ?></code></td>
-                                        <td class="rrze-msm-col-numeric"><?php echo esc_html(number_format_i18n((int)($image_size['width'] ?? 0))); ?></td>
-                                        <td class="rrze-msm-col-numeric"><?php echo esc_html(number_format_i18n((int)($image_size['height'] ?? 0))); ?></td>
-                                        <td><?php echo esc_html((string)($image_size['crop'] ?? '')); ?></td>
+                                        <td class="rrze-msm-col-numeric"><?php echo !empty($image_size['has_dimensions']) ? esc_html(number_format_i18n((int)($image_size['width'] ?? 0))) : '–'; ?></td>
+                                        <td class="rrze-msm-col-numeric"><?php echo !empty($image_size['has_dimensions']) ? esc_html(number_format_i18n((int)($image_size['height'] ?? 0))) : '–'; ?></td>
+                                        <td><?php echo (string)($image_size['crop'] ?? '') !== '' ? esc_html((string)$image_size['crop']) : '–'; ?></td>
                                         <td><?php echo esc_html((string)($image_size['provider_type'] ?? '')); ?></td>
-                                        <td><?php echo !empty($image_size['providers']) ? esc_html(implode(', ', (array)$image_size['providers'])) : esc_html__('No direct assignment', 'rrze-multisite-manager'); ?></td>
                                     </tr>
                                 <?php } ?>
                             </tbody>
                         </table>
+                        <?php if (!empty($image_sizes['known']) && empty($image_sizes['is_live']) && empty($image_sizes['rows'][0]['has_dimensions'])) { ?>
+                            <p class="description"><?php echo esc_html__('Width, height and crop are recorded the next time the admin area of this website is opened.', 'rrze-multisite-manager'); ?></p>
+                        <?php } ?>
                     <?php } else { ?>
-                        <p><?php echo esc_html__('No registered image sizes could be determined for this website.', 'rrze-multisite-manager'); ?></p>
+                        <?php echo \RRZE\MultisiteManager\Support\WidgetMarkup::notice(__('The image sizes of this website are not known yet. They are recorded the next time the admin area of this website is opened, and again after a theme switch. This page runs in the network admin, where the theme and plugins of the main site are loaded, so it cannot read them itself.', 'rrze-multisite-manager'), 'info'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WidgetMarkup::notice() escapes all values. ?>
                     <?php } ?>
                 </section>
                 <?php } ?>

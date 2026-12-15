@@ -23,10 +23,11 @@ Key rules for this plugin:
 | `includes/` | PHP classes, services, schedulers, and widgets |
 | `includes/Metrics/` | Metrics facade, implementation, caches, detail, storage-analysis, plugin/theme usage-index and runtime-diagnostics services |
 | `includes/Analysis/` | Central analysis tables, content-analysis store and upgrade/maintenance lifecycle |
-| `includes/Support/` | Atomic locks, worker budget, worker runtime statistics and other shared helpers |
+| `includes/Support/` | Atomic locks, worker budget, worker runtime statistics, shared widget markup (`WidgetMarkup`: stat tiles, notices, ranked bars) and other shared helpers |
+| `includes/StorageAnalysisPage/` | Classes of the storage analysis page (context, permissions, URLs, header, tabs, cleanup categories, the configurable file table, file details, request handlers); the page controller is `includes/StorageAnalysisPage.php`. Unlike other pages, these classes build their markup themselves instead of using `templates/` |
 | `templates/` | PHP templates for pages and widgets |
 | `src/js/` | JavaScript source files |
-| `src/sass/` | Sass source files: `_settings.scss` holds only custom properties (colours, status colours, font size scale, light and dark mode); `rrze-multisite-manager.scss` only loads the partials; `global/` holds styles shared by several admin pages (`_global.scss` loads `_base.scss`, `_navigation.scss`, `_settings-page.scss`, `_network-users.scss`, `_processes.scss`, `_dark-mode.scss`, `_responsive.scss`, in this order) and is loaded after the widgets so that page-level rules can override widget rules; `widgets/` holds widget styles; `_icons.scss` and `_badges.scss` hold icons and badges |
+| `src/sass/` | Sass source files: `_settings.scss` holds only custom properties (colours, status colours, font size scale, light and dark mode); `rrze-multisite-manager.scss` only loads the partials; `global/` holds styles shared by several admin pages (`_global.scss` loads `_base.scss`, `_navigation.scss`, `_settings-page.scss`, `_network-users.scss`, `_processes.scss`, `_storage-analysis-page.scss`, `_notices.scss`, `_dark-mode.scss`, `_responsive.scss`, in this order) and is loaded after the widgets so that page-level rules can override widget rules; `widgets/` holds widget styles; `_icons.scss` and `_badges.scss` hold icons and badges |
 | `build/` | Generated JavaScript and CSS assets |
 | `languages/` | POT, PO, and MO language files |
 | `tests/` | WordPress PHPUnit tests (`tests/Unit/`) and isolated standalone regressions (`tests/Standalone/`) |

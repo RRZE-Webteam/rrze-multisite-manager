@@ -29,13 +29,13 @@ class MetricsImplementationService {
     use MetricsServiceThemeTrait;
 
     protected const SITE_TABLE_MAX_ROWS = 100;
-    protected const DASHBOARD_REFRESH_HOOK = 'rrze_msm_refresh_dashboard_metrics';
-    protected const DASHBOARD_COMPOSE_HOOK = 'rrze_msm_compose_dashboard_metrics';
+    public const DASHBOARD_REFRESH_HOOK = 'rrze_msm_refresh_dashboard_metrics';
+    public const DASHBOARD_COMPOSE_HOOK = 'rrze_msm_compose_dashboard_metrics';
     protected const DASHBOARD_COMPOSITION_WATCHDOG_HOOK = 'rrze_msm_watch_dashboard_metrics_composition';
     protected const DASHBOARD_REFRESH_SCHEDULE = 'rrze_msm_dashboard_metrics_cycle';
     protected const DASHBOARD_HISTORY_COMPACTION_HOOK = 'rrze_msm_compact_dashboard_metrics_history';
     protected const DASHBOARD_HISTORY_COMPACTION_SCHEDULE = 'rrze_msm_dashboard_metrics_history_cycle';
-    protected const DASHBOARD_HISTORY_RUN_STATE_OPTION = 'rrze_msm_dashboard_metrics_history_run_state';
+    public const DASHBOARD_HISTORY_RUN_STATE_OPTION = 'rrze_msm_dashboard_metrics_history_run_state';
     protected const DASHBOARD_SCHEDULING_ENABLED_OPTION = 'rrze_msm_dashboard_metrics_scheduling_enabled';
     protected const DETAIL_CACHE_MAINTENANCE_HOOK = 'rrze_msm_maintain_detail_cache';
     protected const DASHBOARD_CACHE_VERSION = 6;
@@ -51,8 +51,8 @@ class MetricsImplementationService {
     protected const STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE = 250;
     protected const STORAGE_ANALYSIS_CLEANUP_LOCK_OPTION = 'rrze_msm_storage_analysis_cleanup_lock';
     protected const STORAGE_ANALYSIS_CLEANUP_LOCK_TTL = 300;
-    protected const FULL_DATA_CLEANUP_HOOK = 'rrze_msm_run_full_data_cleanup';
-    protected const FULL_DATA_CLEANUP_STATE_OPTION = 'rrze_msm_full_data_cleanup_state';
+    public const FULL_DATA_CLEANUP_HOOK = 'rrze_msm_run_full_data_cleanup';
+    public const FULL_DATA_CLEANUP_STATE_OPTION = 'rrze_msm_full_data_cleanup_state';
     protected const FULL_DATA_CLEANUP_LOCK_OPTION = 'rrze_msm_full_data_cleanup_lock';
     protected const FULL_DATA_CLEANUP_BATCH_SIZE = 25;
     protected const FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE = 250;
@@ -117,6 +117,12 @@ class MetricsImplementationService {
     protected array $currentSiteStorageAnalysisAttachmentIndexBucketCache = [];
     protected ?array $themeSiteAggregate = null;
     protected ?int $dashboardSiteCount = null;
+    /** True while deleteSiteStorageItems() runs: result updates are written once at the end. */
+    protected bool $deletionStepActive = false;
+    /** @var array<string, mixed>|null Updated analysis result not yet written during a deletion step. */
+    protected ?array $deletionPendingAnalysis = null;
+    /** @var array<string, array<string, int>> Per deletion step: directory => [path => attachment ID]. */
+    protected array $deletionPathOwnersCache = [];
 
     public function __construct(?Settings $settings = null, ?Config $config = null) {
         $this->settings = $settings;
@@ -3729,52 +3735,50 @@ class MetricsImplementationService {
         return $results;
     }
 
+    /**
+     * Image sizes of the current website for the tab "Image sizes" of the
+     * website details. That page runs in the network admin, where the theme
+     * and plugins of the main site are loaded, so the live list would show
+     * the main site's sizes. Outside the website's own context the list the
+     * website stored itself is used (RegisteredImageSizeStore); without one,
+     * or after a theme switch, the sizes are unknown. Not cached: one option.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, known: bool, is_live: bool, captured_at: int, theme: string}
+     */
     protected function getCurrentSiteImageSizes(): array {
-        $cached = $this->getCachedCurrentSiteDetailSection('image_sizes');
-
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        global $_wp_additional_image_sizes;
-
-        $registeredSizes = function_exists('wp_get_registered_image_subsizes')
-            ? wp_get_registered_image_subsizes()
-            : [];
+        $record = (new RegisteredImageSizeStore())->getSizesForCurrentSite();
         $rows = [];
         $slug = '';
         $sizeData = [];
-        $crop = '';
 
-        if (!is_array($registeredSizes)) {
-            $registeredSizes = [];
+        if ($record === null) {
+            return ['rows' => [], 'known' => false, 'is_live' => false, 'captured_at' => 0, 'theme' => ''];
         }
 
-        foreach ($registeredSizes as $slug => $sizeData) {
-            if (!is_string($slug) || !is_array($sizeData)) {
-                continue;
-            }
-
-
-            $crop = $this->formatImageSizeCropValue($sizeData['crop'] ?? false);
-
+        foreach ((array)$record['sizes'] as $slug => $sizeData) {
+            $slug = (string)$slug;
+            $sizeData = is_array($sizeData) ? $sizeData : [];
             $rows[] = [
                 'slug' => $slug,
                 'label' => $this->formatImageSizeLabel($slug),
+                // Records stored before 1.4.15-44 hold no dimensions.
+                'has_dimensions' => array_key_exists('width', $sizeData),
                 'width' => (int)($sizeData['width'] ?? 0),
                 'height' => (int)($sizeData['height'] ?? 0),
-                'crop' => $crop,
+                'crop' => array_key_exists('crop', $sizeData) ? $this->formatImageSizeCropValue($sizeData['crop']) : '',
                 'provider_type' => $this->determineImageSizeProviderType($slug),
-                'providers' => [],
-                'is_reserved' => !empty($sizeData['crop']) || isset($_wp_additional_image_sizes[$slug]) || in_array($slug, get_intermediate_image_sizes(), true),
             ];
         }
 
         usort($rows, [self::class, 'compareImageSizeRows']);
 
-        $this->setCachedCurrentSiteDetailSection('image_sizes', $rows);
-
-        return $rows;
+        return [
+            'rows' => $rows,
+            'known' => true,
+            'is_live' => !empty($record['is_live']),
+            'captured_at' => (int)$record['captured_at'],
+            'theme' => (string)$record['theme'],
+        ];
     }
 
     protected function getPluginAuthorLabel(array $pluginData): string {
@@ -4837,6 +4841,10 @@ class MetricsImplementationService {
         return $this->mediaMetadataAnalysis->getAnalysis($siteId);
     }
 
+    public function getSiteMediaMetadataDisplayAnalysis(int $siteId): array {
+        return $this->mediaMetadataAnalysis->getDisplayAnalysis($siteId);
+    }
+
     public function runSiteMediaMetadataAnalysisBatch(int $siteId, bool $restart = false, string $assignmentMode = 'site'): array {
         return $this->mediaMetadataAnalysis->runBatch($siteId, $restart, $assignmentMode);
     }
@@ -4943,6 +4951,7 @@ class MetricsImplementationService {
             'orphan_files_without_content_matches' => (array)($scan['orphan_files_without_content_matches'] ?? []),
             'unregistered_image_size_variant_count' => (int)($scan['unregistered_image_size_variant_count'] ?? 0),
             'unregistered_image_size_variant_total_bytes' => (int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0),
+            'image_sizes_unknown' => !empty($scan['image_sizes_unknown']),
             'unregistered_image_size_variant_total_label' => $this->formatStorageAnalysisSize((int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0)),
             'largest_unregistered_image_size_variants' => (array)($scan['largest_unregistered_image_size_variants'] ?? []),
             'unregistered_image_size_variants_truncated' => !empty($scan['unregistered_image_size_variants_truncated']),
@@ -5108,6 +5117,7 @@ class MetricsImplementationService {
         );
         $bucketEntries = [];
         $registeredImageSizeSlugs = $this->getCurrentSiteRegisteredImageSizeSlugs();
+        $state['image_sizes_unknown'] = $registeredImageSizeSlugs === null || !empty($state['image_sizes_unknown']);
 
         foreach ($rows as $row) {
             if ((int)($row->path_bytes ?? 0) > 1024 || (int)($row->metadata_bytes ?? 0) > 262144) {
@@ -5536,6 +5546,7 @@ class MetricsImplementationService {
             'unregistered_image_size_variant_total_bytes' => (int)($state['unregistered_image_size_variant_total_bytes'] ?? 0),
             'largest_unregistered_image_size_variants' => (array)($state['largest_unregistered_image_size_variants'] ?? []),
             'unregistered_image_size_variants_truncated' => (int)($state['unregistered_image_size_variant_count'] ?? 0) > $this->config->getStorageAnalysisOrphanFilesLimit(),
+            'image_sizes_unknown' => !empty($state['image_sizes_unknown']),
             'unregistered_image_size_variants_found_in_content' => [],
             'unregistered_image_size_variants_without_content_matches' => [],
             'largest_orphan_files' => (array)($state['largest_orphan_files'] ?? []),
@@ -5620,6 +5631,8 @@ class MetricsImplementationService {
             'media_attachment_total' => max(0, (int)($analysis['attachment_stats']['attachment_count'] ?? 0)),
             'unused_attachment_file_count' => 0,
             'unused_attachment_total_bytes' => 0,
+            // Per media type; missing in states of runs started before 1.4.15-31.
+            'unused_attachment_media_types' => [],
             'unused_attachment_files' => [],
             'upload_basedir' => (string)($analysis['upload_basedir'] ?? ''),
             'normalized_base_dir' => trailingslashit(wp_normalize_path((string)($analysis['upload_basedir'] ?? ''))),
@@ -6353,6 +6366,7 @@ class MetricsImplementationService {
         global $wpdb;
 
         $siteId = get_current_blog_id();
+        $category = '';
         $cursor = max(1, (int)($state['media_attachment_cursor'] ?? PHP_INT_MAX));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Attachment usage is scanned in bounded cursor pages; complete source data must not enter the object cache.
         $rows = (array)$wpdb->get_results($wpdb->prepare(
@@ -6369,6 +6383,7 @@ class MetricsImplementationService {
         $limit = min(250, $this->config->getStorageAnalysisOrphanFilesLimit());
         $baseUrl = (string)($state['upload_baseurl'] ?? '');
         $featuredImageIds = $this->getCurrentSiteFeaturedImageIds($rows);
+        $identityImageIds = $this->getCurrentSiteIdentityImageIds();
 
         foreach ($rows as $row) {
             $id = (int)($row->ID ?? 0);
@@ -6381,7 +6396,7 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('Attachment metadata exceeded the analysis input limit. The analysis was stopped to avoid incorrect orphan classifications.', 'rrze-multisite-manager'));
             }
             $path = $this->normalizeRelativeUploadPath((string)($row->attached_file ?? ''));
-            if ($path === '' || isset($featuredImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
+            if ($path === '' || isset($featuredImageIds[$id]) || isset($identityImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
                 continue;
             }
             $absolutePath = $this->getCurrentSiteStorageAbsolutePathFromRelative($state, $path);
@@ -6391,6 +6406,11 @@ class MetricsImplementationService {
             $size = max(0, (int)@filesize($absolutePath));
             $state['unused_attachment_file_count']++;
             $state['unused_attachment_total_bytes'] += $size;
+            if (isset($state['unused_attachment_media_types']) && is_array($state['unused_attachment_media_types'])) {
+                $category = $this->getStorageAttachmentMediaCategory((string)($row->post_mime_type ?? ''));
+                $state['unused_attachment_media_types'][$category]['count'] = (int)($state['unused_attachment_media_types'][$category]['count'] ?? 0) + 1;
+                $state['unused_attachment_media_types'][$category]['bytes'] = (int)($state['unused_attachment_media_types'][$category]['bytes'] ?? 0) + $size;
+            }
             if (count($state['unused_attachment_files']) < $limit) {
                 $entry = $this->buildStorageFileEntry(
                     $path,
@@ -6459,6 +6479,16 @@ class MetricsImplementationService {
         return $featured;
     }
 
+    /**
+     * Site icon and logo are stored as a bare attachment ID as well; see
+     * SiteIdentityImageService. Protected so tests can replace it.
+     *
+     * @return array<int, true>
+     */
+    protected function getCurrentSiteIdentityImageIds(): array {
+        return (new SiteIdentityImageService())->getAttachmentIds();
+    }
+
     protected function finalizeCurrentSiteStorageAnalysisOrphanState(int $siteId, array $analysis, array &$state): void {
         $analysis['orphan_files_found_in_content'] = array_values((array)($state['found_in_content'] ?? []));
         $analysis['orphan_files_without_content_matches'] = array_values((array)($state['without_matches'] ?? []));
@@ -6467,6 +6497,9 @@ class MetricsImplementationService {
         $analysis['unused_attachment_files'] = array_values((array)($state['unused_attachment_files'] ?? []));
         $analysis['unused_attachment_file_count'] = (int)($state['unused_attachment_file_count'] ?? 0);
         $analysis['unused_attachment_total_bytes'] = (int)($state['unused_attachment_total_bytes'] ?? 0);
+        if (isset($state['unused_attachment_media_types']) && is_array($state['unused_attachment_media_types'])) {
+            $analysis['unused_attachment_media_types'] = $state['unused_attachment_media_types'];
+        }
         $analysis['unregistered_image_size_variants_found_in_content'] = array_values((array)($state['unregistered_image_size_variants_found_in_content'] ?? []));
         $analysis['unregistered_image_size_variants_without_content_matches'] = array_values((array)($state['unregistered_image_size_variants_without_content_matches'] ?? []));
         $analysis['combined_flagged_file_count'] = (int)($analysis['orphan_file_count'] ?? 0) + $analysis['unused_attachment_file_count'];
@@ -7194,30 +7227,7 @@ class MetricsImplementationService {
     }
 
     protected function getStorageAttachmentMediaCategory(string $mimeType): string {
-        $mimeType = strtolower(trim($mimeType));
-
-        if (str_starts_with($mimeType, 'image/')) {
-            return 'images';
-        }
-
-        if (str_starts_with($mimeType, 'audio/')) {
-            return 'audio';
-        }
-
-        if (str_starts_with($mimeType, 'video/')) {
-            return 'video';
-        }
-
-        if (
-            $mimeType === 'text/csv'
-            || str_contains($mimeType, 'spreadsheet')
-            || str_contains($mimeType, 'excel')
-            || str_contains($mimeType, 'opendocument.spreadsheet')
-        ) {
-            return 'spreadsheets';
-        }
-
-        return 'documents';
+        return \RRZE\MultisiteManager\Support\MediaCategory::fromMimeType($mimeType);
     }
 
     protected function getStorageAttachmentFileSize(string $uploadBaseDir, string $relativePath): int {
@@ -7272,7 +7282,7 @@ class MetricsImplementationService {
         return $summaryLabels;
     }
 
-    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, array $registeredImageSizeSlugs = []): void {
+    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, ?array $registeredImageSizeSlugs = []): void {
         $baseFile = '';
         $baseDir = '';
         $sizes = [];
@@ -7300,7 +7310,9 @@ class MetricsImplementationService {
 
             $sizeEntry = $baseEntry;
             $sizeEntry['image_size_slug'] = is_string($sizeSlug) ? $sizeSlug : '';
-            $sizeEntry['is_unregistered_image_size'] = str_starts_with((string)($baseEntry['mime_type'] ?? ''), 'image/')
+            // Null: the registered sizes of this website are unknown, nothing is flagged.
+            $sizeEntry['is_unregistered_image_size'] = $registeredImageSizeSlugs !== null
+                && str_starts_with((string)($baseEntry['mime_type'] ?? ''), 'image/')
                 && $sizeEntry['image_size_slug'] !== ''
                 && !isset($registeredImageSizeSlugs[$sizeEntry['image_size_slug']]);
 
@@ -7434,26 +7446,14 @@ class MetricsImplementationService {
         return !empty($attachmentEntry['is_unregistered_image_size']);
     }
 
-    protected function getCurrentSiteRegisteredImageSizeSlugs(): array {
-        $registeredSizes = function_exists('wp_get_registered_image_subsizes')
-            ? wp_get_registered_image_subsizes()
-            : [];
-        $registeredSizeSlugs = [];
-        $sizeSlug = '';
-
-        if (empty($registeredSizes) && function_exists('get_intermediate_image_sizes')) {
-            $registeredSizes = array_fill_keys((array)get_intermediate_image_sizes(), []);
-        }
-
-        foreach (array_keys((array)$registeredSizes) as $sizeSlug) {
-            if (!is_string($sizeSlug) || $sizeSlug === '') {
-                continue;
-            }
-
-            $registeredSizeSlugs[$sizeSlug] = true;
-        }
-
-        return $registeredSizeSlugs;
+    /**
+     * Registered image sizes of the current website, or null if unknown (see
+     * RegisteredImageSizeStore). Null marks no variant as unregistered.
+     *
+     * @return array<string, true>|null
+     */
+    protected function getCurrentSiteRegisteredImageSizeSlugs(): ?array {
+        return (new RegisteredImageSizeStore())->getSlugsForCurrentSite();
     }
 
     protected function getStorageFileTypeLabel(string $relativePath, string $mimeType = ''): string {
@@ -7473,9 +7473,6 @@ class MetricsImplementationService {
     protected function buildStorageAnalysisWarnings(?int $differenceBytes, int $actualBytes, array $wordpressStorage, array $scan): array {
         $warnings = [];
         $differencePercent = $actualBytes > 0 && $differenceBytes !== null ? abs($differenceBytes) / $actualBytes : 0.0;
-        $orphanFileCount = (int)($scan['orphan_file_count'] ?? 0);
-        $orphanTotalBytes = (int)($scan['orphan_total_bytes'] ?? 0);
-
         if ($differenceBytes !== null && abs($differenceBytes) >= (50 * MB_IN_BYTES) && $differencePercent >= 0.2) {
             $warnings[] = [
                 'type' => $differenceBytes > 0 ? 'warning' : 'info',
@@ -7493,17 +7490,8 @@ class MetricsImplementationService {
             ];
         }
 
-        if ($orphanFileCount > 0 && $orphanTotalBytes >= (5 * MB_IN_BYTES)) {
-            $warnings[] = [
-                'type' => 'warning',
-                'message' => sprintf(
-                    /* translators: 1: orphan file count, 2: total orphan storage size. */
-                    __('%1$s potentially orphaned files with a total of %2$s were found. These are files in the uploads folder that are currently not referenced by attachment metadata.', 'rrze-multisite-manager'),
-                    number_format_i18n($orphanFileCount),
-                    size_format($orphanTotalBytes)
-                ),
-            ];
-        }
+        // No warning for potentially orphaned files: the storage analysis page
+        // shows them in the key figures and in "What you can do".
 
         if (!empty($wordpressStorage['is_unlimited'])) {
             $warnings[] = [
@@ -7587,6 +7575,50 @@ class MetricsImplementationService {
         restore_current_blog();
 
         return $result;
+    }
+
+    /**
+     * One step of a bulk deletion: every entry runs through the checked
+     * single deletion, but the website is switched once and the stored
+     * analysis result is written once at the end instead of once per file.
+     *
+     * @param list<string> $items relative paths ($kind 'file') or attachment IDs ($kind 'attachment')
+     * @return list<array<string, mixed>> results in the order of $items
+     */
+    public function deleteSiteStorageItems(int $siteId, string $kind, array $items): array {
+        $results = [];
+        $item = '';
+
+        if ($siteId <= 0) {
+            return [];
+        }
+
+        switch_to_blog($siteId);
+        $this->deletionStepActive = true;
+        $this->deletionPendingAnalysis = null;
+        $this->deletionPathOwnersCache = [];
+
+        try {
+            foreach ($items as $item) {
+                $results[] = $kind === 'attachment'
+                    ? $this->deleteCurrentSiteUnusedAttachment(absint($item))
+                    : $this->deleteCurrentSiteOrphanFile((string)$item);
+            }
+        } finally {
+            // Written even if a deletion failed midway: files already deleted
+            // must leave the stored result.
+            $this->deletionStepActive = false;
+
+            if ($this->deletionPendingAnalysis !== null) {
+                $this->saveCurrentSiteStorageAnalysisResult($this->deletionPendingAnalysis);
+            }
+
+            $this->deletionPendingAnalysis = null;
+            $this->deletionPathOwnersCache = [];
+            restore_current_blog();
+        }
+
+        return $results;
     }
 
     protected function searchCurrentSiteFileUsageMatches(string $fileUrl, string $relativePath, int $attachmentId = 0): array {
@@ -7954,7 +7986,6 @@ class MetricsImplementationService {
         $normalizedBaseDir = trailingslashit(wp_normalize_path($baseDir));
         $normalizedRelativePath = $this->normalizeRelativeUploadPath($relativePath);
         $targetPath = $normalizedBaseDir . ltrim($normalizedRelativePath, '/');
-        $attachmentIndex = [];
         $sizeBytes = 0;
 
         if ($baseDir === '' || !is_dir($baseDir)) {
@@ -7987,6 +8018,15 @@ class MetricsImplementationService {
             ];
         }
 
+        // A symbolic link may point outside the uploads directory; it is
+        // never deleted here (checked before is_file(), which follows links).
+        if (is_link($targetPath)) {
+            return [
+                'deleted' => false,
+                'message' => __('This file is a symbolic link and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!is_file($targetPath)) {
             return [
                 'deleted' => false,
@@ -7994,9 +8034,8 @@ class MetricsImplementationService {
             ];
         }
 
-        $attachmentIndex = $this->getCurrentSiteUploadAttachmentIndex();
-
-        if (isset($attachmentIndex[$normalizedRelativePath])) {
+        // Only the media library entries of this directory, not the whole index.
+        if (isset($this->getCurrentSiteAttachmentPathOwners($this->getUploadPathDirectory($normalizedRelativePath))[$normalizedRelativePath])) {
             return [
                 'deleted' => false,
                 'message' => __('This file is still registered as an attachment and must not be deleted here.', 'rrze-multisite-manager'),
@@ -8018,8 +8057,12 @@ class MetricsImplementationService {
         }
 
         $sizeBytes = max(0, (int)@filesize($targetPath));
+        // WordPress's file deletion (filter wp_delete_file) instead of unlink();
+        // its return value is not reliable in all versions, so check the file.
+        wp_delete_file($targetPath);
+        clearstatcache(true, $targetPath);
 
-        if (!@unlink($targetPath)) {
+        if (file_exists($targetPath)) {
             return [
                 'deleted' => false,
                 'message' => __('The file could not be deleted.', 'rrze-multisite-manager'),
@@ -8042,7 +8085,7 @@ class MetricsImplementationService {
      * restricted to paths the analysis has already cleared.
      */
     protected function isCurrentSiteOrphanFileClearedForDeletion(string $relativePath): bool {
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
         $normalizedRelativePath = $this->normalizeRelativeUploadPath($relativePath);
         $entries = [];
         $entry = [];
@@ -8072,7 +8115,7 @@ class MetricsImplementationService {
     }
 
     protected function removeCurrentSiteOrphanFileFromAnalysis(string $relativePath, int $sizeBytes): void {
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
 
         if (!is_array($analysis) || empty($analysis)) {
             return;
@@ -8089,7 +8132,7 @@ class MetricsImplementationService {
         $analysis['combined_flagged_file_count'] = max(0, (int)($analysis['combined_flagged_file_count'] ?? 0) - 1);
         $analysis['combined_flagged_total_bytes'] = max(0, (int)($analysis['combined_flagged_total_bytes'] ?? 0) - max(0, $sizeBytes));
         $analysis['combined_flagged_total_label'] = $this->formatStorageAnalysisSize((int)$analysis['combined_flagged_total_bytes']);
-        $this->saveCurrentSiteStorageAnalysisResult($analysis);
+        $this->storeCurrentSiteStorageAnalysisAfterDeletion($analysis);
     }
 
     protected function deleteCurrentSiteUnusedAttachment(int $attachmentId): array {
@@ -8099,6 +8142,8 @@ class MetricsImplementationService {
         $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
         $normalizedPath = '';
         $fileUrl = '';
+        $metadata = [];
+        $leftovers = [];
 
         if (!$attachment instanceof \WP_Post || $attachment->post_type !== 'attachment') {
             return [
@@ -8143,6 +8188,13 @@ class MetricsImplementationService {
             ];
         }
 
+        if (isset($this->getCurrentSiteIdentityImageIds()[$attachmentId])) {
+            return [
+                'deleted' => false,
+                'message' => __('This media library entry is used as site icon or logo, or is the original of a cropped site icon or logo, and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!empty($this->searchCurrentSiteFileUsageMatches($fileUrl, $normalizedPath, $attachmentId))) {
             return [
                 'deleted' => false,
@@ -8151,6 +8203,9 @@ class MetricsImplementationService {
         }
 
         $moveToTrash = $this->isMediaTrashEnabled();
+        // Read before deleting: afterwards the metadata is gone.
+        $metadata = get_post_meta($attachmentId, '_wp_attachment_metadata', true);
+        $metadata = is_array($metadata) ? $metadata : [];
 
         if (!wp_delete_attachment($attachmentId, !$moveToTrash)) {
             return [
@@ -8160,14 +8215,181 @@ class MetricsImplementationService {
         }
 
         $this->removeCurrentSiteUnusedAttachmentFromAnalysis($attachmentId, $attachment);
+        // In the trash the files stay until the entry is deleted for good.
+        $leftovers = $moveToTrash ? ['removed' => [], 'kept' => []] : $this->deleteCurrentSiteAttachmentLeftoverFiles($attachmentId, $normalizedPath, $metadata);
 
         return [
             'deleted' => true,
-            'message' => $moveToTrash
+            'message' => ($moveToTrash
                 ? __('The media library entry has been moved to the trash.', 'rrze-multisite-manager')
-                : __('The media library entry has been deleted.', 'rrze-multisite-manager'),
+                : __('The media library entry has been deleted.', 'rrze-multisite-manager')) . $this->getLeftoverFilesMessage($leftovers),
             'path' => $normalizedPath,
+            'leftovers_removed' => $leftovers['removed'],
+            'leftovers_kept' => $leftovers['kept'],
         ];
+    }
+
+    /**
+     * Removes image files of a just deleted media library entry that its
+     * metadata did not list (see AttachmentLeftoverFiles). A file is kept if
+     * another entry owns it, it is a symbolic link or content references it.
+     *
+     * @param array<string, mixed> $metadata
+     * @return array{removed: list<string>, kept: list<array{path: string, message: string}>}
+     */
+    protected function deleteCurrentSiteAttachmentLeftoverFiles(int $attachmentId, string $normalizedPath, array $metadata): array {
+        $finder = new AttachmentLeftoverFiles();
+        $uploadDir = wp_get_upload_dir();
+        $baseDir = is_array($uploadDir) ? wp_normalize_path((string)($uploadDir['basedir'] ?? '')) : '';
+        $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
+        $relativeDir = dirname($normalizedPath);
+        $result = ['removed' => [], 'kept' => []];
+        $owned = [];
+        $candidate = '';
+        $absolute = '';
+        $size = 0;
+
+        $relativeDir = ($relativeDir === '.' || $relativeDir === '/') ? '' : $relativeDir;
+
+        if ($baseDir === '') {
+            return $result;
+        }
+
+        foreach ($finder->findCandidates(untrailingslashit($baseDir) . ($relativeDir !== '' ? '/' . $relativeDir : ''), $relativeDir, $finder->getBaseName($normalizedPath, $metadata)) as $candidate) {
+            if ($owned === []) {
+                $owned = $this->getCurrentSiteAttachmentOwnedPathsInDirectory($relativeDir, $attachmentId);
+            }
+
+            $absolute = trailingslashit($baseDir) . $candidate;
+
+            if (isset($owned[$candidate])) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('belongs to another media library entry', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            if (is_link($absolute)) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('is a symbolic link', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            if (!empty($this->searchCurrentSiteFileUsageMatches(trailingslashit($baseUrl) . $candidate, $candidate, 0))) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('is referenced in the content of a post or page', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            $size = is_file($absolute) ? (int)filesize($absolute) : 0;
+            wp_delete_file($absolute);
+            clearstatcache(true, $absolute);
+
+            if (file_exists($absolute)) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('could not be deleted', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            $result['removed'][] = $candidate;
+            // The analysis counted these files as files without media library entry.
+            $this->removeCurrentSiteOrphanFileFromAnalysis($candidate, $size);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Paths owned by the other media library entries whose file lies in the
+     * directory.
+     *
+     * @return array<string, true>
+     */
+    protected function getCurrentSiteAttachmentOwnedPathsInDirectory(string $relativeDir, int $excludeAttachmentId): array {
+        $owned = ['' => true];
+        $path = '';
+        $ownerId = 0;
+
+        foreach ($this->getCurrentSiteAttachmentPathOwners($relativeDir) as $path => $ownerId) {
+            if ($ownerId !== $excludeAttachmentId) {
+                $owned[$path] = true;
+            }
+        }
+
+        return $owned;
+    }
+
+    /**
+     * Files of the media library entries whose attached file lies in the
+     * directory (or below it; a superset does no harm): attached file,
+     * original image, sizes and additional formats. One query per directory
+     * instead of the whole attachment index; cached for one deletion step.
+     *
+     * @return array<string, int> path => attachment ID
+     */
+    protected function getCurrentSiteAttachmentPathOwners(string $relativeDir): array {
+        global $wpdb;
+
+        $finder = new AttachmentLeftoverFiles();
+        $owners = [];
+        $rows = [];
+        $row = null;
+        $metadata = [];
+        $path = '';
+
+        if ($this->deletionStepActive && isset($this->deletionPathOwnersCache[$relativeDir])) {
+            return $this->deletionPathOwnersCache[$relativeDir];
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One directory, checked immediately before deleting; values are bound through $wpdb->prepare().
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT pm_file.post_id, pm_file.meta_value AS attached_file, pm_meta.meta_value AS attachment_metadata
+                FROM {$wpdb->postmeta} pm_file
+                LEFT JOIN {$wpdb->postmeta} pm_meta
+                    ON pm_meta.post_id = pm_file.post_id AND pm_meta.meta_key = '_wp_attachment_metadata'
+                WHERE pm_file.meta_key = '_wp_attached_file'
+                AND pm_file.meta_value LIKE %s",
+                ($relativeDir !== '' ? $wpdb->esc_like($relativeDir . '/') : '') . '%'
+            )
+        );
+
+        foreach ((array)$rows as $row) {
+            $metadata = $this->serializedValue->decode($row->attachment_metadata ?? '')['value'];
+
+            foreach (array_keys($finder->getOwnedPaths($this->normalizeRelativeUploadPath((string)($row->attached_file ?? '')), is_array($metadata) ? $metadata : [])) as $path) {
+                $owners[(string)$path] = (int)($row->post_id ?? 0);
+            }
+        }
+
+        if ($this->deletionStepActive) {
+            $this->deletionPathOwnersCache[$relativeDir] = $owners;
+        }
+
+        return $owners;
+    }
+
+    protected function getUploadPathDirectory(string $relativePath): string {
+        $dir = dirname($relativePath);
+
+        return ($dir === '.' || $dir === '/') ? '' : $dir;
+    }
+
+    /** @param array{removed: list<string>, kept: list<array{path: string, message: string}>} $leftovers */
+    protected function getLeftoverFilesMessage(array $leftovers): string {
+        $message = '';
+        $count = count($leftovers['removed']);
+        $removedText = '';
+        $keptText = '';
+
+        if ($count > 0) {
+            /* translators: %s: number of removed image files. */
+            $removedText = _n('%s further image file that the media library entry did not list was removed.', '%s further image files that the media library entry did not list were removed.', $count, 'rrze-multisite-manager');
+            $message .= ' ' . sprintf($removedText, number_format_i18n($count));
+        }
+
+        if (!empty($leftovers['kept'])) {
+            /* translators: %s: number of image files that were kept. */
+            $keptText = _n('%s further image file was kept.', '%s further image files were kept.', count($leftovers['kept']), 'rrze-multisite-manager');
+            $message .= ' ' . sprintf($keptText, number_format_i18n(count($leftovers['kept'])));
+        }
+
+        return $message;
     }
 
     /**
@@ -8192,7 +8414,22 @@ class MetricsImplementationService {
     }
 
     protected function getCurrentSiteStorageAnalysisForDeletion(): mixed {
-        return $this->storageAnalysisResults->getCurrentResult();
+        return $this->deletionPendingAnalysis ?? $this->storageAnalysisResults->getCurrentResult();
+    }
+
+    /**
+     * Writes an updated result after a deletion; during a deletion step only
+     * in memory, written once by deleteSiteStorageItems().
+     *
+     * @param array<string, mixed> $analysis
+     */
+    protected function storeCurrentSiteStorageAnalysisAfterDeletion(array $analysis): void {
+        if ($this->deletionStepActive) {
+            $this->deletionPendingAnalysis = $analysis;
+            return;
+        }
+
+        $this->saveCurrentSiteStorageAnalysisResult($analysis);
     }
 
     protected function isCurrentSiteAttachmentUsedAsFeaturedImage(int $attachmentId): bool {
@@ -8229,7 +8466,7 @@ class MetricsImplementationService {
             return;
         }
 
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
 
         if (!is_array($analysis) || empty($analysis)) {
             return;
@@ -8275,7 +8512,7 @@ class MetricsImplementationService {
 
         $attachmentStats['media_types'] = $mediaTypes;
         $analysis['attachment_stats'] = $attachmentStats;
-        $this->saveCurrentSiteStorageAnalysisResult($analysis);
+        $this->storeCurrentSiteStorageAnalysisAfterDeletion($analysis);
     }
 
     protected function buildFileUsageSearchNeedles(string $fileUrl, string $relativePath, int $attachmentId = 0): array {

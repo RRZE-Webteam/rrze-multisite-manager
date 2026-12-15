@@ -7,6 +7,13 @@ defined('ABSPATH') || exit;
 
 use RRZE\MultisiteManager\Metrics\PluginUploadFolderService;
 use RRZE\MultisiteManager\Metrics\StorageAnalysisService;
+use RRZE\MultisiteManager\StorageAnalysisPage\PageContext as StorageAnalysisPageContext;
+use RRZE\MultisiteManager\StorageAnalysisPage\PageUrls as StorageAnalysisPageUrls;
+use RRZE\MultisiteManager\Metrics\RegisteredImageSizeStore;
+use RRZE\MultisiteManager\StorageAnalysisPage\RequestHandlers as StorageAnalysisRequestHandlers;
+use RRZE\MultisiteManager\StorageAnalysisPage\BulkDeleteHandler as StorageAnalysisBulkDeleteHandler;
+use RRZE\MultisiteManager\StorageAnalysisPage\AnalysisFreshness as StorageAnalysisFreshness;
+use RRZE\MultisiteManager\StorageAnalysisPage\Permissions as StorageAnalysisPermissions;
 use RRZE\MultisiteManager\Widgets\ArchivedSitesWidget;
 use RRZE\MultisiteManager\Widgets\BlockedSitesWidget;
 use RRZE\MultisiteManager\Widgets\DeletedSitesWidget;
@@ -24,6 +31,9 @@ use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\PhpFpmPoolWidget;
 use RRZE\MultisiteManager\Widgets\OverdueCronEventsWidget;
+use RRZE\MultisiteManager\Widgets\RunningProcessesWidget;
+use RRZE\MultisiteManager\Widgets\WaitingProcessesWidget;
+use RRZE\MultisiteManager\ProcessActivity\ProcessActivityService;
 use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
 use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
@@ -59,6 +69,7 @@ class Dashboard {
     protected ViewManager $viewManager;
     protected array $pageHooks = [];
     protected string $networkUsersPageHook = '';
+    protected ?StorageAnalysisPermissions $localAnalysisPermissions = null;
     protected const META_ARCHIVED_AT = 'rrze_msm_archived_at';
     protected const META_DELETED_AT = 'rrze_msm_deleted_at';
     protected const META_SPAM_AT = 'rrze_msm_spam_at';
@@ -222,6 +233,8 @@ class Dashboard {
         }
 
         add_action('admin_menu', [$this, 'registerMenu'], 999);
+        // Registered image sizes of this website for collective storage analyses (RegisteredImageSizeStore).
+        add_action('admin_init', [new RegisteredImageSizeStore(), 'captureCurrentSite']);
         add_action('network_admin_menu', [$this, 'registerNetworkMenu'], 999);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAdminBarStyles']);
@@ -229,12 +242,13 @@ class Dashboard {
         add_filter('wp_redirect', [$this, 'redirectNetworkUsersDeleteToMsm'], 10, 2);
         add_filter('user_has_cap', [$this, 'filterUserHasCap'], 20, 4);
         add_filter('admin_body_class', [$this, 'filterAdminBodyClass']);
+        // AJAX and form actions of the storage analysis page.
+        (new StorageAnalysisRequestHandlers($this->config, $this->metrics, $this->storageAnalysisScheduler, $this->getLocalAnalysisPermissions(), $this->getStorageAnalysisUrls()))->register();
+        (new StorageAnalysisBulkDeleteHandler($this->metrics, $this->getLocalAnalysisPermissions()))->register();
         add_action('wp_ajax_rrze_msm_save_widget_order', [$this, 'ajaxSaveWidgetOrder']);
         add_action('wp_ajax_rrze_msm_search_sites', [$this, 'ajaxSearchSites']);
         add_action('wp_ajax_rrze_msm_search_plugins', [$this, 'ajaxSearchPlugins']);
         add_action('wp_ajax_rrze_msm_search_themes', [$this, 'ajaxSearchThemes']);
-        add_action('wp_ajax_rrze_msm_search_site_media', [$this, 'ajaxSearchSiteMedia']);
-        add_action('wp_ajax_rrze_msm_get_site_storage_analysis_status', [$this, 'ajaxGetSiteStorageAnalysisStatus']);
         add_action('wp_ajax_rrze_msm_run_full_data_cleanup_batch', [$this, 'ajaxRunFullDataCleanupBatch']);
         add_action('admin_post_rrze_multisite_manager_save_views', [$this, 'saveViews']);
         add_action('admin_post_rrze_multisite_manager_site_status', [$this, 'handleSiteStatusAction']);
@@ -244,9 +258,6 @@ class Dashboard {
         add_action('admin_post_rrze_multisite_manager_update_site_option', [$this, 'handleSiteOptionUpdate']);
         add_action('admin_post_rrze_multisite_manager_download_site_option', [$this, 'handleSiteOptionDownload']);
         add_action('admin_post_rrze_multisite_manager_delete_site_option_group', [$this, 'handleSiteOptionGroupDelete']);
-        add_action('admin_post_rrze_multisite_manager_delete_orphan_file', [$this, 'handleOrphanFileDelete']);
-        add_action('admin_post_rrze_multisite_manager_delete_plugin_folder', [$this, 'handlePluginFolderDelete']);
-        add_action('admin_post_rrze_multisite_manager_request_site_storage_analysis', [$this, 'requestSiteStorageAnalysis']);
         add_action('admin_post_rrze_multisite_manager_request_shortcode_block_analysis', [$this, 'requestShortcodeBlockAnalysis']);
         add_action('admin_post_rrze_multisite_manager_network_users_bulk', [$this, 'handleNetworkUsersBulkAction']);
         add_action('admin_post_rrze_multisite_manager_delete_post_type_entries', [$this, 'handlePostTypeDelete']);
@@ -343,7 +354,10 @@ class Dashboard {
 
         // Superadmins retain the network-wide MSM menu, but must also see the
         // local Tools entries to verify the exact view of website admins.
-        if (!is_network_admin() && (is_super_admin() || current_user_can('manage_options'))) {
+        $localPermissions = $this->getLocalAnalysisPermissions();
+        $localMenuCapability = $localPermissions->getLocalMenuCapability();
+
+        if (!is_network_admin() && (is_super_admin() || current_user_can('manage_options') || $localPermissions->isLocalEditor(get_current_blog_id()))) {
             $showRequestNotice = $this->config->shouldShowLocalAnalysisRequestNotice();
             $currentSiteId = get_current_blog_id();
 
@@ -351,7 +365,7 @@ class Dashboard {
                 $this->pageHooks[] = add_management_page(
                     __('Storage Analysis', 'rrze-multisite-manager'),
                     __('Storage Analysis', 'rrze-multisite-manager'),
-                    'manage_options',
+                    $localMenuCapability,
                     $siteStorageAnalysisMediaSlug,
                     [$this, 'renderSiteStorageAnalysisPage']
                 );
@@ -361,7 +375,7 @@ class Dashboard {
                 $this->pageHooks[] = add_management_page(
                     __('Shortcodes and Blocks', 'rrze-multisite-manager'),
                     __('Shortcodes and Blocks', 'rrze-multisite-manager'),
-                    'manage_options',
+                    $localMenuCapability,
                     $shortcodeBlockAnalysisToolsSlug,
                     [$this, 'renderShortcodeBlockAnalysisPage']
                 );
@@ -635,19 +649,9 @@ class Dashboard {
                 'siteMediaSearchResultsFound' => __('media files found.', 'rrze-multisite-manager'),
                 'siteMediaSearchRunning' => __('Searching media library ...', 'rrze-multisite-manager'),
                 'siteMediaSearchFailed' => __('The media library could not be searched.', 'rrze-multisite-manager'),
-                'siteStorageAnalysisNonce' => wp_create_nonce('rrze-msm-site-storage-analysis'),
                 'fullDataCleanupNonce' => wp_create_nonce('rrze-msm-full-data-cleanup'),
-                'siteStorageOrphanAnalysisNonce' => wp_create_nonce('rrze-msm-site-storage-orphan-analysis'),
-                'siteStorageStatusNonce' => wp_create_nonce('rrze-msm-site-storage-status'),
-                'siteStorageAnalysisCompleted' => __('The storage analysis is complete. The page is being reloaded.', 'rrze-multisite-manager'),
-                'siteStorageAnalysisFailed' => __('The storage analysis could not be completed.', 'rrze-multisite-manager'),
                 'selectFileFirst' => __('Please select at least one file first.', 'rrze-multisite-manager'),
                 'selectedFiles' => __('selected files', 'rrze-multisite-manager'),
-                'storageAnalysisRunning' => __('Analysis running ...', 'rrze-multisite-manager'),
-                'storageAnalysisRefresh' => __('Refresh analysis', 'rrze-multisite-manager'),
-                'storageAnalysisStart' => __('Start analysis', 'rrze-multisite-manager'),
-                'storageOrphanAnalysisRunning' => __('Orphan check running ...', 'rrze-multisite-manager'),
-                'storageOrphanAnalysisStart' => __('Start orphan check', 'rrze-multisite-manager'),
                 'fullDataCleanupProgress' => __('Websites processed: %1$s of %2$s', 'rrze-multisite-manager'),
                 'fullDataCleanupDeleted' => __('Deleted so far: %1$s transient values, %2$s timeout rows, %3$s website options.', 'rrze-multisite-manager'),
                 'fullDataCleanupFailed' => __('The cleanup request failed. Retrying shortly.', 'rrze-multisite-manager'),
@@ -1606,7 +1610,7 @@ class Dashboard {
                 'can_activate_site_themes' => $this->currentUserCanUseNetworkAdminFeatures(),
                 'site_plugins_url' => $siteId > 0 ? get_admin_url($siteId, 'plugins.php') : '',
                 'site_themes_url' => $siteId > 0 ? get_admin_url($siteId, 'themes.php') : '',
-                'site_storage_analysis_url' => $siteId > 0 ? $this->getSiteStorageAnalysisUrl($siteId) : '',
+                'site_storage_analysis_url' => $siteId > 0 ? $this->getStorageAnalysisUrls()->getNetworkUrlFromSiteDetails($siteId) : '',
                 'site_customizer_url' => $siteId > 0 ? get_admin_url($siteId, 'customize.php') : '',
                 'site_menus_url' => $siteId > 0 ? get_admin_url($siteId, 'nav-menus.php') : '',
                 'site_editor_url' => $siteId > 0 && !empty($siteDetails['theme']['is_block_theme']) ? get_admin_url($siteId, 'site-editor.php') : '',
@@ -1719,12 +1723,9 @@ class Dashboard {
         $siteId = $isSiteMediaContext
             ? get_current_blog_id()
             : (isset($_GET['site_id']) ? absint($_GET['site_id']) : 0);
-        $debugAttachmentId = isset($_GET['debug_attachment_id']) ? absint($_GET['debug_attachment_id']) : 0;
-        $storageTab = isset($_GET['storage_tab']) ? sanitize_key((string)wp_unslash($_GET['storage_tab'])) : 'analysis';
-
-        if (!in_array($storageTab, ['analysis', 'debug', 'missing-metadata'], true)) {
-            $storageTab = 'analysis';
-        }
+        // attachment_id since 1.4.15; debug_attachment_id keeps bookmarks working.
+        $debugAttachmentId = isset($_GET['attachment_id']) ? absint($_GET['attachment_id']) : (isset($_GET['debug_attachment_id']) ? absint($_GET['debug_attachment_id']) : 0);
+        $storageView = StorageAnalysisPageContext::resolveView(isset($_GET['storage_tab']) ? (string)wp_unslash($_GET['storage_tab']) : '');
 
         if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
@@ -1751,32 +1752,27 @@ class Dashboard {
             delete_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId);
         }
         $storageAnalysisStatus = $siteId > 0 ? $this->metrics->getSiteStorageAnalysisProcessStatus($siteId, true) : [];
-        $attachmentDebug = ($storageTab === 'debug' && $siteId > 0 && $debugAttachmentId > 0)
+        $attachmentDebug = ($storageView === StorageAnalysisPageContext::FILE_VIEW && $siteId > 0 && $debugAttachmentId > 0)
             ? $this->metrics->getSiteStorageAttachmentDebug($siteId, $debugAttachmentId)
             : [];
-        $mediaMetadataAnalysis = ($storageTab === 'missing-metadata' && $siteId > 0)
-            ? $this->metrics->getSiteMediaMetadataAnalysis($siteId)
-            : [];
+        // Always read: the metadata tab shows its counter on every tab.
+        $mediaMetadataAnalysis = $siteId > 0 ? $this->metrics->getSiteMediaMetadataDisplayAnalysis($siteId) : [];
         $orphanFileDeleteNotice = [];
-        $storageAnalysisScheduledOnly = false;
         $storageAnalysisSchedulerStatus = [];
         $storageAnalysisTasksAllowed = false;
-        $storageAnalysisBrowserLimitMegabytes = $this->getStorageAnalysisBrowserLimitMegabytes();
 
         if ($siteId > 0 && !empty($_GET['orphan_file_delete_notice'])) {
             $orphanFileDeleteNotice = get_site_transient('rrze_msm_orphan_file_delete_notice_' . get_current_user_id() . '_' . $siteId);
             delete_site_transient('rrze_msm_orphan_file_delete_notice_' . get_current_user_id() . '_' . $siteId);
         }
 
-        $storageAnalysisScheduledOnly = $this->isSiteStorageAnalysisScheduledOnly($siteSummary);
-
         if ($siteId > 0) {
             $storageAnalysisSchedulerStatus = $this->storageAnalysisScheduler->getStatus($siteId);
             $storageAnalysisTasksAllowed = $this->storageAnalysisScheduler->isSiteEligible($siteId);
         }
 
-        echo $this->template->render(
-            'site-storage-analysis-page',
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StorageAnalysisPage escapes all values.
+        echo (new StorageAnalysisPage($this->getLocalAnalysisPermissions()))->render(
             [
                 'site_id' => $siteId,
                 'debug_attachment_id' => $debugAttachmentId,
@@ -1786,11 +1782,9 @@ class Dashboard {
                 'storage_analysis' => $storageAnalysis,
                 'storage_analysis_status' => $storageAnalysisStatus,
                 'storage_analysis_ready' => !empty($storageAnalysis) && empty($storageAnalysis['error']),
-                'storage_analysis_scheduled_only' => $storageAnalysisScheduledOnly,
                 'storage_analysis_tasks_allowed' => $storageAnalysisTasksAllowed,
                 'storage_analysis_is_configured' => $this->hasLocalStorageAnalysis($siteId),
                 'show_analysis_request_notice' => $this->config->shouldShowLocalAnalysisRequestNotice(),
-                'storage_analysis_browser_limit_megabytes' => $storageAnalysisBrowserLimitMegabytes,
                 'storage_analysis_scheduler_status' => $storageAnalysisSchedulerStatus,
                 'network_administrator_email' => $this->getNetworkAdministratorEmail(),
                 // Same check as the delete path: decides between trash and permanent deletion in the dialog.
@@ -1799,10 +1793,18 @@ class Dashboard {
                 'plugin_folder_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_plugin_folder', $siteId),
                 'plugin_folder_notice' => is_array($pluginFolderNotice) ? $pluginFolderNotice : [],
                 'can_delete_storage_files' => $this->currentUserCanDeleteSiteStorageFiles($siteId),
+                // Locks "select all matches" of the bulk deletion while the analysis is outdated.
+                'storage_analysis_stale' => $siteId > 0 && !empty($storageAnalysis) && empty($storageAnalysis['error']) && $this->currentUserCanDeleteSiteStorageFiles($siteId)
+                    ? (new StorageAnalysisFreshness())->getStaleReason($siteId, (string)($storageAnalysis['generated_at'] ?? ''))
+                    : '',
+                'can_request_storage_analysis' => $siteId > 0 && $this->currentUserCanRequestSiteAnalysis(),
+                'storage_analysis_request_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_request_site_storage_analysis', $siteId),
                 'site_search_placeholder' => __('Search website by title or URL', 'rrze-multisite-manager'),
-                'site_storage_analysis_base_url' => $isSiteMediaContext ? $this->getCurrentSiteStorageAnalysisUrl() : $this->getSiteStorageAnalysisUrl(),
+                'site_storage_analysis_base_url' => $isSiteMediaContext ? $this->getCurrentSiteStorageAnalysisUrl() : $this->getStorageAnalysisUrls()->getNetworkBaseUrl(),
                 'site_storage_analysis_is_site_context' => $isSiteMediaContext,
-                'site_details_url' => !$isSiteMediaContext && $siteId > 0 ? $this->getSiteDetailsUrl($siteId) : '',
+                // Only when the page was opened from the website details, not via menu or website search.
+                'site_details_url' => !$isSiteMediaContext && $siteId > 0 && $this->getStorageAnalysisUrls()->isFromSiteDetails() ? $this->getSiteDetailsUrl($siteId) : '',
+                // Media library of the analysed website (overview widget "Media library by type").
                 'site_media_library_url' => $siteId > 0 ? get_admin_url($siteId, 'upload.php') : '',
                 'mode_class' => 'rrze-msm-mode-' . $this->getColorMode(),
                 'mode_toggle_label' => $this->getModeToggleLabel(),
@@ -1810,8 +1812,7 @@ class Dashboard {
                 'orphan_file_deleted_count' => isset($_GET['orphan_file_deleted_count']) ? absint($_GET['orphan_file_deleted_count']) : 0,
                 'orphan_file_error' => isset($_GET['orphan_file_error']) ? sanitize_text_field((string)wp_unslash($_GET['orphan_file_error'])) : '',
                 'orphan_file_delete_notice' => is_array($orphanFileDeleteNotice) ? $orphanFileDeleteNotice : [],
-            ],
-            $this
+            ]
         );
     }
 
@@ -1910,39 +1911,6 @@ class Dashboard {
 
         wp_safe_redirect(add_query_arg('shortcode-block-analysis-requested', $requestState, $redirectTo));
         exit;
-    }
-
-    protected function isSiteStorageAnalysisScheduledOnly(array $siteSummary): bool {
-        return !isset($siteSummary['storage']['used_bytes'])
-            || (int)$siteSummary['storage']['used_bytes'] > ($this->getStorageAnalysisBrowserLimitMegabytes() * MB_IN_BYTES);
-    }
-
-    protected function isSiteStorageAnalysisScheduledOnlyForSite(int $siteId): bool {
-        return $siteId > 0 && $this->isSiteStorageAnalysisScheduledOnly($this->metrics->getSiteStorageAnalysisSite($siteId));
-    }
-
-    protected function logStorageAnalysisError(
-        int $siteId,
-        string $phase,
-        string $trigger,
-        bool $restart,
-        string $message,
-        array $status = []
-    ): void {
-        LoggingService::storageAnalysisError(
-            [
-                'site_id' => $siteId,
-                'phase' => $phase,
-                'trigger' => $trigger,
-                'restart' => $restart,
-                'message' => $message,
-                'status' => $status,
-            ]
-        );
-    }
-
-    protected function getStorageAnalysisBrowserLimitMegabytes(): int {
-        return max(1, (int)$this->settings->getOption('monitoring', 'storage_analysis_browser_max_megabytes', 100));
     }
 
     public function renderPluginOverviewPage(): void {
@@ -2342,7 +2310,6 @@ class Dashboard {
         );
     }
 
-
     protected function isNetworkPlugin(array $plugin): bool {
         return !empty($plugin['network_active']);
     }
@@ -2509,83 +2476,6 @@ class Dashboard {
         );
     }
 
-    public function ajaxSearchSiteMedia(): void {
-        $siteId = isset($_GET['site_id']) ? absint(wp_unslash($_GET['site_id'])) : 0;
-        $searchTerm = isset($_GET['q']) ? sanitize_text_field((string)wp_unslash($_GET['q'])) : '';
-        $attachments = [];
-        $attachmentIds = [];
-        $attachment = null;
-        $results = [];
-
-        if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
-            wp_send_json_error(['message' => 'forbidden'], 403);
-        }
-
-        check_ajax_referer('rrze-msm-search-site-media', 'nonce');
-
-        if (mb_strlen($searchTerm) < 3) {
-            wp_send_json_success(['results' => []]);
-        }
-
-        switch_to_blog($siteId);
-
-        try {
-            $attachments = get_posts([
-                'post_type' => 'attachment',
-                'post_status' => 'inherit',
-                'posts_per_page' => 20,
-                's' => $searchTerm,
-                'orderby' => 'date',
-                'order' => 'DESC',
-            ]);
-
-            foreach ($attachments as $attachment) {
-                if ($attachment instanceof \WP_Post) {
-                    $attachmentIds[] = (int)$attachment->ID;
-                }
-            }
-
-            $attachments = get_posts([
-                'post_type' => 'attachment',
-                'post_status' => 'inherit',
-                'posts_per_page' => 20,
-                'meta_key' => '_wp_attached_file',
-                'meta_value' => $searchTerm,
-                'meta_compare' => 'LIKE',
-                'orderby' => 'date',
-                'order' => 'DESC',
-            ]);
-
-            foreach ($attachments as $attachment) {
-                if ($attachment instanceof \WP_Post) {
-                    $attachmentIds[] = (int)$attachment->ID;
-                }
-            }
-
-            $attachmentIds = array_slice(array_values(array_unique(array_filter($attachmentIds))), 0, 20);
-
-            foreach ($attachmentIds as $attachmentId) {
-                $attachment = get_post($attachmentId);
-
-                if (!$attachment instanceof \WP_Post || $attachment->post_type !== 'attachment') {
-                    continue;
-                }
-
-                $results[] = [
-                    'id' => (int)$attachment->ID,
-                    'title' => trim((string)$attachment->post_title) !== ''
-                        ? wp_strip_all_tags((string)$attachment->post_title)
-                        : basename((string)get_attached_file($attachment->ID)),
-                    'mime_type' => (string)$attachment->post_mime_type,
-                ];
-            }
-        } finally {
-            restore_current_blog();
-        }
-
-        wp_send_json_success(['results' => $results]);
-    }
-
     public function ajaxRunFullDataCleanupBatch(): void {
         if (!$this->currentUserCanUseNetworkAdminFeatures()) {
             wp_send_json_error(['message' => 'forbidden'], 403);
@@ -2600,129 +2490,6 @@ class Dashboard {
         }
 
         wp_send_json_success($this->metrics->getFullDataCleanupStatus());
-    }
-
-    public function ajaxRunSiteStorageAnalysis(): void {
-        $siteId = isset($_REQUEST['site_id']) ? absint(wp_unslash($_REQUEST['site_id'])) : 0;
-        $restart = !empty($_REQUEST['restart']);
-        $result = [];
-
-        if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
-            wp_send_json_error(['message' => 'forbidden'], 403);
-        }
-
-        check_ajax_referer('rrze-msm-site-storage-analysis', 'nonce');
-
-        if ($this->isSiteStorageAnalysisScheduledOnlyForSite($siteId)) {
-            wp_send_json_error(
-                ['message' => __('This storage analysis is processed by scheduled background tasks only.', 'rrze-multisite-manager')],
-                403
-            );
-        }
-
-        try {
-            $result = $this->metrics->runSiteStorageAnalysisBatch($siteId, $restart);
-        } catch (\Throwable $exception) {
-            $this->logStorageAnalysisError($siteId, 'base', 'ajax', $restart, $exception->getMessage());
-            wp_send_json_error(['message' => $exception->getMessage()], 500);
-        }
-
-        if (empty($result['success'])) {
-            $this->logStorageAnalysisError(
-                $siteId,
-                'base',
-                'ajax',
-                $restart,
-                (string)($result['message'] ?? ''),
-                is_array($result['status'] ?? null) ? $result['status'] : []
-            );
-            wp_send_json_error($result, 400);
-        }
-
-        wp_send_json_success($result);
-    }
-
-    public function ajaxRunSiteStorageOrphanAnalysis(): void {
-        $siteId = isset($_REQUEST['site_id']) ? absint(wp_unslash($_REQUEST['site_id'])) : 0;
-        $restart = !empty($_REQUEST['restart']);
-        $result = [];
-
-        if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
-            wp_send_json_error(['message' => 'forbidden'], 403);
-        }
-
-        check_ajax_referer('rrze-msm-site-storage-orphan-analysis', 'nonce');
-
-        if ($this->isSiteStorageAnalysisScheduledOnlyForSite($siteId)) {
-            wp_send_json_error(
-                ['message' => __('This storage analysis is processed by scheduled background tasks only.', 'rrze-multisite-manager')],
-                403
-            );
-        }
-
-        try {
-            $result = $this->metrics->runSiteStorageOrphanAnalysisBatch($siteId, $restart);
-        } catch (\Throwable $exception) {
-            $this->logStorageAnalysisError($siteId, 'orphan', 'ajax', $restart, $exception->getMessage());
-            wp_send_json_error(['message' => $exception->getMessage()], 500);
-        }
-
-        if (empty($result['success'])) {
-            $this->logStorageAnalysisError(
-                $siteId,
-                'orphan',
-                'ajax',
-                $restart,
-                (string)($result['message'] ?? ''),
-                is_array($result['status'] ?? null) ? $result['status'] : []
-            );
-            wp_send_json_error($result, 400);
-        }
-
-        wp_send_json_success($result);
-    }
-
-    public function ajaxGetSiteStorageAnalysisStatus(): void {
-        $siteId = isset($_REQUEST['site_id']) ? absint(wp_unslash($_REQUEST['site_id'])) : 0;
-
-        if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
-            wp_send_json_error(['message' => 'forbidden'], 403);
-        }
-
-        check_ajax_referer('rrze-msm-site-storage-status', 'nonce');
-
-        wp_send_json_success(
-            [
-                'status' => $this->metrics->getSiteStorageAnalysisProcessStatus($siteId),
-            ]
-        );
-    }
-
-    public function requestSiteStorageAnalysis(): void {
-        $siteId = isset($_POST['site_id']) ? absint(wp_unslash($_POST['site_id'])) : 0;
-        $redirectTo = isset($_POST['redirect_to']) ? esc_url_raw((string)wp_unslash($_POST['redirect_to'])) : '';
-        $started = false;
-        $isEligible = false;
-
-        if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
-            wp_die(esc_html__('You are not allowed to perform this action.', 'rrze-multisite-manager'));
-        }
-
-        if (!$this->currentUserCanRequestSiteAnalysis()) {
-            wp_die(esc_html__('You are not allowed to perform this action.', 'rrze-multisite-manager'));
-        }
-
-        check_admin_referer('rrze_msm_request_site_storage_analysis_' . $siteId);
-        $isEligible = $this->storageAnalysisScheduler->isSiteEligible($siteId);
-        $started = $isEligible && $this->storageAnalysisScheduler->startAnalysisNow($siteId);
-
-        wp_safe_redirect(
-            add_query_arg(
-                ['storage_analysis_scheduled' => $started ? 'requested' : ($isEligible ? 'running' : 'inactive')],
-                $redirectTo !== '' ? $redirectTo : $this->getSiteStorageAnalysisRedirectUrl($siteId)
-            )
-        );
-        exit;
     }
 
     public function handleSiteStatusAction(): void {
@@ -3051,159 +2818,6 @@ class Dashboard {
         );
 
         wp_safe_redirect($redirectUrl . '#rrze-msm-site-monitoring');
-        exit;
-    }
-
-    public function handleOrphanFileDelete(): void {
-        $siteId = isset($_POST['site_id']) ? absint($_POST['site_id']) : 0;
-        $relativePath = isset($_POST['relative_path']) ? sanitize_text_field((string)wp_unslash($_POST['relative_path'])) : '';
-        $relativePaths = isset($_POST['relative_paths']) && is_array($_POST['relative_paths'])
-            ? array_values(array_filter(array_map('sanitize_text_field', wp_unslash((array)$_POST['relative_paths']))))
-            : [];
-        $attachmentIds = isset($_POST['attachment_ids']) && is_array($_POST['attachment_ids'])
-            ? array_values(array_filter(array_map('absint', wp_unslash((array)$_POST['attachment_ids']))))
-            : [];
-        $redirectUrl = $this->getSiteStorageAnalysisRedirectUrl($siteId);
-        $result = [];
-        $deletedCount = 0;
-        $deletedPaths = [];
-        $errors = [];
-        $path = '';
-
-        if (!$this->currentUserCanDeleteSiteStorageFiles($siteId)) {
-            wp_die(esc_html__('You are not allowed to delete upload files.', 'rrze-multisite-manager'));
-        }
-
-        if (!empty($relativePaths) || !empty($attachmentIds)) {
-            check_admin_referer('rrze_multisite_manager_delete_orphan_files_' . $siteId);
-        } else {
-            check_admin_referer('rrze_multisite_manager_delete_orphan_file_' . $siteId . '_' . $relativePath);
-        }
-
-        if ($siteId <= 0 || ($relativePath === '' && empty($relativePaths) && empty($attachmentIds))) {
-            wp_die(esc_html__('Invalid file.', 'rrze-multisite-manager'));
-        }
-
-        if (!empty($relativePaths)) {
-            foreach ($relativePaths as $path) {
-                if (!is_string($path) || trim($path) === '') {
-                    continue;
-                }
-
-                $result = $this->metrics->deleteSiteOrphanFile($siteId, $path);
-
-                if (!empty($result['deleted'])) {
-                    $deletedCount++;
-                    $deletedPaths[] = $path;
-                    continue;
-                }
-
-                $errors[] = sprintf(
-                    '%1$s: %2$s',
-                    $path,
-                    (string)($result['message'] ?? __('The file could not be deleted.', 'rrze-multisite-manager'))
-                );
-            }
-        } elseif (!empty($attachmentIds)) {
-            foreach ($attachmentIds as $attachmentId) {
-                if ($attachmentId <= 0) {
-                    continue;
-                }
-
-                $result = $this->metrics->deleteSiteUnusedAttachment($siteId, $attachmentId);
-
-                if (!empty($result['deleted'])) {
-                    $deletedCount++;
-                    $deletedPaths[] = (string)($result['path'] ?? $attachmentId);
-                    continue;
-                }
-
-                $errors[] = sprintf(
-                    '%1$s: %2$s',
-                    (string)$attachmentId,
-                    (string)($result['message'] ?? __('The media library entry could not be deleted.', 'rrze-multisite-manager'))
-                );
-            }
-        } else {
-            $result = $this->metrics->deleteSiteOrphanFile($siteId, $relativePath);
-
-            if (!empty($result['deleted'])) {
-                $deletedCount = 1;
-                $deletedPaths[] = $relativePath;
-            } else {
-                $errors[] = (string)($result['message'] ?? __('The file could not be deleted.', 'rrze-multisite-manager'));
-            }
-        }
-
-        if ($deletedCount > 0) {
-            set_site_transient(
-                'rrze_msm_orphan_file_delete_notice_' . get_current_user_id() . '_' . $siteId,
-                [
-                    'count' => $deletedCount,
-                    'files' => array_values(array_slice($deletedPaths, 0, 10)),
-                ],
-                5 * MINUTE_IN_SECONDS
-            );
-        }
-
-        if ($deletedCount > 0 && empty($errors)) {
-            $redirectUrl = add_query_arg(
-                [
-                    'site_id' => $siteId,
-                    'orphan_file_delete_notice' => '1',
-                ],
-                $this->getSiteStorageAnalysisRedirectUrl($siteId) . '#rrze-msm-unused-attachments'
-            );
-        } else {
-            $redirectUrl = add_query_arg(
-                [
-                    'site_id' => $siteId,
-                    'orphan_file_deleted_count' => $deletedCount,
-                    'orphan_file_error' => rawurlencode(implode(' | ', array_slice($errors, 0, 5))),
-                ],
-                $this->getSiteStorageAnalysisRedirectUrl($siteId)
-            );
-        }
-
-        wp_safe_redirect($redirectUrl);
-        exit;
-    }
-
-    /**
-     * Deletes a plugin folder in the uploads directory with all its files.
-     * Allowed for the same users as deleting single files, only with the
-     * confirmation checkbox, and refused by PluginUploadFolderService while a
-     * plugin of the folder is active on the website.
-     */
-    public function handlePluginFolderDelete(): void {
-        $siteId = isset($_POST['site_id']) ? absint($_POST['site_id']) : 0;
-        $folder = isset($_POST['folder']) ? sanitize_text_field((string)wp_unslash($_POST['folder'])) : '';
-        $confirmed = !empty($_POST['confirm_delete']);
-        $result = [];
-
-        if (!$this->currentUserCanDeleteSiteStorageFiles($siteId)) {
-            wp_die(esc_html__('You are not allowed to delete upload files.', 'rrze-multisite-manager'));
-        }
-
-        check_admin_referer('rrze_multisite_manager_delete_plugin_folder_' . $siteId . '_' . $folder);
-
-        if ($siteId <= 0 || $folder === '') {
-            wp_die(esc_html__('Invalid folder.', 'rrze-multisite-manager'));
-        }
-
-        $result = $confirmed
-            ? (new PluginUploadFolderService($this->config))->deleteFolder($siteId, $folder)
-            : ['deleted' => false, 'complete' => false, 'files' => 0, 'bytes' => 0, 'message' => __('Please confirm that the folder and all its files are to be deleted.', 'rrze-multisite-manager')];
-        $result['folder'] = $folder;
-
-        set_site_transient('rrze_msm_plugin_folder_notice_' . get_current_user_id() . '_' . $siteId, $result, 5 * MINUTE_IN_SECONDS);
-        wp_safe_redirect(add_query_arg(
-            [
-                'site_id' => $siteId,
-                'plugin_folder_notice' => '1',
-            ],
-            $this->getSiteStorageAnalysisRedirectUrl($siteId) . '#rrze-msm-plugin-folders'
-        ));
         exit;
     }
 
@@ -3546,36 +3160,24 @@ class Dashboard {
             || !empty($this->shortcodeBlockAnalysisScheduler->getResult($siteId));
     }
 
-    protected function currentUserCanAccessSiteStorageAnalysis(int $siteId): bool {
-        if ($this->currentUserCanAccessManager()) {
-            return true;
+    protected function getLocalAnalysisPermissions(): StorageAnalysisPermissions {
+        if ($this->localAnalysisPermissions === null) {
+            $this->localAnalysisPermissions = new StorageAnalysisPermissions($this->config);
         }
 
-        return $siteId > 0
-            && $siteId === get_current_blog_id()
-            && current_user_can('manage_options')
-            && current_user_can('upload_files');
+        return $this->localAnalysisPermissions;
+    }
+
+    protected function currentUserCanAccessSiteStorageAnalysis(int $siteId): bool {
+        return $this->getLocalAnalysisPermissions()->canViewStorageAnalysis($siteId);
     }
 
     protected function currentUserCanAccessShortcodeBlockAnalysis(int $siteId): bool {
-        if ($this->currentUserCanUseNetworkAdminFeatures()) {
-            return true;
-        }
-
-        return $siteId > 0
-            && $siteId === get_current_blog_id()
-            && current_user_can('manage_options');
+        return $this->getLocalAnalysisPermissions()->canViewShortcodeBlockAnalysis($siteId);
     }
 
     protected function currentUserCanDeleteSiteStorageFiles(int $siteId): bool {
-        if ($this->currentUserCanUseNetworkAdminFeatures()) {
-            return true;
-        }
-
-        return $siteId > 0
-            && $siteId === get_current_blog_id()
-            && current_user_can('manage_options')
-            && current_user_can('upload_files');
+        return $this->getLocalAnalysisPermissions()->canDeleteFiles($siteId);
     }
 
     protected function currentUserCanUseNetworkAdminFeatures(): bool {
@@ -3583,14 +3185,7 @@ class Dashboard {
     }
 
     protected function currentUserCanRequestSiteAnalysis(): bool {
-        if (is_super_admin()) {
-            return true;
-        }
-
-        $user = wp_get_current_user();
-
-        return $user instanceof \WP_User
-            && in_array('websupport', (array)$user->roles, true);
+        return $this->getLocalAnalysisPermissions()->canRequestAnalysis();
     }
 
     protected function getNetworkAdministratorEmail(): string {
@@ -3902,15 +3497,7 @@ class Dashboard {
     }
 
     public function getSiteStorageAnalysisUrl(int $siteId = 0): string {
-        $args = [
-            'page' => (string)($this->config->getMenuSettings()['site_storage_analysis_slug'] ?? 'rrze-multisite-manager-site-storage-analysis'),
-        ];
-
-        if ($siteId > 0) {
-            $args['site_id'] = $siteId;
-        }
-
-        return add_query_arg($args, $this->getAdminPageBaseUrl());
+        return $this->getStorageAnalysisUrls()->getNetworkUrl($siteId);
     }
 
     public function getShortcodeBlockAnalysisUrl(int $siteId = 0): string {
@@ -3943,29 +3530,15 @@ class Dashboard {
     }
 
     protected function getCurrentSiteStorageAnalysisUrl(): string {
-        return add_query_arg(
-            [
-                'page' => (string)($this->config->getMenuSettings()['site_storage_analysis_media_slug'] ?? 'rrze-multisite-manager-media-storage-analysis'),
-            ],
-            // The local analysis page is registered with add_management_page()
-            // and must therefore remain under Tools, not Media Library.
-            admin_url('tools.php')
-        );
+        return $this->getStorageAnalysisUrls()->getLocalUrl();
     }
 
-    protected function getSiteStorageAnalysisRedirectUrl(int $siteId): string {
-        if ($siteId === get_current_blog_id() && $this->isSiteStorageAnalysisMediaReferer()) {
-            return $this->getCurrentSiteStorageAnalysisUrl();
-        }
-
-        return $this->getSiteStorageAnalysisUrl($siteId);
+    protected function getStorageAnalysisUrls(): StorageAnalysisPageUrls {
+        return new StorageAnalysisPageUrls($this->config);
     }
 
     protected function isCurrentSiteStorageAnalysisMediaPage(): bool {
-        $page = isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : '';
-        $mediaSlug = (string)($this->config->getMenuSettings()['site_storage_analysis_media_slug'] ?? 'rrze-multisite-manager-media-storage-analysis');
-
-        return $page === $mediaSlug;
+        return $this->getStorageAnalysisUrls()->isLocalPageRequest();
     }
 
     protected function isCurrentShortcodeBlockToolsPage(): bool {
@@ -3973,22 +3546,6 @@ class Dashboard {
         $toolsSlug = (string)($this->config->getMenuSettings()['shortcode_block_analysis_tools_slug'] ?? 'rrze-multisite-manager-shortcodes-blocks-tools');
 
         return $page === $toolsSlug;
-    }
-
-    protected function isSiteStorageAnalysisMediaReferer(): bool {
-        $referer = wp_get_referer();
-        $query = '';
-        $args = [];
-        $mediaSlug = (string)($this->config->getMenuSettings()['site_storage_analysis_media_slug'] ?? 'rrze-multisite-manager-media-storage-analysis');
-
-        if (!is_string($referer) || $referer === '') {
-            return false;
-        }
-
-        $query = (string)wp_parse_url($referer, PHP_URL_QUERY);
-        parse_str($query, $args);
-
-        return ($args['page'] ?? '') === $mediaSlug;
     }
 
     public function getPluginDetailsUrl(string $pluginFile = ''): string {
@@ -4039,6 +3596,10 @@ class Dashboard {
         return $this->getSiteDetailsUrl();
     }
 
+    protected function getProcessActivityService(): ProcessActivityService {
+        return new ProcessActivityService($this->plugin, $this->config, $this->storageAnalysisScheduler, $this->shortcodeBlockAnalysisScheduler);
+    }
+
     protected function getWidgetInstances(): array {
         return [
             'summary' => new SummaryWidget($this->plugin, $this->config),
@@ -4077,6 +3638,8 @@ class Dashboard {
             'database_configuration' => new DatabaseConfigurationWidget($this->plugin, $this->config),
             'php_fpm_pool' => new PhpFpmPoolWidget($this->plugin, $this->config),
             'overdue_cron_events' => new OverdueCronEventsWidget($this->plugin, $this->config),
+            'running_processes' => new RunningProcessesWidget($this->plugin, $this->config, $this->getProcessActivityService()),
+            'waiting_processes' => new WaitingProcessesWidget($this->plugin, $this->config, $this->getProcessActivityService()),
         ];
     }
 

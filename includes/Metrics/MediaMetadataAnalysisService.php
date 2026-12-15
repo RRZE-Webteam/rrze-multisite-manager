@@ -38,6 +38,31 @@ class MediaMetadataAnalysisService {
         return $this->results->getMediaMetadataResult($siteId);
     }
 
+    /**
+     * For the storage analysis page: while a new check runs, the last
+     * completed result stays visible, marked with is_updating. Without a
+     * completed result the running state is returned as before.
+     */
+    public function getDisplayAnalysis(int $siteId): array {
+        $running = [];
+        $completed = [];
+
+        if ($siteId <= 0) {
+            return [];
+        }
+
+        $running = (new \RRZE\MultisiteManager\Analysis\AnalysisStore())->checkpoint($siteId, 'storage_metadata');
+        $completed = $this->results->getMediaMetadataResult($siteId);
+
+        if (!empty($running) && (string)($completed['status'] ?? '') === 'complete') {
+            $completed['is_updating'] = true;
+
+            return $completed;
+        }
+
+        return !empty($running) ? $running : $completed;
+    }
+
     public function runBatch(int $siteId, bool $restart = false, string $assignmentMode = 'site'): array {
         if ($siteId <= 0) {
             return [

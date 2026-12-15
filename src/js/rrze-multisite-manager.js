@@ -4,7 +4,6 @@ var rrzeMsmSiteSearchTimer = 0;
 var rrzeMsmPluginSearchTimer = 0;
 var rrzeMsmThemeSearchTimer = 0;
 var rrzeMsmSiteMediaSearchTimer = 0;
-var rrzeMsmStorageAnalysisTimer = 0;
 var rrzeMsmSearchDelay = 250;
 
 function getAdminConfig() {
@@ -225,6 +224,17 @@ function closeOrphanFileDeleteModal() {
         return;
     }
 
+    // A running bulk deletion is not interrupted mid-step: closing cancels it.
+    if (rrzeMsmBulkDelete.running) {
+        rrzeMsmCancelBulkDelete();
+        return;
+    }
+
+    if (rrzeMsmBulkDelete.finished && rrzeMsmBulkDelete.deleted > 0) {
+        window.location.reload();
+        return;
+    }
+
     modal.setAttribute('hidden', 'hidden');
     document.removeEventListener('keydown', onOrphanFileDeleteModalKeydown);
 
@@ -434,6 +444,7 @@ function onOrphanFileDeleteButtonClick(event) {
     pathsContainer.innerHTML = '';
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
+    rrzeMsmLeaveBulkDelete(modal);
     openOrphanFileDeleteModal(button, 'file', 1, button.getAttribute('data-size-bytes') || 0, button.getAttribute('data-file-path') || '');
 }
 
@@ -497,6 +508,7 @@ function onOrphanFileBulkDeleteButtonClick(event) {
 
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
+    rrzeMsmPrepareBulkDelete(modal, button, checkboxes, selectionName === 'attachment_ids[]' ? 'attachment' : 'file');
     openOrphanFileDeleteModal(
         button,
         selectionName === 'attachment_ids[]' ? 'attachment' : 'file',
@@ -530,6 +542,7 @@ function onUnusedAttachmentDeleteButtonClick(event) {
     pathsContainer.appendChild(hiddenInput);
     siteInput.value = button.getAttribute('data-site-id') || '';
     nonceInput.value = button.getAttribute('data-delete-nonce') || '';
+    rrzeMsmLeaveBulkDelete(modal);
     openOrphanFileDeleteModal(button, 'attachment', 1, button.getAttribute('data-size-bytes') || 0, button.getAttribute('data-file-path') || '');
 }
 
@@ -687,6 +700,8 @@ function initOrphanFileDeleteModal() {
         submit.addEventListener('click', onOrphanFileDeleteSubmitClick);
         updateOrphanFileDeleteSubmitState();
     }
+
+    rrzeMsmInitBulkDelete();
 }
 
 function moveWidget(widget, direction) {
@@ -1058,10 +1073,16 @@ function getSiteTableFolderFilter(wrapper) {
     return wrapper.hasAttribute('data-folder-filter') ? String(wrapper.getAttribute('data-folder-filter')) : null;
 }
 
+/** Upload author filter of the storage analysis file tables (data-author), applied with the same button. */
+function getSiteTableAuthorFilter(wrapper) {
+    return wrapper.hasAttribute('data-author-filter') ? String(wrapper.getAttribute('data-author-filter')) : null;
+}
+
 function filterSiteTableRows(wrapper, rows) {
     var query = getSiteTableSearchQuery(wrapper);
     var statusFilter = getSiteTableStatusFilter(wrapper);
     var folderFilter = getSiteTableFolderFilter(wrapper);
+    var authorFilter = getSiteTableAuthorFilter(wrapper);
     var filteredRows = [];
     var i = 0;
     var sortName = '';
@@ -1078,6 +1099,10 @@ function filterSiteTableRows(wrapper, rows) {
         }
 
         if (folderFilter !== null && (rows[i].getAttribute('data-folder') || '') !== folderFilter) {
+            continue;
+        }
+
+        if (authorFilter !== null && (rows[i].getAttribute('data-author') || '') !== authorFilter) {
             continue;
         }
 
@@ -1385,6 +1410,7 @@ function renderSiteTable(wrapper) {
         tableBody.appendChild(fragment);
 
         updateSiteTableSortButtons(wrapper);
+        saveSiteTableState(wrapper);
         return;
     }
 
@@ -1416,6 +1442,119 @@ function renderSiteTable(wrapper) {
 
     updateSiteTableSortButtons(wrapper);
     renderSiteTablePagination(wrapper, filteredRows.length, perPage, currentPage);
+    saveSiteTableState(wrapper);
+
+    if (wrapper.querySelector('.rrze-msm-select-matches')) {
+        rrzeMsmUpdateSelectMatches(wrapper.closest('form'));
+    }
+}
+
+/**
+ * Tables with data-remember-state keep page, sort order, rows per page and
+ * the folder and upload author filter in the browser tab (sessionStorage),
+ * so that returning from the file details shows the same rows again.
+ */
+function getSiteTableStateKey(wrapper) {
+    var params = new window.URLSearchParams(window.location.search);
+
+    return 'rrze-msm-table-state:' + (params.get('page') || '') + ':' + (params.get('site_id') || '') + ':' + (wrapper.getAttribute('data-table-id') || '');
+}
+
+function getSiteTableStorage() {
+    try {
+        return window.sessionStorage || null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function saveSiteTableState(wrapper) {
+    var storage = getSiteTableStorage();
+    var perPageSelect = null;
+    var state = {};
+
+    if (!storage || !wrapper.hasAttribute('data-remember-state')) {
+        return;
+    }
+
+    perPageSelect = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-per-page');
+    state = {
+        page: getSiteTableCurrentPage(wrapper),
+        sortKey: getSiteTableSortKey(wrapper),
+        sortDirection: getSiteTableSortDirection(wrapper),
+        perPage: perPageSelect ? String(perPageSelect.value) : '',
+        folder: getSiteTableFolderFilter(wrapper),
+        author: getSiteTableAuthorFilter(wrapper)
+    };
+
+    try {
+        storage.setItem(getSiteTableStateKey(wrapper), JSON.stringify(state));
+    } catch (error) {
+        // Storage full or disabled: the table simply starts on page 1 next time.
+    }
+}
+
+function restoreSiteTableState(wrapper) {
+    var storage = getSiteTableStorage();
+    var state = null;
+    var perPageSelect = null;
+
+    if (!storage || !wrapper.hasAttribute('data-remember-state')) {
+        return;
+    }
+
+    try {
+        state = JSON.parse(storage.getItem(getSiteTableStateKey(wrapper)) || 'null');
+    } catch (error) {
+        state = null;
+    }
+
+    if (!state || typeof state !== 'object') {
+        return;
+    }
+
+    if (typeof state.sortKey === 'string' && state.sortKey !== '') {
+        wrapper.setAttribute('data-sort-key', state.sortKey);
+        wrapper.setAttribute('data-sort-direction', state.sortDirection === 'asc' ? 'asc' : 'desc');
+    }
+
+    perPageSelect = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-per-page');
+
+    if (perPageSelect && hasSelectOption(perPageSelect, state.perPage)) {
+        perPageSelect.value = state.perPage;
+    }
+
+    restoreSiteTableFilter(wrapper, '.rrze-msm-site-table-folder-filter', 'data-folder-filter', state.folder);
+    restoreSiteTableFilter(wrapper, '.rrze-msm-site-table-author-filter', 'data-author-filter', state.author);
+    wrapper.setAttribute('data-current-page', String(parseInt(state.page, 10) > 0 ? parseInt(state.page, 10) : 1));
+}
+
+/** Restores a filter only if its option still exists (the folder may be gone after deleting). */
+function restoreSiteTableFilter(wrapper, selector, attribute, value) {
+    var select = getOwnedSiteTableElementBySelector(wrapper, selector);
+
+    if (!select || typeof value !== 'string' || !hasSelectOption(select, value)) {
+        return;
+    }
+
+    select.value = value;
+    wrapper.setAttribute(attribute, value);
+}
+
+function hasSelectOption(select, value) {
+    var i = 0;
+
+    if (typeof value !== 'string' || value === '') {
+        return false;
+    }
+
+    for (i = 0; i < select.options.length; i++) {
+        if (select.options[i].value === value) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function onSiteTableClick(event) {
@@ -1531,42 +1670,33 @@ function onSiteTableStatusFilterChange(event) {
 }
 
 /**
- * Applies the folder filter. Checked rows outside the chosen folder are
- * unchecked, so that bulk actions only affect the filtered folder.
+ * Applies the folder and upload author filter. Checked rows outside the
+ * filter are unchecked, so that bulk actions only affect the filtered rows.
  */
 function onSiteTableFolderFilterApply(event) {
     var button = event.currentTarget;
     var wrapper = button ? button.closest('.rrze-msm-site-table-wrap') : null;
-    var select = null;
+    var folderSelect = null;
+    var authorSelect = null;
     var rows = [];
     var checkbox = null;
-    var value = '';
     var i = 0;
 
     if (!wrapper) {
         return;
     }
 
-    select = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-folder-filter');
+    folderSelect = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-folder-filter');
+    authorSelect = getOwnedSiteTableElementBySelector(wrapper, '.rrze-msm-site-table-author-filter');
+    setSiteTableFilterAttribute(wrapper, 'data-folder-filter', folderSelect);
+    setSiteTableFilterAttribute(wrapper, 'data-author-filter', authorSelect);
+    rows = getSiteTableRows(wrapper);
 
-    if (!select) {
-        return;
-    }
+    for (i = 0; i < rows.length; i++) {
+        checkbox = rows[i].querySelector('input[type="checkbox"]');
 
-    value = String(select.value);
-
-    if (value === '__all') {
-        wrapper.removeAttribute('data-folder-filter');
-    } else {
-        wrapper.setAttribute('data-folder-filter', value);
-        rows = getSiteTableRows(wrapper);
-
-        for (i = 0; i < rows.length; i++) {
-            checkbox = rows[i].querySelector('input[type="checkbox"]');
-
-            if (checkbox && (rows[i].getAttribute('data-folder') || '') !== value) {
-                checkbox.checked = false;
-            }
+        if (checkbox && !isSiteTableRowInFilter(wrapper, rows[i])) {
+            checkbox.checked = false;
         }
     }
 
@@ -1576,6 +1706,27 @@ function onSiteTableFolderFilterApply(event) {
     if (typeof rrzeMsmUpdateOrphanSelectionButtons === 'function' && wrapper.closest('form')) {
         rrzeMsmUpdateOrphanSelectionButtons(wrapper.closest('form'));
     }
+}
+
+function setSiteTableFilterAttribute(wrapper, attribute, select) {
+    var value = select ? String(select.value) : '__all';
+
+    if (value === '__all') {
+        wrapper.removeAttribute(attribute);
+    } else {
+        wrapper.setAttribute(attribute, value);
+    }
+}
+
+function isSiteTableRowInFilter(wrapper, row) {
+    var folderFilter = getSiteTableFolderFilter(wrapper);
+    var authorFilter = getSiteTableAuthorFilter(wrapper);
+
+    if (folderFilter !== null && (row.getAttribute('data-folder') || '') !== folderFilter) {
+        return false;
+    }
+
+    return authorFilter === null || (row.getAttribute('data-author') || '') === authorFilter;
 }
 
 function initSiteTables() {
@@ -1613,6 +1764,7 @@ function initSiteTables() {
             folderFilterButton.addEventListener('click', onSiteTableFolderFilterApply);
         }
 
+        restoreSiteTableState(wrappers[i]);
         renderSiteTable(wrappers[i]);
     }
 }
@@ -2508,287 +2660,6 @@ function initOptionEditForms() {
     }
 }
 
-function getStorageAnalysisRunner() {
-    return document.querySelector('#rrze-msm-storage-analysis-runner');
-}
-
-function getStorageAnalysisFeedback() {
-    return document.querySelector('#rrze-msm-storage-analysis-feedback');
-}
-
-function setStorageAnalysisFeedback(message, type) {
-    var feedback = getStorageAnalysisFeedback();
-    var className = 'notice notice-info inline';
-
-    if (!feedback) {
-        return;
-    }
-
-    if (type === 'error') {
-        className = 'notice notice-error inline';
-    } else if (type === 'success') {
-        className = 'notice notice-success inline';
-    }
-
-    if (!message) {
-        feedback.innerHTML = '';
-        feedback.setAttribute('hidden', 'hidden');
-        return;
-    }
-
-    feedback.innerHTML = '<div class="' + className + '"><p>' + escapeHtml(message) + '</p></div>';
-    feedback.removeAttribute('hidden');
-}
-
-function updateStorageAnalysisButtons(runner, baseStatus, orphanStatus, hasCachedAnalysis) {
-    var baseButton = null;
-    var orphanButton = null;
-    var baseRunning = false;
-    var orphanRunning = false;
-
-    if (!runner) {
-        return;
-    }
-
-    baseButton = runner.querySelector('.rrze-msm-start-storage-analysis');
-    orphanButton = runner.querySelector('.rrze-msm-start-storage-orphan-analysis');
-    baseRunning = baseStatus === 'running';
-    orphanRunning = orphanStatus === 'running';
-
-    if (baseButton) {
-        baseButton.disabled = baseRunning || orphanRunning;
-        baseButton.textContent = baseRunning
-            ? getAdminI18nString('storageAnalysisRunning', 'Analysis running ...')
-            : (hasCachedAnalysis
-                ? getAdminI18nString('storageAnalysisRefresh', 'Refresh analysis')
-                : getAdminI18nString('storageAnalysisStart', 'Start analysis'));
-    }
-
-    if (orphanButton) {
-        orphanButton.disabled = baseRunning || orphanRunning || !hasCachedAnalysis;
-        orphanButton.textContent = orphanRunning
-            ? getAdminI18nString('storageOrphanAnalysisRunning', 'Orphan check running ...')
-            : getAdminI18nString('storageOrphanAnalysisStart', 'Start orphan check');
-    }
-}
-
-function updateStorageAnalysisRunnerStatus(status) {
-    var runner = getStorageAnalysisRunner();
-    var baseMessage = null;
-    var orphanMessage = null;
-    var baseStatus = {};
-    var orphanStatus = {};
-    var hasCachedAnalysis = false;
-
-    if (!runner || !status) {
-        return;
-    }
-
-    baseMessage = document.querySelector('#rrze-msm-storage-analysis-base-message');
-    orphanMessage = document.querySelector('#rrze-msm-storage-analysis-orphan-message');
-    baseStatus = status.base || {};
-    orphanStatus = status.orphan || {};
-    hasCachedAnalysis = Boolean(status.has_cached_analysis);
-
-    runner.setAttribute('data-base-status', String(baseStatus.status || 'idle'));
-    runner.setAttribute('data-orphan-status', String(orphanStatus.status || 'idle'));
-
-    if (baseMessage && baseStatus.message) {
-        baseMessage.textContent = String(baseStatus.message || '');
-    }
-
-    if (orphanMessage && orphanStatus.message) {
-        orphanMessage.textContent = String(orphanStatus.message || '');
-    }
-
-    updateStorageAnalysisButtons(
-        runner,
-        String(baseStatus.status || 'idle'),
-        String(orphanStatus.status || 'idle'),
-        hasCachedAnalysis
-    );
-}
-
-function scheduleStorageAnalysisRun(operation) {
-    if (rrzeMsmStorageAnalysisTimer) {
-        window.clearTimeout(rrzeMsmStorageAnalysisTimer);
-        rrzeMsmStorageAnalysisTimer = 0;
-    }
-
-    rrzeMsmStorageAnalysisTimer = window.setTimeout(function () {
-        runStorageAnalysisOperation(operation, false);
-    }, 350);
-}
-
-function getStorageAnalysisRequestData(operation, siteId, restart) {
-    var config = getAdminConfig();
-    var action = '';
-    var nonce = '';
-
-    if (!config) {
-        return null;
-    }
-
-    if (operation === 'orphan') {
-        action = 'rrze_msm_run_site_storage_orphan_analysis';
-        nonce = String(config.siteStorageOrphanAnalysisNonce || '');
-    } else {
-        action = 'rrze_msm_run_site_storage_analysis';
-        nonce = String(config.siteStorageAnalysisNonce || '');
-    }
-
-    return {
-        url: String(config.ajaxUrl || '') +
-            '?action=' + encodeURIComponent(action) +
-            '&nonce=' + encodeURIComponent(nonce) +
-            '&site_id=' + encodeURIComponent(String(siteId || '0')) +
-            '&restart=' + (restart ? '1' : '0')
-    };
-}
-
-function reloadCurrentPage() {
-    var url = new URL(window.location.href);
-
-    url.searchParams.set('rrze_msm_refresh', String(Date.now()));
-    window.location.replace(url.toString());
-}
-
-function handleStorageAnalysisResponse(operation, payload) {
-    var config = getAdminConfig();
-    var status = payload && payload.status ? payload.status : null;
-    var phaseStatus = '';
-
-    if (status) {
-        updateStorageAnalysisRunnerStatus(status);
-    }
-
-    if (operation === 'orphan') {
-        phaseStatus = String(((status && status.orphan) ? status.orphan.status : '') || '');
-    } else {
-        phaseStatus = String(((status && status.base) ? status.base.status : '') || '');
-    }
-
-    if (phaseStatus === 'running') {
-        scheduleStorageAnalysisRun(operation);
-        return;
-    }
-
-    if (phaseStatus === 'complete') {
-        setStorageAnalysisFeedback(String((config && config.siteStorageAnalysisCompleted) || ''), 'success');
-        window.setTimeout(reloadCurrentPage, 500);
-        return;
-    }
-
-    if (payload && payload.message) {
-        setStorageAnalysisFeedback(String(payload.message || ''), payload.success === false ? 'error' : 'info');
-    }
-}
-
-function runStorageAnalysisOperation(operation, restart) {
-    var runner = getStorageAnalysisRunner();
-    var requestData = null;
-    var siteId = 0;
-    var config = getAdminConfig();
-    var hasCachedAnalysis = false;
-
-    if (!runner || !config) {
-        return;
-    }
-
-    siteId = parseInt(String(runner.getAttribute('data-site-id') || '0'), 10);
-
-    if (isNaN(siteId) || siteId < 1) {
-        return;
-    }
-
-    requestData = getStorageAnalysisRequestData(operation, siteId, restart);
-    hasCachedAnalysis = String(runner.getAttribute('data-base-status') || 'idle') === 'complete'
-        || String(runner.getAttribute('data-orphan-status') || 'idle') === 'complete';
-
-    if (!requestData) {
-        return;
-    }
-
-    updateStorageAnalysisButtons(
-        runner,
-        operation === 'base' ? 'running' : String(runner.getAttribute('data-base-status') || 'idle'),
-        operation === 'orphan' ? 'running' : String(runner.getAttribute('data-orphan-status') || 'idle'),
-        hasCachedAnalysis
-    );
-    setStorageAnalysisFeedback('', 'info');
-
-    fetch(requestData.url, { credentials: 'same-origin' })
-        .then(function (response) {
-            return response.json();
-        })
-        .then(function (response) {
-            if (!response || response.success !== true || !response.data) {
-                setStorageAnalysisFeedback(String((config && config.siteStorageAnalysisFailed) || ''), 'error');
-                return;
-            }
-
-            handleStorageAnalysisResponse(operation, response.data || {});
-        })
-        .catch(function () {
-            setStorageAnalysisFeedback(String((config && config.siteStorageAnalysisFailed) || ''), 'error');
-        });
-}
-
-function onStartStorageAnalysisClick(event) {
-    event.preventDefault();
-    runStorageAnalysisOperation('base', true);
-}
-
-function onStartStorageOrphanAnalysisClick(event) {
-    event.preventDefault();
-    runStorageAnalysisOperation('orphan', true);
-}
-
-function initStorageAnalysisRunner() {
-    var runner = getStorageAnalysisRunner();
-    var baseButton = null;
-    var orphanButton = null;
-    var baseStatus = '';
-    var orphanStatus = '';
-    var hasCachedAnalysis = false;
-    var shouldAutoStart = false;
-
-    if (!runner) {
-        return;
-    }
-
-    baseButton = runner.querySelector('.rrze-msm-start-storage-analysis');
-    orphanButton = runner.querySelector('.rrze-msm-start-storage-orphan-analysis');
-    baseStatus = String(runner.getAttribute('data-base-status') || 'idle');
-    orphanStatus = String(runner.getAttribute('data-orphan-status') || 'idle');
-    shouldAutoStart = runner.getAttribute('data-auto-start') === '1';
-    hasCachedAnalysis = baseStatus === 'complete' || orphanStatus === 'complete';
-
-    if (baseButton) {
-        baseButton.addEventListener('click', onStartStorageAnalysisClick);
-    }
-
-    if (orphanButton) {
-        orphanButton.addEventListener('click', onStartStorageOrphanAnalysisClick);
-    }
-
-    updateStorageAnalysisButtons(runner, baseStatus, orphanStatus, hasCachedAnalysis);
-
-    if (shouldAutoStart && baseStatus === 'idle' && !hasCachedAnalysis) {
-        runStorageAnalysisOperation('base', true);
-        return;
-    }
-
-    if (baseStatus === 'running') {
-        scheduleStorageAnalysisRun('base');
-        return;
-    }
-
-    if (orphanStatus === 'running') {
-        scheduleStorageAnalysisRun('orphan');
-    }
-}
-
 function getFullDataCleanupRunner() {
     return document.getElementById('rrze-msm-full-data-cleanup');
 }
@@ -3202,6 +3073,8 @@ function rrzeMsmUpdateOrphanSelectionButtons(form) {
         selectAllCheckboxes[index].checked = allSelected;
         selectAllCheckboxes[index].indeterminate = selectedCount > 0 && !allSelected;
     }
+
+    rrzeMsmUpdateSelectMatches(form);
 }
 
 function rrzeMsmToggleOrphanSelection(event) {
@@ -3901,10 +3774,418 @@ function initRrzeMultisiteManager() {
     initPluginSitesPagers();
     initReadmeToggles();
     initOptionEditForms();
-    initStorageAnalysisRunner();
     initFullDataCleanupRunner();
     initScheduleInitializationDialogs();
     initAnalysisTaskRemovalDialogs();
 }
 
 document.addEventListener('DOMContentLoaded', initRrzeMultisiteManager);
+
+/*
+ * Bulk deletion in steps (storage analysis, BulkDeleteHandler). The dialog
+ * collects the selection; on submit the browser sends at most data-step-size
+ * entries per request, shows the progress and can be cancelled after the
+ * current step. The server re-checks every entry before deleting it.
+ */
+var rrzeMsmBulkDelete = {
+    modal: null,
+    items: [],
+    kind: '',
+    siteId: '',
+    nonce: '',
+    index: 0,
+    batch: [],
+    deleted: 0,
+    skipped: [],
+    kept: [],
+    failed: 0,
+    cancelled: false,
+    running: false,
+    finished: false
+};
+
+function rrzeMsmBulkText(name) {
+    return rrzeMsmBulkDelete.modal ? (rrzeMsmBulkDelete.modal.getAttribute('data-' + name) || '') : '';
+}
+
+function rrzeMsmFillText(template, values) {
+    var text = template;
+    var i = 0;
+
+    for (i = 0; i < values.length; i++) {
+        text = text.replace('%' + (i + 1) + '$s', String(values[i]));
+    }
+
+    return text.replace('%s', values.length ? String(values[0]) : '');
+}
+
+function rrzeMsmSetBulkPhase(modal, running) {
+    var form = modal.querySelector('form');
+    var progress = modal.querySelector('#rrze-msm-bulk-delete-progress');
+
+    if (form) {
+        form.hidden = running;
+    }
+
+    if (progress) {
+        progress.hidden = !running;
+    }
+}
+
+function rrzeMsmPrepareBulkDelete(modal, button, checkboxes, kind) {
+    var category = modal.querySelector('#rrze-msm-orphan-file-delete-category');
+    var label = button.getAttribute('data-category') || '';
+    var i = 0;
+
+    rrzeMsmBulkDelete.modal = modal;
+    rrzeMsmBulkDelete.items = [];
+    rrzeMsmBulkDelete.kind = kind;
+    rrzeMsmBulkDelete.siteId = button.getAttribute('data-site-id') || '';
+    rrzeMsmBulkDelete.nonce = button.getAttribute('data-delete-nonce') || '';
+    rrzeMsmBulkDelete.finished = false;
+
+    for (i = 0; i < checkboxes.length; i++) {
+        rrzeMsmBulkDelete.items.push(checkboxes[i].value || '');
+    }
+
+    modal.setAttribute('data-bulk-mode', '1');
+    rrzeMsmSetBulkPhase(modal, false);
+
+    if (category) {
+        category.textContent = label !== '' ? rrzeMsmFillText(modal.getAttribute('data-category') || '', [label]) : '';
+        category.hidden = label === '';
+    }
+}
+
+function rrzeMsmLeaveBulkDelete(modal) {
+    var category = modal.querySelector('#rrze-msm-orphan-file-delete-category');
+
+    modal.removeAttribute('data-bulk-mode');
+    rrzeMsmBulkDelete.finished = false;
+    rrzeMsmSetBulkPhase(modal, false);
+
+    if (category) {
+        category.hidden = true;
+    }
+}
+
+function rrzeMsmOnBulkDeleteSubmit(event) {
+    var modal = getOrphanFileDeleteModal();
+    var checkbox = document.querySelector('#rrze-msm-orphan-file-delete-confirm');
+
+    if (!modal || modal.getAttribute('data-bulk-mode') !== '1') {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (!checkbox || !checkbox.checked || rrzeMsmBulkDelete.running) {
+        return;
+    }
+
+    rrzeMsmBulkDelete.modal = modal;
+    rrzeMsmBulkDelete.index = 0;
+    rrzeMsmBulkDelete.deleted = 0;
+    rrzeMsmBulkDelete.skipped = [];
+    rrzeMsmBulkDelete.kept = [];
+    rrzeMsmBulkDelete.failed = 0;
+    rrzeMsmBulkDelete.cancelled = false;
+    rrzeMsmBulkDelete.running = true;
+    rrzeMsmBulkDelete.finished = false;
+    rrzeMsmSetBulkPhase(modal, true);
+    document.querySelector('#rrze-msm-bulk-delete-cancel').hidden = false;
+    document.querySelector('#rrze-msm-bulk-delete-cancel').disabled = false;
+    document.querySelector('#rrze-msm-bulk-delete-done').hidden = true;
+    document.querySelector('#rrze-msm-bulk-delete-skipped').hidden = true;
+    rrzeMsmUpdateBulkProgress();
+    document.querySelector('#rrze-msm-bulk-delete-cancel').focus();
+    rrzeMsmRunBulkDeleteStep();
+}
+
+function rrzeMsmUpdateBulkProgress() {
+    var bar = document.querySelector('#rrze-msm-bulk-delete-progressbar');
+    var fill = bar ? bar.querySelector('.rrze-msm-progress-bar') : null;
+    var status = document.querySelector('#rrze-msm-bulk-delete-status');
+    var total = rrzeMsmBulkDelete.items.length;
+    var done = rrzeMsmBulkDelete.index;
+
+    if (bar) {
+        bar.setAttribute('aria-valuemax', String(total));
+        bar.setAttribute('aria-valuenow', String(done));
+    }
+
+    if (fill) {
+        fill.style.width = (total > 0 ? Math.round(done / total * 100) : 0) + '%';
+    }
+
+    if (status) {
+        status.textContent = rrzeMsmFillText(rrzeMsmBulkText('progress'), [done, total]);
+    }
+}
+
+function rrzeMsmRunBulkDeleteStep() {
+    var stepSize = Math.max(1, parseInt(rrzeMsmBulkText('step-size'), 10) || 25);
+    var body = null;
+    var i = 0;
+
+    if (rrzeMsmBulkDelete.cancelled || rrzeMsmBulkDelete.index >= rrzeMsmBulkDelete.items.length) {
+        rrzeMsmFinishBulkDelete();
+        return;
+    }
+
+    rrzeMsmBulkDelete.batch = rrzeMsmBulkDelete.items.slice(rrzeMsmBulkDelete.index, rrzeMsmBulkDelete.index + stepSize);
+    body = new window.FormData();
+    body.append('action', rrzeMsmBulkText('bulk-action'));
+    body.append('site_id', rrzeMsmBulkDelete.siteId);
+    body.append('kind', rrzeMsmBulkDelete.kind);
+    body.append('nonce', rrzeMsmBulkDelete.nonce);
+
+    for (i = 0; i < rrzeMsmBulkDelete.batch.length; i++) {
+        body.append('items[]', rrzeMsmBulkDelete.batch[i]);
+    }
+
+    window.fetch(rrzeMsmBulkText('ajax-url'), { method: 'POST', credentials: 'same-origin', body: body })
+        .then(rrzeMsmParseBulkResponse)
+        .then(rrzeMsmOnBulkStepResponse)
+        .catch(rrzeMsmOnBulkStepError);
+}
+
+function rrzeMsmParseBulkResponse(response) {
+    return response.json();
+}
+
+function rrzeMsmOnBulkStepResponse(json) {
+    var results = json && json.success && json.data && json.data.results ? json.data.results : null;
+    var deletedItems = [];
+    var i = 0;
+
+    if (!results) {
+        rrzeMsmOnBulkStepError();
+        return;
+    }
+
+    for (i = 0; i < results.length; i++) {
+        if (results[i].deleted) {
+            rrzeMsmBulkDelete.deleted++;
+            deletedItems.push(String(results[i].item));
+            // Image files kept next to a deleted media library entry.
+            rrzeMsmBulkDelete.kept = rrzeMsmBulkDelete.kept.concat(results[i].kept || []);
+        } else {
+            rrzeMsmBulkDelete.skipped.push(String(results[i].item) + ': ' + String(results[i].message || ''));
+        }
+    }
+
+    rrzeMsmBulkDelete.index += rrzeMsmBulkDelete.batch.length;
+    rrzeMsmRemoveDeletedRows(deletedItems);
+    rrzeMsmUpdateBulkProgress();
+    rrzeMsmRunBulkDeleteStep();
+}
+
+/** A failed request stops the run: the following steps would most likely fail as well. */
+function rrzeMsmOnBulkStepError() {
+    rrzeMsmBulkDelete.failed += rrzeMsmBulkDelete.batch.length;
+    rrzeMsmBulkDelete.index += rrzeMsmBulkDelete.batch.length;
+    rrzeMsmBulkDelete.skipped.push(rrzeMsmBulkText('step-failed'));
+    rrzeMsmBulkDelete.cancelled = true;
+    rrzeMsmFinishBulkDelete();
+}
+
+function rrzeMsmRemoveDeletedRows(items) {
+    var name = rrzeMsmBulkDelete.kind === 'attachment' ? 'attachment_ids[]' : 'relative_paths[]';
+    var inputs = document.getElementsByName(name);
+    var rows = [];
+    var wrappers = [];
+    var wrapper = null;
+    var i = 0;
+
+    for (i = 0; i < inputs.length; i++) {
+        if (items.indexOf(inputs[i].value) !== -1 && inputs[i].closest('tr')) {
+            rows.push(inputs[i].closest('tr'));
+        }
+    }
+
+    for (i = 0; i < rows.length; i++) {
+        wrapper = rows[i].closest('.rrze-msm-site-table-wrap');
+
+        if (wrapper && wrappers.indexOf(wrapper) === -1) {
+            wrappers.push(wrapper);
+        }
+
+        rows[i].parentNode.removeChild(rows[i]);
+    }
+
+    for (i = 0; i < wrappers.length; i++) {
+        renderSiteTable(wrappers[i]);
+    }
+}
+
+function rrzeMsmFinishBulkDelete() {
+    var status = document.querySelector('#rrze-msm-bulk-delete-status');
+    var skipped = document.querySelector('#rrze-msm-bulk-delete-skipped');
+    var done = document.querySelector('#rrze-msm-bulk-delete-done');
+    var list = null;
+    var item = null;
+    var heading = null;
+    var notes = [];
+    var total = rrzeMsmBulkDelete.items.length;
+    var skippedCount = rrzeMsmBulkDelete.skipped.length - (rrzeMsmBulkDelete.failed > 0 ? 1 : 0);
+    var i = 0;
+
+    rrzeMsmBulkDelete.running = false;
+    rrzeMsmBulkDelete.finished = true;
+    document.querySelector('#rrze-msm-bulk-delete-cancel').hidden = true;
+
+    if (status) {
+        status.textContent = rrzeMsmBulkDelete.cancelled && rrzeMsmBulkDelete.index < total
+            ? rrzeMsmFillText(rrzeMsmBulkText('cancelled'), [rrzeMsmBulkDelete.index, total, rrzeMsmBulkDelete.deleted, skippedCount, rrzeMsmBulkDelete.failed])
+            : rrzeMsmFillText(rrzeMsmBulkText('result'), [rrzeMsmBulkDelete.deleted, skippedCount, rrzeMsmBulkDelete.failed]);
+    }
+
+    notes = rrzeMsmBulkDelete.skipped.concat(rrzeMsmBulkDelete.kept);
+
+    if (skipped && notes.length) {
+        skipped.innerHTML = '';
+        heading = document.createElement('h4');
+        heading.textContent = rrzeMsmBulkText('skipped-heading');
+        list = document.createElement('ul');
+
+        for (i = 0; i < notes.length; i++) {
+            item = document.createElement('li');
+            item.textContent = notes[i];
+            list.appendChild(item);
+        }
+
+        skipped.appendChild(heading);
+        skipped.appendChild(list);
+        skipped.hidden = false;
+    }
+
+    if (done) {
+        done.hidden = false;
+        done.focus();
+    }
+}
+
+function rrzeMsmCancelBulkDelete() {
+    var cancel = document.querySelector('#rrze-msm-bulk-delete-cancel');
+
+    rrzeMsmBulkDelete.cancelled = true;
+
+    if (cancel) {
+        cancel.disabled = true;
+    }
+}
+
+function rrzeMsmOnBulkDeleteDone() {
+    window.location.reload();
+}
+
+function rrzeMsmInitBulkDelete() {
+    var modal = getOrphanFileDeleteModal();
+    var form = modal ? modal.querySelector('form') : null;
+    var cancel = document.querySelector('#rrze-msm-bulk-delete-cancel');
+    var done = document.querySelector('#rrze-msm-bulk-delete-done');
+    var buttons = document.querySelectorAll('.rrze-msm-select-all-matches');
+    var i = 0;
+
+    if (form) {
+        form.addEventListener('submit', rrzeMsmOnBulkDeleteSubmit);
+    }
+
+    if (cancel) {
+        cancel.addEventListener('click', rrzeMsmCancelBulkDelete);
+    }
+
+    if (done) {
+        done.addEventListener('click', rrzeMsmOnBulkDeleteDone);
+    }
+
+    for (i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', rrzeMsmSelectAllMatches);
+    }
+}
+
+/*
+ * "Select all matches": all stored rows of the category are in the page, so
+ * the matches of the current filter are selected in the browser. Shown once
+ * every row of the current page is selected and further matches exist.
+ */
+function rrzeMsmGetMatchInputs(wrapper) {
+    var rows = filterSiteTableRows(wrapper, getSiteTableRows(wrapper));
+    var inputs = [];
+    var input = null;
+    var i = 0;
+
+    for (i = 0; i < rows.length; i++) {
+        input = rows[i].querySelector('input[name="relative_paths[]"], input[name="attachment_ids[]"]');
+
+        if (input) {
+            inputs.push({ input: input, visible: rows[i].style.display !== 'none' });
+        }
+    }
+
+    return inputs;
+}
+
+function rrzeMsmUpdateSelectMatches(form) {
+    var wrapper = form ? form.querySelector('.rrze-msm-site-table-wrap') : null;
+    var bar = wrapper ? wrapper.querySelector('.rrze-msm-select-matches') : null;
+    var text = bar ? bar.querySelector('.rrze-msm-select-matches-text') : null;
+    var button = bar ? bar.querySelector('.rrze-msm-select-all-matches') : null;
+    var matches = [];
+    var visible = 0;
+    var visibleChecked = 0;
+    var checked = 0;
+    var bytes = 0;
+    var i = 0;
+
+    if (!bar || !text || !button) {
+        return;
+    }
+
+    matches = rrzeMsmGetMatchInputs(wrapper);
+
+    for (i = 0; i < matches.length; i++) {
+        bytes += Number(matches[i].input.getAttribute('data-size-bytes') || 0);
+        checked += matches[i].input.checked ? 1 : 0;
+
+        if (matches[i].visible) {
+            visible++;
+            visibleChecked += matches[i].input.checked ? 1 : 0;
+        }
+    }
+
+    if (visible === 0 || visibleChecked < visible || matches.length <= visible) {
+        bar.hidden = true;
+        return;
+    }
+
+    bar.hidden = false;
+    button.hidden = true;
+    text.textContent = '';
+
+    if (checked === matches.length) {
+        text.textContent = rrzeMsmFillText(bar.getAttribute('data-label-selected') || '', [matches.length]);
+    } else if (bar.getAttribute('data-stale') === '1') {
+        text.textContent = bar.getAttribute('data-label-stale') || '';
+    } else {
+        button.textContent = rrzeMsmFillText(bar.getAttribute('data-label-select') || '', [matches.length, formatStorageBytes(bytes)]);
+        button.hidden = false;
+    }
+}
+
+function rrzeMsmSelectAllMatches(event) {
+    var button = event.currentTarget;
+    var wrapper = button ? button.closest('.rrze-msm-site-table-wrap') : null;
+    var matches = wrapper ? rrzeMsmGetMatchInputs(wrapper) : [];
+    var i = 0;
+
+    for (i = 0; i < matches.length; i++) {
+        matches[i].input.checked = true;
+    }
+
+    if (wrapper && wrapper.closest('form')) {
+        rrzeMsmUpdateOrphanSelectionButtons(wrapper.closest('form'));
+        wrapper.querySelector('.rrze-msm-select-matches-text').focus();
+    }
+}

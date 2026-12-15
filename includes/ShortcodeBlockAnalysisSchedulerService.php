@@ -682,6 +682,39 @@ class ShortcodeBlockAnalysisSchedulerService {
         return true;
     }
 
+    /**
+     * Websites of a shared batch pass that are not finished yet, from the
+     * current offset on, for the process overview widgets. A pass counts as
+     * started once its offset is stored or the website at offset 0 is running.
+     * Reads the stored options only, without the cleanup of
+     * getActiveBatchSiteIds().
+     *
+     * @return array<int, int>
+     */
+    public function getPendingBatchSiteIds(string $mode): array {
+        $siteIds = [];
+        $offset = 0;
+
+        $mode = $this->normalizeBatchMode($mode);
+        if ($this->isBatchStopped($mode)) {
+            return [];
+        }
+
+        $siteIds = array_values(array_filter(array_map('absint', (array)get_site_option($this->getBatchSiteIdsOption($mode), []))));
+        $offset = max(0, (int)get_site_option($this->getBatchOffsetOption($mode), 0));
+
+        if ($offset >= count($siteIds) || ($offset === 0 && !$this->isRunning((int)($siteIds[0] ?? 0)))) {
+            return [];
+        }
+
+        return array_slice($siteIds, $offset);
+    }
+
+    /** True while the stored analysis status of a website is "running". */
+    public function isSiteAnalysisRunning(int $siteId): bool {
+        return $siteId > 0 && $this->isRunning($siteId);
+    }
+
     public function isBatchRunning(string $mode): bool {
         $mode = $this->normalizeBatchMode($mode);
 

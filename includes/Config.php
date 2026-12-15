@@ -10,6 +10,27 @@ class Config {
     // typical PHP-FPM pool and max_connections sizes.
     public const DEFAULT_MAX_CONCURRENT_WORKERS = 3;
     public const MAX_CONCURRENT_WORKERS_LIMIT = 16;
+    // Storage analyses and temporary media indexes per task type (individual,
+    // small/medium/large batch) at the same time; the shared limit
+    // max_concurrent_workers also applies. Fixed since 1.4.15-36 (formerly
+    // the setting storage_analysis_max_concurrent_runs, 4–8).
+    public const STORAGE_ANALYSIS_CONCURRENT_RUNS = 4;
+    // Soft time budget of one storage-analysis slice (one Cron request) in
+    // seconds; afterwards the slice saves its state and the next Cron request
+    // continues. 60 s for shared batches and individual tasks (until
+    // 1.4.15-36: 5 s for both; until 1.4.15-49: 20 s in shared batches, raised
+    // after the log of 15.12.2026 showed medium-batch slices ending on time).
+    public const STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS = 60;
+    public const STORAGE_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS = 60;
+    // Memory brake of one storage-analysis slice: the slice yields once its
+    // allocated memory grew by this much (minus the safety margin), or reaches
+    // 70 % of memory_limit. With memory_limit -1 in the Cron CLI the growth cap
+    // is the only bound. Until 1.4.15-48: 32 MB with 16 MB margin, which
+    // stopped medium-batch slices after about 4 s (log 15.12.2026).
+    public const STORAGE_ANALYSIS_SLICE_MEMORY_GROWTH_MB = 256;
+    public const STORAGE_ANALYSIS_SLICE_MEMORY_MARGIN_MB = 16;
+    // Slots scanned for reservations, including those of the former
+    // setting's upper limit, so that old reservations are still cleaned up.
     public const STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS = 8;
     // The "Plugin" column of the shortcode results is hidden while
     // KNOWN_SHORTCODES only lists WordPress Core and cannot be edited.
@@ -100,6 +121,15 @@ class Config {
     public const NETWORK_STORAGE_SITE_SHARE_THRESHOLD = 0.05;
     // Longest website URL in the legend of the network storage ring.
     public const NETWORK_STORAGE_URL_MAX_LENGTH = 40;
+    // Access of editors to the local storage analysis and shortcode/block
+    // analysis pages (Tools menu of their website). Prepared in
+    // StorageAnalysisPage\Permissions, not released yet (task 1.1.8): editors
+    // (upload_files and edit_others_posts) would see only media library
+    // categories and delete only attachments they may delete (delete_post).
+    public const LOCAL_ANALYSIS_EDITOR_ACCESS = false;
+    // Storage analysis page: number of rows in the overview widgets
+    // (largest folders, largest files).
+    public const STORAGE_OVERVIEW_TOP_ROWS = 5;
     // Ranked bar widgets (design system RankedBars): number of websites
     // shown, and the longest website URL as name (in characters); longer
     // URLs are shortened in the middle.
@@ -122,6 +152,16 @@ class Config {
         'pages' => ['light' => '#4394e5', 'dark' => '#4394e5'],
         'posts' => ['light' => '#63993d', 'dark' => '#63993d'],
         'media' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+    ];
+    // Segments of the "Media library by type" bars on the storage analysis
+    // page, in fixed order: rest (in use or not checked), media library files
+    // without detected use ("Use unclear"), image sizes no longer used ("No
+    // use found"). Same validated series as METRICS_HISTORY_CHART_COLORS
+    // (blue, violet with light violet in dark mode, brown).
+    public const STORAGE_MEDIA_TYPE_SEGMENT_COLORS = [
+        'rest' => ['light' => '#4394e5', 'dark' => '#4394e5'],
+        'unclear' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+        'unused' => ['light' => '#9e4a06', 'dark' => '#9e4a06'],
     ];
     // Widths of the dashboard widgets: key => columns of the 12-column grid.
     // Each widget names the widths it can be shown in
@@ -156,6 +196,15 @@ class Config {
     public const OVERDUE_CRON_EVENTS_MAX_ROWS = 50;
     public const OVERDUE_CRON_EVENTS_SITE_BATCH = 50;
     public const OVERDUE_CRON_EVENTS_CACHE_SECONDS = 300;
+    // The widgets "Running processes" and "Waiting processes" list at most
+    // this many rows each; further rows are only counted.
+    public const PROCESS_ACTIVITY_MAX_ROWS = 30;
+    // Bulk deletion on the storage analysis page: entries per AJAX step (each
+    // runs the full check of the single deletion), and after how many days
+    // an analysis counts as outdated, so that "select all matches" is locked
+    // until the next analysis (selecting single rows stays possible).
+    public const STORAGE_BULK_DELETE_STEP_SIZE = 25;
+    public const STORAGE_ANALYSIS_STALE_DAYS = 14;
     // Share of the statistics cycle (daily, weekly, monthly) by which the
     // last dashboard run may come early and still become a new statistic
     // row; 0.25 = six hours with the daily cycle. At most 0.5.
@@ -562,15 +611,6 @@ class Config {
                         'max' => 100,
                     ],
                     [
-                        'name' => 'storage_analysis_browser_max_megabytes',
-                        'label' => __('Maximum storage size for browser analysis in MB', 'rrze-multisite-manager'),
-                        'desc' => __('Up to this WordPress-reported storage usage, the storage analysis can run in browser batches. Larger websites are processed exclusively by scheduled background tasks.', 'rrze-multisite-manager'),
-                        'type' => 'number',
-                        'default' => 100,
-                        'min' => 1,
-                        'max' => 1048576,
-                    ],
-                    [
                         'name' => 'storage_analysis_small_batch_frequency',
                         'label' => __('Small storage-analysis batch cycle', 'rrze-multisite-manager'),
                         'desc' => __('How often the central small storage-analysis batch is run.', 'rrze-multisite-manager'),
@@ -641,7 +681,7 @@ class Config {
                     [
                         'name' => 'storage_analysis_medium_batch_runtime_threshold_seconds',
                         'label' => __('Active runtime threshold for medium storage-analysis batches in seconds', 'rrze-multisite-manager'),
-                        'desc' => __('A website above this active runtime is moved from the medium shared batch to an individual task after a successful complete run.', 'rrze-multisite-manager'),
+                        'desc' => __('A website above this active runtime is moved from the medium to the large shared batch after a successful complete run.', 'rrze-multisite-manager'),
                         'type' => 'number',
                         'default' => 180,
                         'min' => 1,
@@ -736,15 +776,6 @@ class Config {
                         'default' => self::DEFAULT_MAX_CONCURRENT_WORKERS,
                         'min' => 1,
                         'max' => self::MAX_CONCURRENT_WORKERS_LIMIT,
-                    ],
-                    [
-                        'name' => 'storage_analysis_max_concurrent_runs',
-                        'label' => __('Maximum concurrent storage analyses per task type', 'rrze-multisite-manager'),
-                        'desc' => __('Per-type limit for individual storage analyses and temporary indexes. The shared background process limit also applies. Small, medium and large shared batches each process one website at a time.', 'rrze-multisite-manager'),
-                        'type' => 'number',
-                        'default' => 4,
-                        'min' => 4,
-                        'max' => self::STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS,
                     ],
                     [
                         'name' => 'shortcode_block_analysis_small_batch_frequency',
@@ -1225,10 +1256,8 @@ class Config {
     }
 
     public function getStorageAnalysisMaxConcurrentRuns(): int {
-        $options = get_site_option($this->getOptionName(), []);
-        $limit = is_array($options) ? (int)($options['monitoring_storage_analysis_max_concurrent_runs'] ?? 4) : 4;
-
-        return max(4, min(self::STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS, $limit));
+        // A value saved by the former setting is ignored.
+        return self::STORAGE_ANALYSIS_CONCURRENT_RUNS;
     }
 
     public function getMonitoringBatchSize(): int {

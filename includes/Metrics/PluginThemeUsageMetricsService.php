@@ -21,7 +21,7 @@ class PluginThemeUsageMetricsService {
 
     public const HOOK = 'rrze_msm_collect_plugin_theme_usage_metrics';
     public const SCHEDULE = 'rrze_msm_plugin_theme_usage_metrics_cycle';
-    protected const STATE_OPTION = 'rrze_msm_plugin_theme_usage_metrics_state';
+    public const STATE_OPTION = 'rrze_msm_plugin_theme_usage_metrics_state';
     protected const STOPPED_OPTION = 'rrze_msm_plugin_theme_usage_metrics_stopped';
     protected const LOCK_OPTION = 'rrze_msm_plugin_theme_usage_metrics_lock';
     protected const CONTINUATION_ARGS = ['rrze_msm_plugin_theme_usage_metrics_batch' => true];

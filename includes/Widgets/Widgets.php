@@ -6,6 +6,7 @@ namespace RRZE\MultisiteManager\Widgets;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Plugin;
 use RRZE\MultisiteManager\Template;
+use RRZE\MultisiteManager\Support\WidgetMarkup;
 
 defined('ABSPATH') || exit;
 
@@ -198,31 +199,7 @@ abstract class Widgets {
      * a small key before the label, never on the value).
      */
     public function renderStatTiles(array $tiles): string {
-        $html = '';
-        $tile = [];
-        $value = '';
-        $keyClass = '';
-
-        foreach ($tiles as $tile) {
-            if (!is_array($tile)) {
-                continue;
-            }
-
-            $value = $tile['value'] ?? '';
-            $value = is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))
-                ? number_format_i18n((int)$value)
-                : (string)$value;
-            $keyClass = sanitize_html_class((string)($tile['key_class'] ?? ''));
-            $html .= '<li class="rrze-msm-stat-tile">'
-                . '<span class="rrze-msm-stat-label">'
-                . ($keyClass !== '' ? '<span class="rrze-msm-stat-key ' . esc_attr($keyClass) . '" aria-hidden="true"></span>' : '')
-                . esc_html((string)($tile['label'] ?? '')) . '</span>'
-                . '<span class="rrze-msm-stat-value">' . esc_html($value) . '</span>'
-                . (trim((string)($tile['detail'] ?? '')) !== '' ? '<span class="rrze-msm-stat-detail">' . esc_html((string)$tile['detail']) . '</span>' : '')
-                . '</li>';
-        }
-
-        return $html === '' ? '' : '<ul class="rrze-msm-stat-tiles">' . $html . '</ul>';
+        return WidgetMarkup::statTiles($tiles);
     }
 
     /**
@@ -240,24 +217,7 @@ abstract class Widgets {
      * @param array{url?: string, label?: string} $action
      */
     public function renderNotice(string $message, string $status = 'info', array $action = []): string {
-        $status = in_array($status, ['info', 'success', 'warning', 'error'], true) ? $status : 'info';
-        $prefixes = [
-            'warning' => __('Warning:', 'rrze-multisite-manager'),
-            'error' => __('Error:', 'rrze-multisite-manager'),
-        ];
-        $url = (string)($action['url'] ?? '');
-        $label = (string)($action['label'] ?? '');
-
-        if (trim($message) === '') {
-            return '';
-        }
-
-        return '<div class="rrze-msm-notice is-' . esc_attr($status) . '">'
-            . '<div class="rrze-msm-notice-content"><p>'
-            . (isset($prefixes[$status]) ? '<span class="screen-reader-text">' . esc_html($prefixes[$status]) . ' </span>' : '')
-            . esc_html($message) . '</p></div>'
-            . ($url !== '' && $label !== '' ? '<div class="rrze-msm-notice-actions"><a href="' . esc_url($url) . '">' . esc_html($label) . '</a></div>' : '')
-            . '</div>';
+        return WidgetMarkup::notice($message, $status, $action);
     }
 
     /**
