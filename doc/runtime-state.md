@@ -215,7 +215,26 @@ Schema version: network option `rrze_msm_analysis_schema` (currently 12). MySQL 
 
 Maintenance hook `rrze_msm_analysis_maintenance` runs on the network's main site, first after one minute and then hourly. Continuations with `[true]` run after at least one minute while work remains. It handles at most ten expired runs per invocation, deleting at most 250 child rows per table/run before deleting an empty run. Website deletion marks its runs obsolete. The existing full-data cleanup also removes central data in network-scoped batches. Completed current content results have no expiry; the last successful result is retained until a replacement or explicit cleanup.
 
-Network deactivation removes every plugin-owned Cron hook but keeps the central tables. WordPress plugin deletion runs `uninstall.php`, which removes all nine central tables and the schema marker.
+Network deactivation removes every plugin-owned Cron hook but keeps the central tables.
+
+### Plugin deletion
+
+WordPress plugin deletion runs `uninstall.php`, which calls `Uninstaller::run()`. Each step is one query, independent of the number of websites:
+
+| Removed | Where |
+| --- | --- |
+| All 14 central tables `rrze_msm_analysis_*` | own tables |
+| Main settings `rrze-multisite-manager` and every network option and site transient starting with `rrze_msm_` or `rrze_multisite_manager_`, in all networks (schema marker, scheduler, queue, lock, status and cache options, dashboard views, full-cleanup state) | `sitemeta` |
+| Site meta with these prefixes: monitoring values and history, operational status, detail cache version | `blogmeta` |
+| User meta with these prefixes (widget order) | `usermeta` |
+
+Deliberately kept:
+
+* **Manual website status records** (`Config::UNINSTALL_RETAINED_SITE_META`): archived/deleted/spam since, status note, editing user and the monitoring note. They document manual decisions about websites and stay as an operating record.
+* **Options in the options table of each website** (storage-analysis results and states, registered image sizes, scheduler status, MSM transients). Removing them would take one query per website, which plugin deletion must not do synchronously in large networks. Run **Delete MSM analysis and metrics data** in the settings before deleting the plugin; it removes them in bounded Cron batches.
+* Data of other plugins that MSM only reads (e.g. login times in user meta) and the browser cookies for colour mode and widget widths.
+
+The result (rows per area) is logged through `rrze.log.info`; a failed step through `rrze.log.error`.
 
 The plugin never flushes unrelated cache contents.
 
@@ -306,12 +325,21 @@ Reverse image search is a user-initiated browser action: the link to TinEye pass
 
 ## Browser state and cookies
 
-The plugin uses neither `localStorage` nor `sessionStorage`. JavaScript in `src/js/rrze-multisite-manager.js` sets cookies with `Path=/` and `SameSite=Lax`:
+All browser-side state is set by `src/js/rrze-multisite-manager.js` and only holds display preferences of the signed-in user; none of it contains credentials, personal data of others or tracking identifiers. The plugin uses no `localStorage`.
 
-| Cookie | Content | Lifetime |
+Cookies (`Path=/`, `SameSite=Lax`, set and read only by the plugin's JavaScript and the admin pages):
+
+| Cookie | Content | Purpose | Lifetime |
+| --- | --- | --- | --- |
+| `rrze_msm_color_mode` | `light` or `dark` | Admin colour mode of the Manager pages | 365 days |
+| `rrze_msm_widget_order_<view>` | JSON list of widget IDs | Individual widget order for a dashboard view | 365 days |
+| `rrze_msm_widget_widths_<view>` | JSON map widget ID → width | Individual widget widths for a dashboard view | 365 days |
+
+`sessionStorage` (deleted by the browser when the tab is closed):
+
+| Key | Content | Purpose |
 | --- | --- | --- |
-| `rrze_msm_color_mode` | Selected admin colour mode | 365 days |
-| `rrze_msm_widget_order_<view>` | Individual widget order for a dashboard view | 365 days |
+| `rrze-msm-table-state:<page>:<site_id>:<table id>` | JSON: current page, sort key and direction, rows per page, folder filter, upload author filter | Tables with `data-remember-state` (file and folder tables of the storage analysis, `FileTable`, `DistributionTab`, `MetadataTab`) show the same rows again after returning from the file details (`saveSiteTableState()`, `restoreSiteTableState()`). If storage is unavailable or full, the table starts on page 1. |
 
 Cookie values contain no credentials. The widget order is additionally stored as user meta `rrze_msm_widget_orders` so that server-rendered order is retained independently of the browser.
 

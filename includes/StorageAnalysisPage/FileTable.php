@@ -119,7 +119,10 @@ class FileTable {
         ], $config);
         $config['columns'] = array_values(array_intersect((array)$config['columns'], self::COLUMNS));
 
-        if (!in_array($config['selection'], ['file', 'attachment'], true) || empty($this->get('can_delete_storage_files'))) {
+        // Files without a media library entry: administrators; media library
+        // entries: also editors (each row is checked in canDeleteRow()).
+        if (!in_array($config['selection'], ['file', 'attachment'], true)
+            || empty($this->get($config['selection'] === 'attachment' ? 'can_delete_storage_attachments' : 'can_delete_storage_files'))) {
             $config['selection'] = '';
             $config['actions'] = array_values(array_diff((array)$config['actions'], ['delete']));
         }
@@ -186,7 +189,7 @@ class FileTable {
         $column = '';
 
         if ($config['selection'] !== '') {
-            $html .= '<th scope="row" class="check-column">' . $this->renderCheckbox($row, $config['selection']) . '</th>';
+            $html .= '<th scope="row" class="check-column">' . ($this->canDeleteRow($row, $config['selection']) ? $this->renderCheckbox($row, $config['selection']) : '') . '</th>';
         }
 
         foreach ($config['columns'] as $column) {
@@ -194,6 +197,22 @@ class FileTable {
         }
 
         return $html . '</tr>';
+    }
+
+    /**
+     * Media library entries only with delete_post (editors may lack it for
+     * uploads of others); the server checks again before deleting.
+     */
+    protected function canDeleteRow(array $row, string $selection): bool {
+        $attachmentId = 0;
+
+        if ($selection !== 'attachment' || is_super_admin()) {
+            return true;
+        }
+
+        $attachmentId = absint($row['attachment_id'] ?? 0);
+
+        return $attachmentId > 0 && current_user_can('delete_post', $attachmentId);
     }
 
     protected function renderCheckbox(array $row, string $selection): string {
@@ -274,7 +293,7 @@ class FileTable {
                 $actions[] = '<span class="view"><a href="' . esc_url($fileUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Open file', 'rrze-multisite-manager') . '</a></span>';
             } elseif ($action === 'google' && $fileUrl !== '') {
                 $actions[] = '<span class="google"><a href="' . esc_url('https://www.google.com/search?q=' . rawurlencode('"' . $fileUrl . '"')) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Search on Google', 'rrze-multisite-manager') . '</a></span>';
-            } elseif ($action === 'delete') {
+            } elseif ($action === 'delete' && $this->canDeleteRow($row, $config['selection'])) {
                 $actions[] = $this->renderDeleteAction($row, $config['selection']);
             }
         }

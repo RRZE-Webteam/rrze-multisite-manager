@@ -32,6 +32,10 @@ function esc_attr($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
 
+function sanitize_email($email) {
+    return filter_var((string)$email, FILTER_VALIDATE_EMAIL) ? (string)$email : '';
+}
+
 function esc_html__($text, $domain = '') {
     return esc_html($text);
 }
@@ -121,8 +125,15 @@ function get_current_blog_id() {
     return 7;
 }
 
+/** Capabilities of the test user; $GLOBALS['test_caps'] simulates other roles, $GLOBALS['test_denied_posts'] entries without delete_post. */
 function current_user_can($capability, $objectId = 0) {
-    return in_array($capability, ['manage_options', 'upload_files', 'edit_others_posts', 'delete_post'], true);
+    $caps = $GLOBALS['test_caps'] ?? ['manage_options', 'upload_files', 'edit_others_posts', 'delete_post'];
+
+    if ($capability === 'delete_post' && in_array((int)$objectId, (array)($GLOBALS['test_denied_posts'] ?? []), true)) {
+        return false;
+    }
+
+    return in_array($capability, $caps, true);
 }
 
 function sanitize_html_class($class) {
@@ -149,6 +160,11 @@ spl_autoload_register(static function (string $class): void {
 class TestStoragePermissions extends RRZE\MultisiteManager\StorageAnalysisPage\Permissions {
     public function canAccessManager(): bool {
         return is_super_admin();
+    }
+
+    /** The network setting itself is covered by storage-analysis-permissions.php. */
+    public function isEditorAccessEnabled(): bool {
+        return (bool)($GLOBALS['test_editor_access'] ?? true);
     }
 }
 
@@ -188,6 +204,7 @@ function storagePageData(bool $mediaTrash): array {
         'plugin_folder_delete_action' => 'admin-post.php?action=rrze_multisite_manager_delete_plugin_folder',
         'plugin_folder_notice' => [],
         'can_delete_storage_files' => true,
+        'can_delete_storage_attachments' => true,
         'media_metadata_analysis' => ['status' => 'complete', 'counts' => ['images' => 3, 'documents' => 1, 'spreadsheets' => 0, 'audio_video' => 0], 'results' => []],
         'storage_analysis' => [
             'orphan_analysis_state' => 'complete',

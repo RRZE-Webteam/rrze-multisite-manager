@@ -177,8 +177,8 @@ $columnCount = $analysisTab === 'shortcodes'
                 <?php } ?>
                 <?php if (!empty($is_local_page) && !is_super_admin() && !empty($show_analysis_request_notice) && empty($analysis_is_configured)) { ?>
                     <div class="notice notice-info inline"><p><?php
-                    /* translators: %s: network administrator email address. */
-                    echo esc_html(sprintf(__('No shortcode and block analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'), (string)$network_administrator_email));
+                    /* translators: %s: email address for analysis requests (linked). */
+                    echo wp_kses(sprintf(esc_html__('No shortcode and block analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'), \RRZE\MultisiteManager\Support\WidgetMarkup::mailLink((string)$network_administrator_email)), ['a' => ['href' => true]]);
                     ?></p></div>
                 <?php } ?>
                 <div class="notice notice-info inline rrze-msm-analysis-scope">

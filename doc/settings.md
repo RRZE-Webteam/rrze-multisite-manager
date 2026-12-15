@@ -39,7 +39,7 @@ The tab is divided into sub-sections (URL parameter `monitoring_section`). Each 
 
 In the tier tables each input keeps its option name and has a screen-reader label "tier – column". The allowed range is shown below each number field; the original field descriptions are available under **Explanation of the values**. A warning appears when the media, post/page or runtime thresholds do not increase from the small to the large batch.
 
-The setting **Show analysis request notice to local administrators** (`monitoring_show_local_analysis_request_notice`) is an access setting and is shown on the **General** tab.
+The settings **Editor access to the analyses of their website** (`monitoring_local_analysis_editor_access`, default on), **Show analysis request notice on the websites** (`monitoring_show_local_analysis_request_notice`, notice for administrators and editors, starts nothing) and **Email address for analysis requests** (`monitoring_local_analysis_request_email`, default: network administrator email) are access settings and are shown on the **General** tab in the group **Access on the websites**. Editor access is described in [Storage analysis – Access for editors](storage-analysis.md#access-for-editors).
 
 Larger batches shorten the entire run but increase the load and execution time of an individual Cron request. Values should therefore match PHP limits, the Cron cadence, and network size.
 

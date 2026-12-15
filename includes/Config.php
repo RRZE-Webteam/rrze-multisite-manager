@@ -121,12 +121,13 @@ class Config {
     public const NETWORK_STORAGE_SITE_SHARE_THRESHOLD = 0.05;
     // Longest website URL in the legend of the network storage ring.
     public const NETWORK_STORAGE_URL_MAX_LENGTH = 40;
-    // Access of editors to the local storage analysis and shortcode/block
-    // analysis pages (Tools menu of their website). Prepared in
-    // StorageAnalysisPage\Permissions, not released yet (task 1.1.8): editors
-    // (upload_files and edit_others_posts) would see only media library
-    // categories and delete only attachments they may delete (delete_post).
-    public const LOCAL_ANALYSIS_EDITOR_ACCESS = false;
+    // Default of the network setting "Editor access" (monitoring option
+    // local_analysis_editor_access): editors (upload_files and
+    // edit_others_posts) reach the storage analysis and the shortcode/block
+    // analysis of their website under Tools, see only media library
+    // categories, delete only attachments they may delete (delete_post) and
+    // only read the shortcode/block results. Released 15.12.2026 (task 1.1.5).
+    public const LOCAL_ANALYSIS_EDITOR_ACCESS = true;
     // Storage analysis page: number of rows in the overview widgets
     // (largest folders, largest files).
     public const STORAGE_OVERVIEW_TOP_ROWS = 5;
@@ -205,6 +206,20 @@ class Config {
     // until the next analysis (selecting single rows stays possible).
     public const STORAGE_BULK_DELETE_STEP_SIZE = 25;
     public const STORAGE_ANALYSIS_STALE_DAYS = 14;
+    // Plugin deletion (uninstall.php) removes all central MSM data: tables,
+    // network options and site transients, site meta and user meta. Kept are
+    // the manual website status records (archived/deleted/spam since, status
+    // note, editing user, monitoring note) listed here, and the options in the
+    // options table of each website (see doc/runtime-state.md, "Plugin
+    // deletion"); those are removed beforehand with the full data cleanup.
+    public const UNINSTALL_RETAINED_SITE_META = [
+        'rrze_msm_archived_at',
+        'rrze_msm_deleted_at',
+        'rrze_msm_spam_at',
+        'rrze_msm_status_note',
+        'rrze_msm_status_user_id',
+        'rrze_msm_monitoring_note',
+    ];
     // Share of the statistics cycle (daily, weekly, monthly) by which the
     // last dashboard run may come early and still become a new statistic
     // row; 0.25 = six hours with the daily cycle. At most 0.5.
@@ -864,11 +879,25 @@ class Config {
                         'max' => 3600,
                     ],
                     [
+                        'name' => 'local_analysis_editor_access',
+                        'label' => __('Editor access to the analyses of their website', 'rrze-multisite-manager'),
+                        'desc' => __('Editors see the storage analysis and the shortcode and block analysis of their website under Tools. In the storage analysis they see only media library files and can delete only media library entries they are allowed to delete; the shortcode and block analysis is read-only for them. Authors get no access.', 'rrze-multisite-manager'),
+                        'type' => 'checkbox',
+                        'default' => self::LOCAL_ANALYSIS_EDITOR_ACCESS,
+                    ],
+                    [
                         'name' => 'show_local_analysis_request_notice',
-                        'label' => __('Show analysis request notice to local administrators', 'rrze-multisite-manager'),
-                        'desc' => __('When a website has neither a saved result nor a planned storage or shortcode-and-block analysis, show local administrators a request notice under Tools. When disabled, the relevant Tools page is hidden instead.', 'rrze-multisite-manager'),
+                        'label' => __('Show analysis request notice on the websites', 'rrze-multisite-manager'),
+                        'desc' => __('When a website has neither a saved result nor a planned storage or shortcode-and-block analysis, show local administrators and editors (with editor access) a notice under Tools that they can request the analysis by email. The notice starts nothing. When disabled, the relevant Tools page is hidden instead.', 'rrze-multisite-manager'),
                         'type' => 'checkbox',
                         'default' => false,
+                    ],
+                    [
+                        'name' => 'local_analysis_request_email',
+                        'label' => __('Email address for analysis requests', 'rrze-multisite-manager'),
+                        'desc' => __('Shown in the request notice on the websites. Defaults to the network administrator email address.', 'rrze-multisite-manager'),
+                        'type' => 'email',
+                        'default' => '',
                     ],
                     [
                         'name' => 'storage_analysis_small_batch_timeout_minutes',
@@ -1046,6 +1075,31 @@ class Config {
 
     public function getOptionName(): string {
         return $this->config['option_name'];
+    }
+
+    /** Network setting "Editor access"; Config default while it was never saved. */
+    public function isLocalAnalysisEditorAccessEnabled(): bool {
+        $options = get_site_option($this->getOptionName(), []);
+
+        if (is_array($options) && array_key_exists('monitoring_local_analysis_editor_access', $options)) {
+            return !empty($options['monitoring_local_analysis_editor_access']);
+        }
+
+        return (bool)self::LOCAL_ANALYSIS_EDITOR_ACCESS;
+    }
+
+    /** Address of the request notice: setting, otherwise network administrator email. */
+    public function getLocalAnalysisRequestEmail(): string {
+        $options = get_site_option($this->getOptionName(), []);
+        $email = is_array($options) ? sanitize_email((string)($options['monitoring_local_analysis_request_email'] ?? '')) : '';
+
+        if ($email !== '') {
+            return $email;
+        }
+
+        $email = sanitize_email((string)get_network_option(get_current_network_id(), 'admin_email', ''));
+
+        return $email !== '' ? $email : sanitize_email((string)get_site_option('admin_email', ''));
     }
 
     public function shouldShowLocalAnalysisRequestNotice(): bool {

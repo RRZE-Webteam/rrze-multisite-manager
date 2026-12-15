@@ -77,6 +77,17 @@ class WidgetMarkup {
             . '</div>';
     }
 
+    /** Escaped email address as mailto link (plain escaped text if invalid). */
+    public static function mailLink(string $email): string {
+        $email = sanitize_email($email);
+
+        if ($email === '') {
+            return '';
+        }
+
+        return '<a href="' . esc_url('mailto:' . $email) . '">' . esc_html($email) . '</a>';
+    }
+
     /**
      * Ranked horizontal bars (largest first, as given): label (optionally a
      * link), bar relative to the largest value, value label at the end of

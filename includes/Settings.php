@@ -1876,10 +1876,14 @@ class Settings {
         wp_nonce_field($this->optionName . '_save');
         echo '<input type="hidden" name="settings_tab" value="general">';
         $this->renderFields(['dashboard', 'users', 'debugging']);
-        // Access setting for local administrators; stored with the
-        // monitoring options (monitoring_show_local_analysis_request_notice).
-        $this->renderMonitoringFieldGroup(__('Local administrator access', 'rrze-multisite-manager'), [
+        // Access settings on the websites; stored with the monitoring options
+        // (monitoring_local_analysis_editor_access,
+        // monitoring_show_local_analysis_request_notice,
+        // monitoring_local_analysis_request_email).
+        $this->renderMonitoringFieldGroup(__('Access on the websites', 'rrze-multisite-manager'), [
+            'local_analysis_editor_access',
             'show_local_analysis_request_notice',
+            'local_analysis_request_email',
         ]);
         submit_button();
         echo '</form>';

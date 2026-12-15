@@ -68,6 +68,14 @@ function is_serialized($value) {
     return is_string($value) && preg_match('/^[abisOdN]:/', $value) === 1;
 }
 
+function get_the_title($postId) {
+    return (int)$postId === 5 ? 'Registered <b>image</b>' : '';
+}
+
+function wp_strip_all_tags($text) {
+    return strip_tags((string)$text);
+}
+
 function switch_to_blog($siteId) {
     $GLOBALS['test_blog_switches'][] = (int)$siteId;
 }
@@ -83,7 +91,9 @@ function get_current_blog_id() {
 /** Counts the per-directory attachment queries. */
 final class TestWpdb {
     public string $postmeta = 'wp_postmeta';
+    public string $posts = 'wp_posts';
     public array $queries = [];
+    public string $lastQuery = '';
 
     public function esc_like($text) {
         return addcslashes((string)$text, '_%\\');
@@ -95,6 +105,7 @@ final class TestWpdb {
 
     public function get_results($prepared) {
         $this->queries[] = $prepared['args'];
+        $this->lastQuery = (string)$prepared['query'];
 
         return [(object)['post_id' => 5, 'attached_file' => '2026/12/registered.jpg', 'attachment_metadata' => serialize(['sizes' => ['thumbnail' => ['file' => 'registered-150x150.jpg']]])]];
     }
@@ -137,6 +148,11 @@ final class OrphanDeleteMetrics extends RRZE\MultisiteManager\Metrics\MetricsImp
     }
 
     protected function clearCurrentSiteStorageAnalysisCaches(): void {
+    }
+
+    /** The content re-check has its own test (orphan-file-reference-recheck.php). */
+    protected function searchCurrentSiteFileUsageMatches(string $fileUrl, string $relativePath, int $attachmentId = 0): array {
+        return [];
     }
 }
 
@@ -205,8 +221,29 @@ $result = $delete->invoke($orphans, '2026/11/orphan.jpg');
 check(!empty($result['deleted']) && !is_file($base . '/2026/11/orphan.jpg') && $GLOBALS['test_deleted_files'] === [$base . '/2026/11/orphan.jpg'] && $orphans->removed === ['2026/11/orphan.jpg'], 'A cleared file is deleted through wp_delete_file() and removed from the result.');
 check(empty($delete->invoke($orphans, '2026/11/orphan.jpg')['deleted']), 'A file that no longer exists is reported, not deleted twice.');
 
+// Finding 1 (review 15.12.2026): a folder replaced by a link after the analysis.
+$outside = sys_get_temp_dir() . '/rrze-msm-outside-dir-' . getmypid();
+@mkdir($outside, 0777, true);
+file_put_contents($outside . '/victim.jpg', 'keep');
+@symlink($outside, $base . '/2026/10');
+$result = $delete->invoke($orphans, '2026/10/victim.jpg');
+check(empty($result['deleted']) && is_file($outside . '/victim.jpg') && str_contains((string)$result['message'], 'symbolic link'), 'A file behind a linked parent folder must not be deleted: ' . (string)($result['message'] ?? ''));
+@mkdir($base . '/2026/09/deep', 0777, true);
+@symlink($outside, $base . '/2026/09/deep/linked');
+check(empty($delete->invoke($orphans, '2026/09/deep/linked/victim.jpg')['deleted']) && is_file($outside . '/victim.jpg'), 'A link deeper in the path must be refused as well.');
+$guard = new RRZE\MultisiteManager\Filesystem\UploadPathGuard();
+@symlink($base, $base . '-linked-base');
+file_put_contents($base . '/2026/11/normal.jpg', 'x');
+check($guard->isSafe($base . '-linked-base', '2026/11/normal.jpg') && !$guard->isSafe($base, '2026/10/victim.jpg') && !$guard->isSafe($base, '2026/../2026/11/normal.jpg') && $guard->isSafe($base, ''), 'The uploads directory itself may be a link; links below it, dot segments and paths outside are refused.');
+@unlink($base . '-linked-base');
+@unlink($base . '/2026/11/normal.jpg');
+
 @unlink($base . '/2026/11/link.jpg');
 @unlink(sys_get_temp_dir() . '/rrze-msm-outside-' . getmypid() . '.txt');
+@unlink($base . '/2026/09/deep/linked');
+@rmdir($base . '/2026/09/deep');
+@rmdir($base . '/2026/09');
+@unlink($base . '/2026/10');
 foreach (['2026/11/not-cleared.jpg', '2026/11/attached.jpg', 'plugin-folder/x/a.jpg'] as $file) {
     @unlink($base . '/' . $file);
 }
@@ -233,6 +270,11 @@ final class StepMetrics extends RRZE\MultisiteManager\Metrics\MetricsImplementat
 
     protected function clearCurrentSiteStorageAnalysisCaches(): void {
     }
+
+    /** The content re-check has its own test (orphan-file-reference-recheck.php). */
+    protected function searchCurrentSiteFileUsageMatches(string $fileUrl, string $relativePath, int $attachmentId = 0): array {
+        return [];
+    }
 }
 
 @mkdir($base . '/2026/12', 0777, true);
@@ -258,7 +300,8 @@ $GLOBALS['wpdb']->queries = [];
 
 $stepResults = $step->deleteSiteStorageItems(3, 'file', ['2026/12/a.jpg', '2026/12/b.jpg', '2026/12/registered.jpg', '2026/12/c.jpg']);
 check(array_map(static function ($r) { return !empty($r['deleted']); }, $stepResults) === [true, true, false, true], 'Results keep the order of the step.');
-check(str_contains((string)$stepResults[2]['message'], 'registered as an attachment') && is_file($base . '/2026/12/registered.jpg'), 'A file a media library entry owns is refused by the directory lookup.');
+check(str_contains((string)$stepResults[2]['message'], '“Registered image” (ID 5)') && ($stepResults[2]['owner_attachment_id'] ?? 0) === 5 && is_file($base . '/2026/12/registered.jpg'), 'A file a media library entry owns is refused, naming the entry: ' . (string)$stepResults[2]['message']);
+check(str_contains($GLOBALS['wpdb']->lastQuery, "INNER JOIN wp_posts p") && str_contains($GLOBALS['wpdb']->lastQuery, "p.post_type = 'attachment'"), 'Only existing media library entries own files, not leftover _wp_attached_file rows of deleted posts.');
 check(count($step->writes) === 1, 'The stored result must be written once per step, not once per file (' . count($step->writes) . ' writes).');
 check(array_column($step->writes[0]['orphan_files_without_content_matches'], 'path') === ['2026/12/registered.jpg'] && $step->writes[0]['orphan_file_count'] === 1, 'The single write contains all deletions of the step.');
 check(count($GLOBALS['wpdb']->queries) === 1 && $GLOBALS['wpdb']->queries[0] === ['2026/12/%'], 'One attachment query per directory and step, not the whole index.');
@@ -268,6 +311,15 @@ $GLOBALS['wpdb']->queries = [];
 file_put_contents($base . '/2026/12/a.jpg', 'xx');
 $results->current['orphan_files_without_content_matches'][] = ['path' => '2026/12/a.jpg', 'size_bytes' => 2];
 check(!empty($step->deleteSiteOrphanFile(3, '2026/12/a.jpg')['deleted']) && count($step->writes) === 2 && count($GLOBALS['wpdb']->queries) === 1, 'Outside a step a single deletion writes immediately and does not reuse the cache.');
+
+// Finding 1 in the AJAX step: cleared path, parent folder now a link.
+@symlink($outside, $base . '/2026/08');
+$results->current['orphan_files_without_content_matches'][] = ['path' => '2026/08/victim.jpg', 'size_bytes' => 4];
+$stepResults = $step->deleteSiteStorageItems(3, 'file', ['2026/08/victim.jpg']);
+check(empty($stepResults[0]['deleted']) && is_file($outside . '/victim.jpg'), 'The bulk step must refuse a file behind a linked parent folder.');
+@unlink($base . '/2026/08');
+@unlink($outside . '/victim.jpg');
+@rmdir($outside);
 
 @unlink($base . '/2026/12/registered.jpg');
 @rmdir($base . '/2026/12');

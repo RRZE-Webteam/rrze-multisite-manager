@@ -81,6 +81,7 @@ final class AttachmentLeftoverFiles {
         $dir = dirname($attachedPath);
         $dir = ($dir === '.' || $dir === '/') ? '' : $dir . '/';
         $size = [];
+        $file = '';
 
         if ($attachedPath !== '') {
             $paths[$attachedPath] = true;
@@ -90,16 +91,14 @@ final class AttachmentLeftoverFiles {
             $paths[$dir . basename((string)$metadata['original_image'])] = true;
         }
 
-        $this->addSourcePaths($paths, $dir, $metadata);
-
         foreach ((array)($metadata['sizes'] ?? []) as $size) {
             if (is_array($size) && is_string($size['file'] ?? null) && $size['file'] !== '') {
                 $paths[$dir . basename((string)$size['file'])] = true;
             }
+        }
 
-            if (is_array($size)) {
-                $this->addSourcePaths($paths, $dir, $size);
-            }
+        foreach ($this->getSourceFiles($metadata) as $file) {
+            $paths[$dir . $file] = true;
         }
 
         return $paths;
@@ -107,18 +106,33 @@ final class AttachmentLeftoverFiles {
 
     /**
      * Additional formats some plugins (e.g. Modern Image Formats) list
-     * under "sources" => [mime => ['file' => ...]].
+     * under "sources" => [mime => ['file' => ...]], for the full image and
+     * for each size. Used by the analysis index and the deletion check, so
+     * both treat these files the same way.
      *
-     * @param array<string, true> $paths
-     * @param array<string, mixed> $row
+     * @param array<string, mixed> $metadata
+     * @return list<string> file names
      */
-    private function addSourcePaths(array &$paths, string $dir, array $row): void {
+    public function getSourceFiles(array $metadata): array {
+        $files = [];
+        $rows = [$metadata];
+        $row = [];
         $source = [];
 
-        foreach ((array)($row['sources'] ?? []) as $source) {
-            if (is_array($source) && is_string($source['file'] ?? null) && $source['file'] !== '') {
-                $paths[$dir . basename((string)$source['file'])] = true;
+        foreach ((array)($metadata['sizes'] ?? []) as $row) {
+            if (is_array($row)) {
+                $rows[] = $row;
             }
         }
+
+        foreach ($rows as $row) {
+            foreach ((array)($row['sources'] ?? []) as $source) {
+                if (is_array($source) && is_string($source['file'] ?? null) && $source['file'] !== '') {
+                    $files[] = basename((string)$source['file']);
+                }
+            }
+        }
+
+        return array_values(array_unique($files));
     }
 }

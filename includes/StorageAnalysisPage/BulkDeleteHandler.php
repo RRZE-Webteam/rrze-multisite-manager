@@ -40,7 +40,9 @@ class BulkDeleteHandler {
         $kind = isset($_POST['kind']) ? sanitize_key((string)wp_unslash($_POST['kind'])) : '';
         $items = isset($_POST['items']) && is_array($_POST['items']) ? array_map('sanitize_text_field', wp_unslash((array)$_POST['items'])) : [];
 
-        if (!$this->permissions->canDeleteFiles($siteId)) {
+        // Files without a media library entry: administrators. Media library
+        // entries: also editors; each entry is checked with delete_post.
+        if (!($kind === 'attachment' ? $this->permissions->canDeleteAttachments($siteId) : $this->permissions->canDeleteFiles($siteId))) {
             wp_send_json_error(['message' => __('You are not allowed to delete upload files.', 'rrze-multisite-manager')], 403);
         }
 

@@ -358,8 +358,8 @@ class Dashboard {
         $localMenuCapability = $localPermissions->getLocalMenuCapability();
 
         if (!is_network_admin() && (is_super_admin() || current_user_can('manage_options') || $localPermissions->isLocalEditor(get_current_blog_id()))) {
-            $showRequestNotice = $this->config->shouldShowLocalAnalysisRequestNotice();
             $currentSiteId = get_current_blog_id();
+            $showRequestNotice = $this->config->shouldShowLocalAnalysisRequestNotice();
 
             if ((is_super_admin() || current_user_can('upload_files')) && ($showRequestNotice || $this->hasLocalStorageAnalysis($currentSiteId))) {
                 $this->pageHooks[] = add_management_page(
@@ -692,6 +692,12 @@ class Dashboard {
             || !empty($allcaps['rrze_websupport_site_admin'])
             || !empty($allcaps['websupport'])) {
             $allcaps['rrze_multisite_manager_access'] = true;
+        }
+
+        // Default holders of the capability to start an analysis; the role
+        // name appears in $allcaps. Other roles may get it via a role editor.
+        if (is_super_admin((int)$user->ID) || !empty($allcaps['websupport'])) {
+            $allcaps[StorageAnalysisPermissions::REQUEST_ANALYSIS_CAPABILITY] = true;
         }
 
         return $allcaps;
@@ -1793,8 +1799,11 @@ class Dashboard {
                 'plugin_folder_delete_action' => $this->getAdminPostActionUrl('rrze_multisite_manager_delete_plugin_folder', $siteId),
                 'plugin_folder_notice' => is_array($pluginFolderNotice) ? $pluginFolderNotice : [],
                 'can_delete_storage_files' => $this->currentUserCanDeleteSiteStorageFiles($siteId),
+                // Media library entries: also editors; each entry needs delete_post.
+                'can_delete_storage_attachments' => $this->getLocalAnalysisPermissions()->canDeleteAttachments($siteId),
+                'is_local_editor_view' => $this->getLocalAnalysisPermissions()->isLocalEditor($siteId) && !$this->currentUserCanDeleteSiteStorageFiles($siteId),
                 // Locks "select all matches" of the bulk deletion while the analysis is outdated.
-                'storage_analysis_stale' => $siteId > 0 && !empty($storageAnalysis) && empty($storageAnalysis['error']) && $this->currentUserCanDeleteSiteStorageFiles($siteId)
+                'storage_analysis_stale' => $siteId > 0 && !empty($storageAnalysis) && empty($storageAnalysis['error']) && $this->getLocalAnalysisPermissions()->canDeleteAttachments($siteId)
                     ? (new StorageAnalysisFreshness())->getStaleReason($siteId, (string)($storageAnalysis['generated_at'] ?? ''))
                     : '',
                 'can_request_storage_analysis' => $siteId > 0 && $this->currentUserCanRequestSiteAnalysis(),
@@ -3188,14 +3197,9 @@ class Dashboard {
         return $this->getLocalAnalysisPermissions()->canRequestAnalysis();
     }
 
+    /** Address of the request notice (setting, otherwise network administrator). */
     protected function getNetworkAdministratorEmail(): string {
-        $email = sanitize_email((string)get_network_option(get_current_network_id(), 'admin_email', ''));
-
-        if ($email !== '') {
-            return $email;
-        }
-
-        return sanitize_email((string)get_site_option('admin_email', ''));
+        return $this->config->getLocalAnalysisRequestEmail();
     }
 
     protected function getSuperAdminOnlySiteOptions(): array {

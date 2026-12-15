@@ -14,17 +14,23 @@ defined('ABSPATH') || exit;
  * entry have no owner and stay with administrators; media library entries
  * may be deleted by whoever may delete that attachment (delete_post).
  *
- * Editors are prepared but not released (Config::LOCAL_ANALYSIS_EDITOR_ACCESS,
- * task 1.1.8). They already reach the Tools menu of their website (core:
- * edit_posts); once released, the pages are registered with the capability
- * from getLocalMenuCapability() and editors see only the media library
- * categories.
+ * Editors (upload_files and edit_others_posts) get access while the network
+ * setting "Editor access" is on (Config::isLocalAnalysisEditorAccessEnabled(),
+ * default on since 15.12.2026). They see only the media library categories,
+ * delete only attachments with delete_post and read the shortcode/block
+ * analysis without actions. Authors get no access.
  */
 class Permissions {
     /** Cleanup categories that only administrators of the website see. */
     protected const ADMIN_CATEGORIES = ['deletable', 'candidates', 'in-use', 'plugin-folders'];
     /** Cleanup categories that only super admins see (diagnosis). */
     protected const SUPER_ADMIN_CATEGORIES = ['used'];
+    /**
+     * Starting an analysis now. Granted by Dashboard::filterUserHasCap() to
+     * super admins and the role "websupport"; other roles can receive it
+     * with a role editor (SPEC: capabilities, not role names).
+     */
+    public const REQUEST_ANALYSIS_CAPABILITY = 'rrze_multisite_manager_request_analysis';
 
     protected Config $config;
 
@@ -49,10 +55,10 @@ class Permissions {
     }
 
     public function isEditorAccessEnabled(): bool {
-        return (bool)Config::LOCAL_ANALYSIS_EDITOR_ACCESS;
+        return $this->config->isLocalAnalysisEditorAccessEnabled();
     }
 
-    /** Editor of the given website (prepared, see isEditorAccessEnabled()). */
+    /** Editor of the given website while editor access is enabled. */
     public function isLocalEditor(int $siteId): bool {
         return $this->isEditorAccessEnabled()
             && $siteId > 0
@@ -92,6 +98,15 @@ class Permissions {
         return $this->isLocalAdministrator($siteId) && current_user_can('upload_files');
     }
 
+    /**
+     * Deleting media library entries at all: whoever may delete files, and
+     * editors. Each entry is checked again with canDeleteAttachment() and in
+     * MetricsImplementationService (delete_post).
+     */
+    public function canDeleteAttachments(int $siteId): bool {
+        return $this->canDeleteFiles($siteId) || $this->isLocalEditor($siteId);
+    }
+
     /** Deleting one media library entry (checked on the current website). */
     public function canDeleteAttachment(int $attachmentId): bool {
         return $attachmentId > 0 && current_user_can('delete_post', $attachmentId);
@@ -113,17 +128,9 @@ class Permissions {
         return $this->canViewStorageAnalysis($siteId);
     }
 
-    /** Starting an analysis now: super admins and the web support role. */
+    /** Starting an analysis now (see REQUEST_ANALYSIS_CAPABILITY). */
     public function canRequestAnalysis(): bool {
-        $user = null;
-
-        if ($this->isSuperAdmin()) {
-            return true;
-        }
-
-        $user = wp_get_current_user();
-
-        return $user instanceof \WP_User && in_array('websupport', (array)$user->roles, true);
+        return current_user_can(self::REQUEST_ANALYSIS_CAPABILITY);
     }
 
     /** Upload paths, internal comparisons and the attachment ID lookup. */

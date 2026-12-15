@@ -2,7 +2,7 @@
 
 This documentation describes the visible **Multisite Manager** menu pages from a developer perspective. It is intended for people responsible for operating, extending, or troubleshooting a large WordPress multisite network. It includes usage instructions only where they explain the technical workflow.
 
-The shared reference for persistence, Cron hooks, batches, locks, and the central analysis-table schema is [Runtime state and scheduler](runtime-state.md).
+The shared reference for persistence, Cron hooks, batches, locks, and the central analysis-table schema is [Runtime state and scheduler](runtime-state.md); cookies and `sessionStorage` of the admin pages are listed under [Browser state and cookies](runtime-state.md#browser-state-and-cookies).
 
 General requirements for development, builds, tests, and translations are in [Development](development.md).
 
@@ -25,7 +25,7 @@ The plugin deliberately registers its own top-level menu instead of a submenu un
 Reasons:
 
 - **Application, not a settings page:** The Manager is a network administration tool with more than a dozen pages (overviews, details, monitoring, users, settings). Under *Settings* it would be misplaced and hard to find. Its own settings are one of its pages.
-- **Access without super admin rights:** The Network Admin is only available to super admins. Authorised web support users receive the capability `rrze_multisite_manager_access` and work in the dashboard of the main site. The Manager therefore lives there and is registered only on the main site (`is_main_site()`), not in every site dashboard.
+- **Access without super admin rights:** The Network Admin is only available to super admins. Authorised web support users receive the capability `rrze_multisite_manager_access` (users with the role `websupport` also `rrze_multisite_manager_request_analysis`, see [Storage analysis](storage-analysis.md)) and work in the dashboard of the main site. The Manager therefore lives there and is registered only on the main site (`is_main_site()`), not in every site dashboard.
 - **One entry point for super admins:** Super admins usually start in the Network Admin. The menu item there forwards to the same Manager instead of providing a second copy of the pages.
 - **Position at the end:** Both entries use position 99999 so that they appear below all core and other plugin menus and do not displace them.
 - **Local results stay local:** Analysis results of a single site are not part of the network-wide Manager menu for local administrators. They appear under *Tools* in the respective site dashboard, which is the core location for such tools.

@@ -178,14 +178,6 @@ class PageHeader {
             $messages['info'][] = __('A storage analysis is already running for this website.', 'rrze-multisite-manager');
         }
 
-        if (!empty($this->context->get('site_storage_analysis_is_site_context')) && !$this->context->getPermissions()->isSuperAdmin()
-            && !empty($this->context->get('show_analysis_request_notice')) && empty($this->context->get('storage_analysis_is_configured'))) {
-            $messages['info'][] = sprintf(
-                /* translators: %s: network administrator email address. */
-                __('No storage analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'),
-                (string)$this->context->get('network_administrator_email', '')
-            );
-        }
 
         foreach ($messages as $status => $texts) {
             $texts = array_values(array_unique(array_filter($texts, 'strlen')));
@@ -195,6 +187,24 @@ class PageHeader {
             }
         }
 
+        $html .= $this->renderRequestNotice();
+
         return $html === '' ? '' : '<div class="rrze-msm-storage-notices">' . $html . '</div>';
+    }
+
+    /** Request notice: text with mailto link, starts nothing (also for editors). */
+    protected function renderRequestNotice(): string {
+        if (empty($this->context->get('site_storage_analysis_is_site_context')) || $this->context->getPermissions()->isSuperAdmin()
+            || empty($this->context->get('show_analysis_request_notice')) || !empty($this->context->get('storage_analysis_is_configured'))) {
+            return '';
+        }
+
+        return '<div class="rrze-msm-notice is-info"><div class="rrze-msm-notice-content"><p>'
+            . sprintf(
+                /* translators: %s: email address for analysis requests (linked). */
+                esc_html__('No storage analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'),
+                WidgetMarkup::mailLink((string)$this->context->get('network_administrator_email', ''))
+            )
+            . '</p></div></div>';
     }
 }

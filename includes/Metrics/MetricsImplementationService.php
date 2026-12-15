@@ -5,6 +5,7 @@ namespace RRZE\MultisiteManager\Metrics;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Filesystem\FileLocator;
 use RRZE\MultisiteManager\Filesystem\Path;
+use RRZE\MultisiteManager\Filesystem\UploadPathGuard;
 use RRZE\MultisiteManager\Infrastructure\MultisiteContext;
 use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Presentation\StatusFormatter;
@@ -5146,7 +5147,7 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('An attachment exceeded the permitted number of image variants.', 'rrze-multisite-manager'));
             }
             if (is_array($metadata)) {
-                $this->collectAttachmentIndexPathsFromMetadata($paths, $baseEntry, $metadata, $registeredImageSizeSlugs);
+                $this->collectAttachmentIndexPathsFromMetadata($paths, $baseEntry, $metadata, $registeredImageSizeSlugs, $attachedPath);
             }
 
             $category = $this->getStorageAttachmentMediaCategory((string)($row->post_mime_type ?? ''));
@@ -5265,7 +5266,8 @@ class MetricsImplementationService {
         if (isset($paths[$baseFile])) {
             $paths[$baseFile]['stats_base'] = true;
         }
-        $directory = dirname($baseFile);
+        // Documents (PDF) have no "file" in the metadata; their previews lie next to the attached file.
+        $directory = dirname($baseFile !== '' ? $baseFile : $attachedPath);
         $prefix = $directory === '.' || $directory === DIRECTORY_SEPARATOR ? '' : $directory . '/';
         foreach ((array)($metadata['sizes'] ?? []) as $size) {
             if (is_array($size) && is_string($size['file'] ?? null)) {
@@ -7041,7 +7043,7 @@ class MetricsImplementationService {
                 continue;
             }
 
-            $this->collectAttachmentIndexPathsFromMetadata($index, $baseEntry, $metadata, $registeredImageSizeSlugs);
+            $this->collectAttachmentIndexPathsFromMetadata($index, $baseEntry, $metadata, $registeredImageSizeSlugs, $attachedPath);
         }
 
         return $index;
@@ -7282,7 +7284,12 @@ class MetricsImplementationService {
         return $summaryLabels;
     }
 
-    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, ?array $registeredImageSizeSlugs = []): void {
+    /**
+     * @param string $attachedPath _wp_attached_file; gives the directory when
+     *        the metadata has no "file", as for PDF and other documents whose
+     *        preview images (<name>-pdf.jpg and sizes) are listed in "sizes".
+     */
+    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, ?array $registeredImageSizeSlugs = [], string $attachedPath = ''): void {
         $baseFile = '';
         $baseDir = '';
         $sizes = [];
@@ -7290,6 +7297,7 @@ class MetricsImplementationService {
         $sizeSlug = '';
         $sizeEntry = [];
         $originalImage = '';
+        $sourceFile = '';
 
         if (!empty($metadata['file']) && is_string($metadata['file'])) {
             $baseFile = $this->normalizeRelativeUploadPath((string)$metadata['file']);
@@ -7299,6 +7307,8 @@ class MetricsImplementationService {
             if ($baseDir === '.' || $baseDir === DIRECTORY_SEPARATOR) {
                 $baseDir = '';
             }
+        } elseif ($attachedPath !== '') {
+            $baseDir = $this->getUploadPathDirectory($this->normalizeRelativeUploadPath($attachedPath));
         }
 
         $sizes = is_array($metadata['sizes'] ?? null) ? $metadata['sizes'] : [];
@@ -7334,6 +7344,12 @@ class MetricsImplementationService {
             } else {
                 $index[$this->normalizeRelativeUploadPath($originalImage)] = $baseEntry;
             }
+        }
+
+        // Additional formats (e.g. WebP from Modern Image Formats) belong to
+        // the entry as well; the deletion check counts them, too.
+        foreach ((new AttachmentLeftoverFiles())->getSourceFiles($metadata) as $sourceFile) {
+            $index[$this->normalizeRelativeUploadPath($baseDir !== '' ? $baseDir . '/' . $sourceFile : $sourceFile)] = $baseEntry;
         }
     }
 
@@ -7373,51 +7389,6 @@ class MetricsImplementationService {
                 ? (string)$attachmentEntry['type_label']
                 : $this->getStorageFileTypeLabel($normalizedRelativePath, $mimeType),
         ];
-    }
-
-    protected function collectReferencedPathsFromAttachmentMetadata(array &$paths, array $metadata): void {
-        $baseFile = '';
-        $baseDir = '';
-        $sizes = [];
-        $sizeRow = [];
-        $originalImage = '';
-
-        if (!empty($metadata['file']) && is_string($metadata['file'])) {
-            $baseFile = $this->normalizeRelativeUploadPath((string)$metadata['file']);
-            $paths[$baseFile] = true;
-            $baseDir = dirname($baseFile);
-
-            if ($baseDir === '.' || $baseDir === DIRECTORY_SEPARATOR) {
-                $baseDir = '';
-            }
-        }
-
-        $sizes = is_array($metadata['sizes'] ?? null) ? $metadata['sizes'] : [];
-
-        foreach ($sizes as $sizeRow) {
-            if (!is_array($sizeRow) || empty($sizeRow['file']) || !is_string($sizeRow['file'])) {
-                continue;
-            }
-
-            if ($baseDir !== '') {
-                $paths[$this->normalizeRelativeUploadPath($baseDir . '/' . (string)$sizeRow['file'])] = true;
-                continue;
-            }
-
-            $paths[$this->normalizeRelativeUploadPath((string)$sizeRow['file'])] = true;
-        }
-
-        $originalImage = !empty($metadata['original_image']) && is_string($metadata['original_image'])
-            ? (string)$metadata['original_image']
-            : '';
-
-        if ($originalImage !== '') {
-            if ($baseDir !== '') {
-                $paths[$this->normalizeRelativeUploadPath($baseDir . '/' . $originalImage)] = true;
-            } else {
-                $paths[$this->normalizeRelativeUploadPath($originalImage)] = true;
-            }
-        }
     }
 
     protected function normalizeRelativeUploadPath(string $path): string {
@@ -7690,7 +7661,7 @@ class MetricsImplementationService {
         if ($normalizedPath !== '') {
             $attachmentIndex[$normalizedPath] = ['attachment_id' => $attachmentId, 'mime_type' => $mimeType];
             if (is_array($metadata)) {
-                $this->collectAttachmentIndexPathsFromMetadata($attachmentIndex, $attachmentIndex[$normalizedPath], $metadata, $this->getCurrentSiteRegisteredImageSizeSlugs());
+                $this->collectAttachmentIndexPathsFromMetadata($attachmentIndex, $attachmentIndex[$normalizedPath], $metadata, $this->getCurrentSiteRegisteredImageSizeSlugs(), $normalizedPath);
             }
         }
         $candidateEntry = [];
@@ -7983,10 +7954,12 @@ class MetricsImplementationService {
     protected function deleteCurrentSiteOrphanFile(string $relativePath): array {
         $uploadDir = wp_get_upload_dir();
         $baseDir = is_array($uploadDir) && !empty($uploadDir['basedir']) ? (string)$uploadDir['basedir'] : '';
+        $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
         $normalizedBaseDir = trailingslashit(wp_normalize_path($baseDir));
         $normalizedRelativePath = $this->normalizeRelativeUploadPath($relativePath);
         $targetPath = $normalizedBaseDir . ltrim($normalizedRelativePath, '/');
         $sizeBytes = 0;
+        $ownerId = 0;
 
         if ($baseDir === '' || !is_dir($baseDir)) {
             return [
@@ -8034,11 +8007,28 @@ class MetricsImplementationService {
             ];
         }
 
-        // Only the media library entries of this directory, not the whole index.
-        if (isset($this->getCurrentSiteAttachmentPathOwners($this->getUploadPathDirectory($normalizedRelativePath))[$normalizedRelativePath])) {
+        // A folder on the way may have been replaced by a link since the
+        // analysis; the lexical check above does not notice that.
+        if (!(new UploadPathGuard())->isSafe($baseDir, $normalizedRelativePath)) {
             return [
                 'deleted' => false,
-                'message' => __('This file is still registered as an attachment and must not be deleted here.', 'rrze-multisite-manager'),
+                'message' => __('A folder in the path of this file is a symbolic link or leads outside the uploads directory; the file is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        // Only the media library entries of this directory, not the whole index.
+        $ownerId = (int)($this->getCurrentSiteAttachmentPathOwners($this->getUploadPathDirectory($normalizedRelativePath))[$normalizedRelativePath] ?? 0);
+
+        if ($ownerId > 0) {
+            return [
+                'deleted' => false,
+                'message' => sprintf(
+                    /* translators: 1: title of the media library entry, 2: its ID. */
+                    __('This file belongs to the media library entry “%1$s” (ID %2$s), for example as an image size or additional format, and can only be deleted together with it in the media library.', 'rrze-multisite-manager'),
+                    $this->getAttachmentTitleForMessage($ownerId),
+                    $ownerId
+                ),
+                'owner_attachment_id' => $ownerId,
             ];
         }
 
@@ -8046,6 +8036,15 @@ class MetricsImplementationService {
             return [
                 'deleted' => false,
                 'message' => __('This file is not confirmed as unreferenced by the current storage analysis and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        // The stored analysis may be outdated: a post or page may link the
+        // file by now. Same content search as for media library entries.
+        if (!empty($this->searchCurrentSiteFileUsageMatches(trailingslashit($baseUrl) . $normalizedRelativePath, $normalizedRelativePath, 0))) {
+            return [
+                'deleted' => false,
+                'message' => __('This file is referenced in the content of a post or page and is therefore not deleted.', 'rrze-multisite-manager'),
             ];
         }
 
@@ -8080,9 +8079,10 @@ class MetricsImplementationService {
 
     /**
      * Only files from the completed reference analysis may be deleted outside
-     * of WordPress's attachment deletion workflow. This avoids an expensive
-     * full content search for every selected file while keeping the request
-     * restricted to paths the analysis has already cleared.
+     * of WordPress's attachment deletion workflow. Before deleting, the
+     * content of posts and pages is searched again for the file
+     * (deleteCurrentSiteOrphanFile()); the other places the analysis checks
+     * (widgets, templates, selected meta fields) are not searched again.
      */
     protected function isCurrentSiteOrphanFileClearedForDeletion(string $relativePath): bool {
         $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
@@ -8251,7 +8251,8 @@ class MetricsImplementationService {
 
         $relativeDir = ($relativeDir === '.' || $relativeDir === '/') ? '' : $relativeDir;
 
-        if ($baseDir === '') {
+        // No search in a directory reached through a link (see deleteCurrentSiteOrphanFile()).
+        if ($baseDir === '' || !(new UploadPathGuard())->isSafe($baseDir, $relativeDir)) {
             return $result;
         }
 
@@ -8341,6 +8342,8 @@ class MetricsImplementationService {
             $wpdb->prepare(
                 "SELECT pm_file.post_id, pm_file.meta_value AS attached_file, pm_meta.meta_value AS attachment_metadata
                 FROM {$wpdb->postmeta} pm_file
+                INNER JOIN {$wpdb->posts} p
+                    ON p.ID = pm_file.post_id AND p.post_type = 'attachment'
                 LEFT JOIN {$wpdb->postmeta} pm_meta
                     ON pm_meta.post_id = pm_file.post_id AND pm_meta.meta_key = '_wp_attachment_metadata'
                 WHERE pm_file.meta_key = '_wp_attached_file'
@@ -8362,6 +8365,12 @@ class MetricsImplementationService {
         }
 
         return $owners;
+    }
+
+    protected function getAttachmentTitleForMessage(int $attachmentId): string {
+        $title = trim(wp_strip_all_tags((string)get_the_title($attachmentId)));
+
+        return $title !== '' ? $title : __('(no title)', 'rrze-multisite-manager');
     }
 
     protected function getUploadPathDirectory(string $relativePath): string {

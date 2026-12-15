@@ -136,7 +136,9 @@ class RequestHandlers {
         $outcome = [];
         $args = [];
 
-        if (!$this->permissions->canDeleteFiles($siteId)) {
+        // Media library entries may also be deleted by editors (each entry is
+        // checked with delete_post); files without an entry only by administrators.
+        if (!(!empty($attachmentIds) ? $this->permissions->canDeleteAttachments($siteId) : $this->permissions->canDeleteFiles($siteId))) {
             wp_die(esc_html__('You are not allowed to delete upload files.', 'rrze-multisite-manager'));
         }
 

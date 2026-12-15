@@ -172,4 +172,24 @@ $_GET = ['from' => 'site-details'];
 check($pageUrls->isFromSiteDetails() && str_contains($pageUrls->getNetworkBaseUrl(), 'from=site-details'), 'The marker must survive the tab links.');
 check(!str_contains($overview, 'Back to website details') && preg_match('~<a class="button button-secondary rrze-msm-back-to-site" href="[^"]+">Back to website details</a><button type="button" class="button button-secondary rrze-msm-mode-toggle"~', renderStoragePage(true, false, '', [], ['site_details_url' => 'admin.php?page=details&site_id=7'])) === 1, 'The back button depends on the website details URL and sits right before the colour mode button.');
 
+// Editor view (task 1.1.5): only media library categories; checkbox and
+// delete link only for entries with delete_post; note on what they may delete.
+$GLOBALS['test_caps'] = ['upload_files', 'edit_others_posts', 'delete_post'];
+$GLOBALS['test_denied_posts'] = [8];
+$editorData = ['can_delete_storage_files' => false, 'can_delete_storage_attachments' => true, 'is_local_editor_view' => true];
+$editorMedia = renderStoragePage(false, false, 'cleanup', ['cleanup_filter' => 'media-unused'], $editorData);
+$editorDeletable = renderStoragePage(false, false, 'cleanup', ['cleanup_filter' => 'deletable'], $editorData);
+check(!str_contains($editorMedia, 'cleanup_filter=deletable') && !str_contains($editorMedia, 'cleanup_filter=plugin-folders') && str_contains($editorMedia, 'id="rrze-msm-cleanup-media-unused"'), 'Editors see only the media library categories.');
+check(!str_contains($editorDeletable, 'data-table-id="orphan-files-unreferenced"'), 'Editors must not see files without media library entry, even with the filter in the URL.');
+check(str_contains($editorMedia, 'name="attachment_ids[]" value="9"') && !str_contains($editorMedia, 'name="attachment_ids[]" value="8"'), 'An entry without delete_post has no checkbox.');
+check(substr_count($editorMedia, 'rrze-msm-open-unused-attachment-delete-modal') === 2, 'Only entries with delete_post get the delete link.');
+check(str_contains($editorMedia, 'id="rrze-msm-orphan-file-delete-modal"') && str_contains($editorMedia, 'Files without a media library entry are cleaned up by the administrators'), 'Editors get the delete dialog and the note on their rights.');
+check(!str_contains($adminMedia, 'Files without a media library entry are cleaned up by the administrators'), 'Administrators do not get the editor note.');
+$editorNoAttachments = renderStoragePage(false, false, 'cleanup', ['cleanup_filter' => 'media-unused'], array_merge($editorData, ['can_delete_storage_attachments' => false]));
+check(!str_contains($editorNoAttachments, 'name="attachment_ids[]"') && !str_contains($editorNoAttachments, 'id="rrze-msm-orphan-file-delete-modal"'), 'Without the right to delete attachments there is no selection and no dialog.');
+$editorRequest = renderStoragePage(false, false, '', [], array_merge($editorData, ['site_storage_analysis_is_site_context' => true, 'show_analysis_request_notice' => true, 'storage_analysis_is_configured' => false, 'network_administrator_email' => 'webteam@example.test']));
+check(str_contains($editorRequest, 'To request one, please email <a href="mailto:webteam@example.test">webteam@example.test</a>.'), 'Editors also see the request notice with the configured address as mailto link (text only, no action).');
+check(!str_contains($editorRequest, 'rrze_multisite_manager_request_site_storage_analysis'), 'Editors get no request form.');
+unset($GLOBALS['test_caps'], $GLOBALS['test_denied_posts']);
+
 echo "PASS: storage analysis page renders underline tabs with counters, the overview with stat tiles and widgets, the distribution and the cleanup tab with filter links, file tables and its delete dialog.\n";

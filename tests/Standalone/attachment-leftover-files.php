@@ -75,7 +75,27 @@ foreach (['photograph.jpg', 'photo-1.jpg', 'photo-150x150-300x200.jpg', 'photo.p
 }
 
 $owned = $finder->getOwnedPaths('2026/11/other.jpg', ['original_image' => 'other-orig.jpg', 'sizes' => ['thumbnail' => ['file' => 'other-150x150.jpg', 'sources' => ['image/webp' => ['file' => 'other-150x150.webp']]]], 'sources' => ['image/webp' => ['file' => 'other.webp']]]);
-check(array_keys($owned) === ['2026/11/other.jpg', '2026/11/other-orig.jpg', '2026/11/other.webp', '2026/11/other-150x150.jpg', '2026/11/other-150x150.webp'], 'Owned paths include original, sizes and additional formats: ' . implode(', ', array_keys($owned)));
+check(array_keys($owned) === ['2026/11/other.jpg', '2026/11/other-orig.jpg', '2026/11/other-150x150.jpg', '2026/11/other.webp', '2026/11/other-150x150.webp'], 'Owned paths include original, sizes and additional formats: ' . implode(', ', array_keys($owned)));
+
+// The analysis index counts additional formats like the deletion check does.
+$indexMetrics = (new ReflectionClass(RRZE\MultisiteManager\Metrics\MetricsImplementationService::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(RRZE\MultisiteManager\Metrics\MetricsImplementationService::class, 'path'))->setValue($indexMetrics, new RRZE\MultisiteManager\Filesystem\Path());
+$index = [];
+$collect = new ReflectionMethod($indexMetrics, 'collectAttachmentIndexPathsFromMetadata');
+$collect->invokeArgs($indexMetrics, [&$index, ['attachment_id' => 7], ['file' => '2026/11/other.jpg', 'sizes' => ['thumbnail' => ['file' => 'other-150x150.jpg', 'sources' => ['image/webp' => ['file' => 'other-150x150.webp']]]], 'sources' => ['image/webp' => ['file' => 'other.webp']]], null]);
+check(isset($index['2026/11/other.webp'], $index['2026/11/other-150x150.webp'], $index['2026/11/other-150x150.jpg']), 'The analysis index must include additional formats: ' . implode(', ', array_keys($index)));
+foreach (array_keys($owned) as $path) {
+    check(isset($index[$path]) || $path === '2026/11/other-orig.jpg', $path . ' is owned for deletion but missing in the analysis index.');
+}
+
+// PDF (no "file" in the metadata): the preview image and its sizes lie next to
+// the PDF and belong to it (case from the live system, 15.12.2026).
+$pdfIndex = [];
+$pdfMetadata = ['sizes' => ['full' => ['file' => 'estudio_corona-hygienea1_eingang-pdf.jpg', 'mime-type' => 'image/jpeg'], 'thumbnail' => ['file' => 'estudio_corona-hygienea1_eingang-pdf-106x150.jpg', 'mime-type' => 'image/jpeg']], 'filesize' => 123];
+$collect->invokeArgs($indexMetrics, [&$pdfIndex, ['attachment_id' => 8, 'mime_type' => 'application/pdf'], $pdfMetadata, null, '2020/04/estudio_corona-hygienea1_eingang.pdf']);
+check(isset($pdfIndex['2020/04/estudio_corona-hygienea1_eingang-pdf.jpg'], $pdfIndex['2020/04/estudio_corona-hygienea1_eingang-pdf-106x150.jpg']), 'PDF preview images must be indexed in the PDF\'s directory: ' . implode(', ', array_keys($pdfIndex)));
+check(!isset($pdfIndex['estudio_corona-hygienea1_eingang-pdf.jpg']), 'PDF preview images must not be indexed without directory.');
+check(array_keys($finder->getOwnedPaths('2020/04/estudio_corona-hygienea1_eingang.pdf', $pdfMetadata)) === ['2020/04/estudio_corona-hygienea1_eingang.pdf', '2020/04/estudio_corona-hygienea1_eingang-pdf.jpg', '2020/04/estudio_corona-hygienea1_eingang-pdf-106x150.jpg'], 'The deletion check assigns the previews to the PDF the same way.');
 
 // 2. Removal after deletion.
 final class LeftoverMetrics extends RRZE\MultisiteManager\Metrics\MetricsImplementationService {
@@ -132,5 +152,19 @@ foreach (['photo-300x200.jpg', 'photo-1024x768.jpg', 'photograph.jpg', 'photo-1.
 
 $metrics->ownedRequests = [];
 check($method->invoke($metrics, 11, '2026/11/none.jpg', []) === ['removed' => [], 'kept' => []] && $metrics->ownedRequests === [], 'Without candidates nothing is queried.');
+
+// Finding 1: the directory of the deleted entry was replaced by a link.
+$outside = sys_get_temp_dir() . '/rrze-msm-leftover-outside-' . getmypid();
+@mkdir($outside, 0777, true);
+@mkdir($GLOBALS['test_upload_dir'] . '/2026', 0777, true);
+file_put_contents($outside . '/photo-800x600.jpg', 'keep');
+@symlink($outside, $GLOBALS['test_upload_dir'] . '/2026/07');
+$result = $method->invoke($metrics, 12, '2026/07/photo.jpg', []);
+check($result['removed'] === [] && is_file($outside . '/photo-800x600.jpg'), 'No leftover search in a directory reached through a link.');
+@unlink($GLOBALS['test_upload_dir'] . '/2026/07');
+@unlink($outside . '/photo-800x600.jpg');
+@rmdir($outside);
+@rmdir($GLOBALS['test_upload_dir'] . '/2026');
+@rmdir($GLOBALS['test_upload_dir']);
 
 echo "PASS: leftover image files of a deleted media library entry are found by an exact pattern and removed unless owned by another entry, linked or referenced.\n";

@@ -31,7 +31,7 @@ run('wp', [
     '.',
     potFile,
     '--domain=' + textdomain,
-    '--exclude=node_modules,build,.git'
+    '--exclude=node_modules,vendor,build,.git'
 ]);
 
 // Restore the package-driven POT metadata after WP-CLI generated the catalog.

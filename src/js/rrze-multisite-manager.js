@@ -135,13 +135,7 @@ function initNetworkUsersPerPageSelection() {
 }
 
 function closeDeleteCptModal() {
-    var modal = document.querySelector('#rrze-msm-delete-cpt-modal');
-
-    if (!modal) {
-        return;
-    }
-
-    modal.setAttribute('hidden', 'hidden');
+    rrzeMsmCloseModal(document.querySelector('#rrze-msm-delete-cpt-modal'));
 }
 
 function updateDeleteCptSubmitState() {
@@ -156,13 +150,7 @@ function updateDeleteCptSubmitState() {
 }
 
 function closePluginDeactivateModal() {
-    var modal = document.querySelector('#rrze-msm-plugin-deactivate-modal');
-
-    if (!modal) {
-        return;
-    }
-
-    modal.setAttribute('hidden', 'hidden');
+    rrzeMsmCloseModal(document.querySelector('#rrze-msm-plugin-deactivate-modal'));
 }
 
 function updatePluginDeactivateSubmitState() {
@@ -184,13 +172,7 @@ function updatePluginDeactivateSubmitState() {
 }
 
 function closeSiteDeleteModal() {
-    var modal = document.querySelector('#rrze-msm-site-delete-modal');
-
-    if (!modal) {
-        return;
-    }
-
-    modal.setAttribute('hidden', 'hidden');
+    rrzeMsmCloseModal(document.querySelector('#rrze-msm-site-delete-modal'));
 }
 
 function updateSiteDeleteSubmitState() {
@@ -211,10 +193,124 @@ function updateSiteDeleteSubmitState() {
     submit.setAttribute('aria-disabled', 'true');
 }
 
-var orphanFileDeleteModalOpener = null;
+/*
+ * Shared behaviour of the confirmation dialogs (.rrze-msm-modal): focus moves
+ * into the dialog, Tab stays inside it, Escape closes it and the focus
+ * returns to the control that opened it. Each dialog passes its own close
+ * function, so Escape does what its Cancel button does.
+ */
+var rrzeMsmModalState = {
+    modal: null,
+    opener: null,
+    onClose: null
+};
 
 function getOrphanFileDeleteModal() {
     return document.querySelector('#rrze-msm-orphan-file-delete-modal');
+}
+
+function rrzeMsmGetModalFocusables(modal) {
+    var candidates = modal.querySelectorAll('button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
+    var focusables = [];
+    var i = 0;
+
+    for (i = 0; i < candidates.length; i++) {
+        if (!candidates[i].disabled && candidates[i].offsetParent !== null) {
+            focusables.push(candidates[i]);
+        }
+    }
+
+    return focusables;
+}
+
+function rrzeMsmOpenModal(modal, opener, initialFocus, onClose) {
+    if (!modal) {
+        return;
+    }
+
+    rrzeMsmModalState.modal = modal;
+    rrzeMsmModalState.opener = opener || document.activeElement;
+    rrzeMsmModalState.onClose = onClose || null;
+    modal.removeAttribute('hidden');
+    document.addEventListener('keydown', onRrzeMsmModalKeydown);
+
+    if (initialFocus && typeof initialFocus.focus === 'function') {
+        initialFocus.focus();
+    }
+}
+
+function rrzeMsmCloseModal(modal) {
+    var opener = null;
+
+    if (!modal) {
+        return;
+    }
+
+    modal.setAttribute('hidden', 'hidden');
+
+    if (rrzeMsmModalState.modal !== modal) {
+        return;
+    }
+
+    opener = rrzeMsmModalState.opener;
+    document.removeEventListener('keydown', onRrzeMsmModalKeydown);
+    rrzeMsmModalState.modal = null;
+    rrzeMsmModalState.opener = null;
+    rrzeMsmModalState.onClose = null;
+
+    // Return the focus to the control that opened the dialog.
+    if (opener && typeof opener.focus === 'function' && document.body.contains(opener)) {
+        opener.focus();
+    }
+}
+
+function onRrzeMsmModalKeydown(event) {
+    var modal = rrzeMsmModalState.modal;
+    var focusables = [];
+    var first = null;
+    var last = null;
+
+    if (!modal || modal.hasAttribute('hidden')) {
+        return;
+    }
+
+    if (event.key === 'Escape') {
+        event.preventDefault();
+
+        if (rrzeMsmModalState.onClose) {
+            rrzeMsmModalState.onClose();
+        } else {
+            rrzeMsmCloseModal(modal);
+        }
+
+        return;
+    }
+
+    if (event.key !== 'Tab') {
+        return;
+    }
+
+    // Keep the focus inside the dialog, also if it had left it (e.g. by a click on the backdrop).
+    focusables = rrzeMsmGetModalFocusables(modal);
+
+    if (!focusables.length) {
+        event.preventDefault();
+        return;
+    }
+
+    first = focusables[0];
+    last = focusables[focusables.length - 1];
+
+    if (!modal.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
 }
 
 function closeOrphanFileDeleteModal() {
@@ -235,68 +331,7 @@ function closeOrphanFileDeleteModal() {
         return;
     }
 
-    modal.setAttribute('hidden', 'hidden');
-    document.removeEventListener('keydown', onOrphanFileDeleteModalKeydown);
-
-    // Return the focus to the control that opened the dialog.
-    if (orphanFileDeleteModalOpener && typeof orphanFileDeleteModalOpener.focus === 'function') {
-        orphanFileDeleteModalOpener.focus();
-    }
-
-    orphanFileDeleteModalOpener = null;
-}
-
-function getOrphanFileDeleteModalFocusables(modal) {
-    var candidates = modal.querySelectorAll('button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
-    var focusables = [];
-    var i = 0;
-
-    for (i = 0; i < candidates.length; i++) {
-        if (!candidates[i].disabled && candidates[i].offsetParent !== null) {
-            focusables.push(candidates[i]);
-        }
-    }
-
-    return focusables;
-}
-
-function onOrphanFileDeleteModalKeydown(event) {
-    var modal = getOrphanFileDeleteModal();
-    var focusables = [];
-    var first = null;
-    var last = null;
-
-    if (!modal || modal.hasAttribute('hidden')) {
-        return;
-    }
-
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        closeOrphanFileDeleteModal();
-        return;
-    }
-
-    if (event.key !== 'Tab') {
-        return;
-    }
-
-    // Keep the focus inside the dialog.
-    focusables = getOrphanFileDeleteModalFocusables(modal);
-
-    if (!focusables.length) {
-        return;
-    }
-
-    first = focusables[0];
-    last = focusables[focusables.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-    }
+    rrzeMsmCloseModal(modal);
 }
 
 function formatStorageBytes(bytes) {
@@ -352,10 +387,7 @@ function openOrphanFileDeleteModal(opener, kind, count, totalBytes, targetText) 
     target.textContent = targetText;
     checkbox.checked = false;
     updateOrphanFileDeleteSubmitState();
-    orphanFileDeleteModalOpener = opener || null;
-    modal.removeAttribute('hidden');
-    document.addEventListener('keydown', onOrphanFileDeleteModalKeydown);
-    checkbox.focus();
+    rrzeMsmOpenModal(modal, opener, checkbox, closeOrphanFileDeleteModal);
 }
 function updateOrphanFileDeleteSubmitState() {
     var checkbox = document.querySelector('#rrze-msm-orphan-file-delete-confirm');
@@ -383,7 +415,7 @@ function onDeleteCptButtonClick(event) {
     input.value = button.getAttribute('data-post-type') || '';
     checkbox.checked = false;
     updateDeleteCptSubmitState();
-    modal.removeAttribute('hidden');
+    rrzeMsmOpenModal(modal, button, checkbox, closeDeleteCptModal);
 }
 
 function onPluginDeactivateButtonClick(event) {
@@ -401,7 +433,7 @@ function onPluginDeactivateButtonClick(event) {
     submit.setAttribute('href', button.getAttribute('data-deactivate-url') || '#');
     checkbox.checked = false;
     updatePluginDeactivateSubmitState();
-    modal.removeAttribute('hidden');
+    rrzeMsmOpenModal(modal, button, checkbox, closePluginDeactivateModal);
 }
 
 function onSiteDeleteButtonClick(event) {
@@ -421,7 +453,7 @@ function onSiteDeleteButtonClick(event) {
     submit.setAttribute('href', button.getAttribute('data-delete-url') || '#');
     checkbox.checked = false;
     updateSiteDeleteSubmitState();
-    modal.removeAttribute('hidden');
+    rrzeMsmOpenModal(modal, button, checkbox, closeSiteDeleteModal);
 }
 
 function onOrphanFileDeleteButtonClick(event) {

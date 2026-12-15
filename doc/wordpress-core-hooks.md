@@ -39,7 +39,7 @@ Hook bedeuten verschiedene Callbacks mit unterschiedlichen Aufgaben.
 | `load_textdomain_mofile` | Filter | Plugin-Bootstrap `preferBundledTextdomainMofile()` | 10 / 2 | Bevorzugt die mitgelieferte, aktuelle Sprachdatei gegenüber einem veralteten globalen Sprachpaket. |
 | Plugin-Aktivierung | Aktivierungshook | `activate()` | – | Legt bzw. aktualisiert die zentralen Analysetabellen und deaktiviert vorhandene Hintergrundplanungen. |
 | Plugin-Deaktivierung | Deaktivierungshook | `deactivate()` | – | Entfernt alle plugin-eigenen Cron-Ereignisse, ohne Analyse- und Metrikdaten zu löschen. |
-| Plugin-Deinstallation | Uninstall-Hook | `uninstall.php` | – | Löscht die zentralen Analysetabellen und das zugehörige Schema-Merkmal. |
+| Plugin-Deinstallation | Uninstall-Hook | `uninstall.php` | – | Löscht zentrale Tabellen, Netzwerkoptionen und Site-Transients, Site-Meta (außer manuellen Statusvermerken) und User-Meta des Plugins; Website-Optionen bleiben, siehe [Plugin deletion](runtime-state.md#plugin-deletion). |
 | `admin_notices` | Action | Plugin-Bootstrap / `Main` | 10 / 1 | Zeigt Hinweise bei fehlender netzwerkweiter Aktivierung, nicht erfüllten Systemvoraussetzungen oder nicht verfügbarer Analysespeicherung. |
 | `network_admin_notices` | Action | Plugin-Bootstrap / `Main` | 10 / 1 | Entsprechende Hinweise im Netzwerk-Adminbereich. |
 | `admin_menu` | Action | `Dashboard::registerMenu()` | 999 / 1 | Registriert die lokalen Verwaltungs- und Werkzeugseiten. |

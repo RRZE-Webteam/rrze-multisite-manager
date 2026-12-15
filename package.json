@@ -1,7 +1,7 @@
 {
   "name": "rrze-multisite-manager",
   "title": "RRZE Multisite Manager",
-  "version": "1.4.16",
+  "version": "1.4.17",
   "description": "Multisite management for WordPress",
   "tags": "Plugin, WordPress, Multisite, RRZE, FAU",
   "main": "rrze-multisite-manager.php",
@@ -22,7 +22,7 @@
   },
   "compatibility": {
     "wprequires": "6.9.4",
-    "wptestedup": "7.1.5",
+    "wptestedup": "7.2",
     "phprequires": "8.3"
   },
   "repository": {

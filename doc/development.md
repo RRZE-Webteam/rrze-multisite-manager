@@ -14,6 +14,7 @@ Key rules for this plugin:
 * Font sizes use only the custom properties of the font size scale defined at the top of `src/sass/_settings.scss` (`--rrze-msm-font-size-2xs` … `--rrze-msm-font-size-5xl`, values in `rem`), never fixed `px` or `rem` values. Add a new step to the scale instead of a one-off value. Exception: icon fonts that must match WordPress core, such as the Dashicons in the admin bar.
 * Fixed values and tuning parameters (colours and palettes, thresholds, time limits, delays, batch sizes, pattern and name lists) are defined only in `includes/Config.php`, with a short comment on purpose and origin, and read from there (`Config::CONSTANT` or a getter). Do not add such constants to widget, service or template classes. Identifiers stay in their class: hook, option, lock and meta key names, format versions and fixed category keys.
 * New visible strings must use the `rrze-multisite-manager` text domain and update language files.
+* Confirmation dialogs (`.rrze-msm-modal` with `role="dialog"`, `aria-modal` and `aria-labelledby`) are opened with `rrzeMsmOpenModal(modal, opener, initialFocus, onClose)` and closed with `rrzeMsmCloseModal(modal)` in `src/js/rrze-multisite-manager.js`: focus moves to the first control (usually the confirmation checkbox), Tab and Shift+Tab stay inside the dialog, Escape calls the dialog's own close function and the focus returns to the opener. New dialogs use these functions instead of only removing `hidden`.
 * New background processes require a clearly named hook, protected state, lock-expiry handling, and documentation in [Runtime state and scheduler](runtime-state.md).
 
 ## Repository structure
@@ -47,7 +48,23 @@ Additional scripts:
 | `npm run watch` | Watch and regenerate development assets |
 | `npm test` | Run PHPUnit when `vendor/bin/phpunit` is installed |
 
+PHP tooling is installed with `composer install` (development dependencies only, in `vendor/`, which is ignored by Git and excluded from the language build):
+
+| Command | Purpose |
+| --- | --- |
+| `composer lint` | `php -l` for plugin, templates, tests and scripts (`scripts/lint-php.php`) |
+| `composer test:standalone` | All tests in `tests/Standalone/`, each in its own process; a test also fails on any PHP warning, notice or deprecation (`scripts/run-standalone-tests.php`) |
+| `composer phpcs` | PHP_CodeSniffer with `phpcs.xml.dist` |
+| `composer test` | PHPUnit suite in `tests/Unit/` (needs `WP_TESTS_DIR` and a disposable test database) |
+| `composer check` | `lint`, `test:standalone` and `phpcs` in this order |
+
+`phpcs.xml.dist` applies WordPress-Extra with all security and semantic sniffs (escaping, nonces, sanitising, prepared SQL, i18n with the text domain, prefixes, deprecated functions) and PHPCompatibilityWP from PHP 8.3. Pure formatting sniffs that contradict the RRZE standard (four spaces, K&R, camelCase, short arrays, no padding inside parentheses, `(int)$value`) are switched off, as SPEC §56 requires. Never run `phpcbf` with another formatting standard on this code. Remaining findings are worked off as listed in the workbook; justified exceptions get a `phpcs:ignore` with the sniff name and a reason at the affected line.
+
 `readme.txt` is generated from `package.json`. `README.md` and files in `doc/` are manually maintained documentation.
+
+### Deployment package
+
+`.distignore` lists everything that does not belong on a web server: Git and CI files, `vendor/` and `node_modules/`, Composer and npm manifests, `src/`, `scripts/`, `tests/`, PHPCS/PHPUnit configuration, source maps, developer documentation (`doc/`, `README.md`, `CONTRIBUTING.md`), editor folders and the LLM work files. What remains is the runtime set: `rrze-multisite-manager.php`, `uninstall.php`, `includes/`, `templates/`, `build/` (CSS and JS without `.map`), `languages/`, `readme.txt` and `LICENSE`. The plugin uses no Composer packages at runtime. Build first (`npm run prod` or `npm run release`), then create the package with `wp dist-archive .` (WP-CLI package `wp-cli/dist-archive-command`) or copy with `rsync -a --delete --exclude-from=.distignore ./ <target>/rrze-multisite-manager/`. Add new development-only files to `.distignore`.
 
 ## Tests
 

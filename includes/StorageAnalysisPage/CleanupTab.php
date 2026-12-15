@@ -57,11 +57,32 @@ class CleanupTab {
 
         $html .= '</section></div>';
 
-        if (in_array($current, ['deletable', 'candidates', 'media-unused'], true) && !empty($this->context->get('can_delete_storage_files'))) {
+        if ($this->canDeleteInCategory($current)) {
             $html .= (new DeleteDialog($this->context))->render();
         }
 
         return $html;
+    }
+
+    /** Editors: what they can delete here and what stays with administrators. */
+    protected function renderEditorNotice(string $category): string {
+        if ($category !== 'media-unused' || empty($this->context->get('is_local_editor_view'))) {
+            return '';
+        }
+
+        return WidgetMarkup::notice(__('You can delete the media library entries you are allowed to delete; entries of other people without this right have no checkbox. Files without a media library entry are cleaned up by the administrators of this website.', 'rrze-multisite-manager'));
+    }
+
+    /**
+     * Whether the user may delete in a category at all: media library
+     * entries (media-unused) also editors, files without entry administrators.
+     */
+    protected function canDeleteInCategory(string $category): bool {
+        if ($category === 'media-unused') {
+            return !empty($this->context->get('can_delete_storage_attachments'));
+        }
+
+        return in_array($category, ['deletable', 'candidates'], true) && !empty($this->context->get('can_delete_storage_files'));
     }
 
     /** Shown instead of the tab while no analysis result exists. */
@@ -132,6 +153,7 @@ class CleanupTab {
         $html = '<div class="rrze-msm-cleanup-category">'
             . '<h3 id="rrze-msm-cleanup-' . esc_attr($category) . '">' . esc_html($definition['title']) . ' ' . CleanupCategories::renderBadge($category) . '</h3>'
             . '<p>' . esc_html($definition['description']) . '</p>'
+            . $this->renderEditorNotice($category)
             . $this->renderStaleNotice($category)
             . $this->renderCategoryNotices($category);
 
@@ -159,21 +181,22 @@ class CleanupTab {
     }
 
     /**
-     * Outdated analysis (AnalysisFreshness): every deletion is re-checked,
-     * but "select all matches" stays locked until the next analysis.
+     * Outdated analysis (AnalysisFreshness): every deletion searches the
+     * content of posts and pages again, not widgets or templates; therefore
+     * "select all matches" stays locked until the next analysis.
      */
     protected function renderStaleNotice(string $category): string {
         $reason = (string)$this->context->get('storage_analysis_stale', '');
 
-        if ($reason === '' || !in_array($category, ['deletable', 'candidates', 'media-unused'], true) || empty($this->context->get('can_delete_storage_files'))) {
+        if ($reason === '' || !$this->canDeleteInCategory($category)) {
             return '';
         }
 
         return WidgetMarkup::notice($reason === 'content'
-            ? __('Content of this website has changed since the analysis. Each deletion is checked again, but selecting all matches at once is only possible after the next analysis.', 'rrze-multisite-manager')
+            ? __('Content of this website has changed since the analysis. Before each deletion the content of posts and pages is searched again, but other places such as widgets or templates are not. Selecting all matches at once is therefore only possible after the next analysis.', 'rrze-multisite-manager')
             : sprintf(
                 /* translators: %s: number of days after which an analysis counts as outdated. */
-                __('The analysis is older than %s days. Each deletion is checked again, but selecting all matches at once is only possible after the next analysis.', 'rrze-multisite-manager'),
+                __('The analysis is older than %s days. Before each deletion the content of posts and pages is searched again, but other places such as widgets or templates are not. Selecting all matches at once is therefore only possible after the next analysis.', 'rrze-multisite-manager'),
                 number_format_i18n(Config::STORAGE_ANALYSIS_STALE_DAYS)
             ), 'warning');
     }
