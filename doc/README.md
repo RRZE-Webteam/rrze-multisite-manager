@@ -6,7 +6,7 @@ The shared reference for persistence, Cron hooks, batches, locks, and the centra
 
 General requirements for development, builds, tests, and translations are in [Development](development.md).
 
-[Integrations and external services](integrations.md) documents optional plugin support and third-party browser links.
+[Integrations and external services](integrations.md) documents optional plugin support and third-party browser links. [WordPress core hooks](wordpress-core-hooks.md) lists every core action and filter the plugin hooks into.
 
 ## Access model
 
@@ -20,7 +20,7 @@ The plugin deliberately registers its own top-level menu instead of a submenu un
 | --- | --- | --- |
 | Dashboard of the main site | `Dashboard::registerMenu()`, `add_menu_page()` with capability `rrze_multisite_manager_access` (configurable via `Config::getMenuSettings()`), position 99999 | The Manager itself with all pages listed below |
 | Network Admin | `Dashboard::registerNetworkMenu()`, `add_menu_page()` with capability `manage_network_options`, position 99999 | Entry point for super admins; `renderNetworkRedirectPage()` only forwards to the Manager in the main site dashboard |
-| Dashboard of each site, *Tools* | `add_management_page()` for *Storage Analysis* and *Shortcodes and Blocks* | Site-specific analysis results for local administrators |
+| Dashboard of each site, *Tools* | `add_management_page()` for *Storage Analysis* and *Shortcodes and Blocks* | Site-specific analysis results for local administrators and, while the network setting allows it, editors |
 
 Reasons:
 

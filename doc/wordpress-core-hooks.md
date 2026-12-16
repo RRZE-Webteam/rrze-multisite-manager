@@ -52,10 +52,8 @@ Hook bedeuten verschiedene Callbacks mit unterschiedlichen Aufgaben.
 | `user_has_cap` | Filter | `Dashboard::filterUserHasCap()` | 20 / 4 | Passt die Capability-Prüfung für die vorgesehenen Verwaltungsansichten an. |
 | `rest_post_dispatch` | Filter | `ResponseTimeSampler::captureRestRequest()` | 10 / 3 | Merkt sich, ob eine REST-Anfrage ein Speichern, automatisches Speichern oder einen Medienupload von Beiträgen/Seiten betrifft. Antwort unverändert. |
 | `shutdown` | Action | `ResponseTimeSampler::recordCurrentRequest()` | 1 / 1 | Nur bei aktiver Messung (Seite Umgebung) und nur für Editor-, Speicher- und Upload-Anfragen: speichert Antwortzeit und Lastangaben. |
-| `load-<Seiten-Hook>` | Action | `Dashboard::configureNetworkUsersScreen()` | 10 / 1 | Registriert beim Laden der Benutzerseite die Spalten-Filter für die Netzwerk-Benutzerliste. |
-| `manage_<Screen-ID>_columns` | Filter | `Dashboard::getNetworkUsersScreenColumns()` | 10 / 1 | Liefert die Spalten der Netzwerk-Benutzerliste (nur Benutzerseite). |
-| `default_hidden_columns` | Filter | `Dashboard::filterNetworkUsersDefaultHiddenColumns()` | 10 / 2 | Blendet nach der Einstellung `users_default_visible_columns` Spalten standardmäßig aus (nur Benutzerseite). |
-| `pre_user_query` | Action | `NetworkUsersListTable::excludeUsersWithWebsiteMembership()` | 10 / 1 | Nur während der Ansicht „Benutzer ohne Website-Zuordnung“: schließt Benutzer mit Rolle auf einer Website aus. Wird danach wieder entfernt. |
+| `pre_user_query` | Action | `NetworkUsersListTable::sortUserQuery()` | `PHP_INT_MAX` / 1 | Nur während die MSM-Benutzerliste ihre Einträge lädt: sortiert nach Name (Vor- und Nachname) und letzter Anmeldung. Wird danach wieder entfernt. |
+| `pre_user_query` | Action | `NetworkUsersListTable::restrictUserQuery()` | 10 / 1 | Nur in den Ansichten „Benutzer ohne Website-Zuordnung“ und „Verwaiste Konten“: schließt Benutzer mit Rolle auf einer Website aus bzw. filtert nach Registrierung und letzter Anmeldung. Wird danach wieder entfernt. |
 | `wp_redirect` | Filter | `Dashboard::redirectNetworkUsersDeleteToMsm()` | 10 / 2 | Leitet nach der Core-Benutzerlöschung zurück zur Benutzerliste des Multisite Managers, nur mit gültiger Nonce. |
 | `admin_action_rrze_multisite_manager_enable_selected_network_audit_plugins`, `admin_action_rrze_multisite_manager_disable_selected_network_audit_plugins` | Action | `Dashboard::handleNetworkAuditPluginBulkToggle()` | 10 / 1 | Massenaktion „Freigeben“/„Sperren“ in der Plugin-Übersicht (Plugin-Freigabe über RRZE Netzwerk-Audit bzw. RRZE Settings). |
 

@@ -640,20 +640,6 @@ class Config {
                 ],
                 'users' => [
                     [
-                        'name' => 'default_visible_columns',
-                        'label' => __('Default visible columns in the user list', 'rrze-multisite-manager'),
-                        'desc' => __('Applies to users without an individually saved “Screen Options” selection. The list includes all columns currently registered by WordPress and active plugins.', 'rrze-multisite-manager'),
-                        'type' => 'multiselect',
-                        'default' => ['username', 'name', 'email', 'registered', 'blogs'],
-                        'choices' => [
-                            'username' => __('Username', 'rrze-multisite-manager'),
-                            'name' => __('Name', 'rrze-multisite-manager'),
-                            'email' => __('Email', 'rrze-multisite-manager'),
-                            'registered' => __('Registered', 'rrze-multisite-manager'),
-                            'blogs' => __('Websites', 'rrze-multisite-manager'),
-                        ],
-                    ],
-                    [
                         'name' => 'orphaned_minimum_age_months',
                         'label' => __('Orphaned accounts: minimum account age (months)', 'rrze-multisite-manager'),
                         'desc' => __('Only users without website assignment who registered at least this many months ago count as orphaned. The filter is offered while Wordfence is active or activity records of the former rrze-netzwerk-audit plugin exist.', 'rrze-multisite-manager'),

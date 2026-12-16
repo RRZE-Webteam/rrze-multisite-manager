@@ -10,7 +10,6 @@ This tab maintains defaults for dashboard tables, inactivity marking, and option
 
 ### Users
 
-* **Default visible columns in the user list** (`users_default_visible_columns`).
 * **Orphaned accounts: minimum account age** (`users_orphaned_minimum_age_months`, default 12 months) and **months since last login** (`users_orphaned_inactive_months`, default 12 months) define the filter **Orphaned accounts** on the Users page. The filter is offered only while Wordfence is active; see [Users](network-users.md).
 
 ### Logging
@@ -22,9 +21,9 @@ The **Debugging** section has two independent switches, both disabled by default
 
 `LoggingService::info()` is used for the first group, `LoggingService::debug()` for the second. Errors and warnings (`rrze.log.error`, `rrze.log.warning`) are not affected by either switch.
 
-Some events are always written to `rrze.log.info`, independent of both switches: the permanent deletion of a website ("RRZE-MSM: Website deleted", by any route: site overview, network admin, WP-CLI; context `site_id`, `url` = former home URL, `user_id` and `user_login` of the user who deleted it, 0 and empty for WP-CLI without `--user` and for Cron), the removal of deleted websites from the dashboard cache, and the plugin uninstall. Deactivating a website (the WordPress "deleted" flag) is not a permanent deletion and is not logged.
+Some events are always written to `rrze.log.info`, independent of both switches: the permanent deletion of a website ("RRZE-MSM: Website deleted", by any route: site overview, network admin, WP-CLI; context `site_id`, `url` = former home URL, `user_id` and `user_login` of the user who deleted it, 0 and empty for WP-CLI without `--user` and for Cron), the removal of deleted websites from the dashboard cache, and the plugin uninstall. These calls use `LoggingService::audit()`. Deactivating a website (the WordPress "deleted" flag) is not a permanent deletion and is not logged.
 
-Multiple-choice settings (for example **Ignore websites** for availability checks or the default columns of the user list) are rendered as checkbox groups. A hidden empty value is submitted with each group, so deselecting every entry is stored as an empty selection; saving one tab never changes the fields of another tab. The settings forms use `autocomplete="off"` so that a browser reload shows the stored values instead of restoring unsaved form state.
+Multiple-choice settings (for example **Ignore websites** for availability checks) are rendered as checkbox groups. A hidden empty value is submitted with each group, so deselecting every entry is stored as an empty selection; saving one tab never changes the fields of another tab. The settings forms use `autocomplete="off"` so that a browser reload shows the stored values instead of restoring unsaved form state.
 
 ## Monitoring
 

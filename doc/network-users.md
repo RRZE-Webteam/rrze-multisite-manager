@@ -25,7 +25,7 @@ The search field and pagination are those of the WordPress network user table. T
 
 ## Columns
 
-The visible columns follow **Settings > General > Users** (`users_default_visible_columns`). The selection offers all columns that WordPress and active plugins currently register for the network user table. It applies to users who have not saved their own **Screen Options** selection. The checkbox column for bulk actions is always shown.
+The table shows a fixed set of columns: checkbox (only with `delete_users`), username, name, email, registration date, last login (`rrze_last_login`, supplied by RRZE Settings and placed after the registration date) and websites. Columns that other plugins register for the core user tables (`manage_users_columns`, `manage_users-network_columns`) are dropped (`NetworkUsersListTable::get_columns()`). Screen Options of the core table do not apply; all columns of the set are always visible. There is no setting for the visible columns: the former **Default visible columns in the user list** (`users_default_visible_columns`) lost its effect with the user list rework of 24.11.2026 and was removed in 1.4.19; a value still stored in the network option is dropped the next time the settings are saved.
 
 ## Bulk deletion
 
@@ -36,6 +36,5 @@ Selected users can be deleted with the bulk action. The handler `admin_post_rrze
 | Component | Role |
 | --- | --- |
 | `Dashboard::renderNetworkUsersPage()` | Page, views, search form, notices |
-| `Dashboard::configureNetworkUsersScreen()` | Registered on `load-<page hook>`; adds the column filters `manage_<screen>_columns` and `default_hidden_columns` |
-| `NetworkUsersListTable` | Extends `WP_MS_Users_List_Table`; for the views without website assignment and orphaned accounts it adds `NOT EXISTS` conditions via `pre_user_query` only while preparing its items; the same conditions are used for the counts |
+| `NetworkUsersListTable` | Extends `WP_MS_Users_List_Table` with its own column set (see *Columns*). While preparing its items it hooks `pre_user_query` twice and removes both hooks afterwards: `sortUserQuery()` sorts by name (first and last name) and by last login, which the core query cannot do; `restrictUserQuery()` adds the `NOT EXISTS` conditions for the views without website assignment and orphaned accounts. The same conditions are used for the counts |
 | `Dashboard::handleNetworkUsersBulkAction()`, `renderNetworkUsersDeleteConfirmationPage()`, `redirectNetworkUsersDeleteToMsm()` | Bulk deletion workflow |

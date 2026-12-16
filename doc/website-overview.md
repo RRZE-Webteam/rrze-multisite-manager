@@ -20,6 +20,6 @@ The overview uses dashboard metrics. It is therefore an aggregated snapshot, not
 
 ## Implementation
 
-`Dashboard::renderSiteOverviewPage()` renders `templates/site-overview-page.php` using `site_overview` from the dashboard record. `MonitoringService` persists technical-status enrichment as site meta; [Runtime state and scheduler](runtime-state.md#availability-monitoring) lists these keys completely. Table interactions for sorting and page size stay in the browser and do not trigger server-side recalculation of the aggregate.
+`Dashboard::renderSiteOverviewPage()` renders `templates/site-overview-page.php` using `site_overview` from the dashboard record. `MonitoringService` persists technical-status enrichment as site meta; [Runtime state and scheduler](runtime-state.md#availability-monitoring) lists these keys completely. The table is the server-sorted and server-paginated site table of the dashboard (`SiteOverviewWidget::renderSiteOverviewTable()`, or `renderOperationalStatusSiteTable()` for the technical-state tabs provisioning, missing DNS and unreachable); sorting and paging reload the page with URL parameters but only re-sort the stored `site_overview` list and never recalculate the aggregate. Sort rules are described in [Dashboard](dashboard.md#usage).
 
 The website search field (`MetricsService::searchSites()`) searches domain and path in `wp_blogs` by SQL and names and home URLs in the stored dashboard record. It reads no website options. Websites created after the last dashboard metrics run are found by domain or path until the next run.
