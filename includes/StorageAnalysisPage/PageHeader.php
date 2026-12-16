@@ -47,8 +47,8 @@ class PageHeader {
         return $html . $this->renderStatusLine() . $this->renderNotices();
     }
 
-    protected function renderSiteSearch(string $class): string {
-        return '<div class="' . esc_attr($class) . '">'
+    protected function renderSiteSearch(string $cssClass): string {
+        return '<div class="' . esc_attr($cssClass) . '">'
             . '<label class="screen-reader-text" for="rrze-msm-site-search">' . esc_html__('Search website', 'rrze-multisite-manager') . '</label>'
             . '<input id="rrze-msm-site-search" class="regular-text" type="search" placeholder="' . esc_attr((string)$this->context->get('site_search_placeholder', '')) . '" autocomplete="off">'
             . '<div class="rrze-msm-site-search-results" id="rrze-msm-site-search-results"></div>'
@@ -134,6 +134,7 @@ class PageHeader {
     protected function renderNotices(): string {
         $messages = ['error' => [], 'warning' => [], 'info' => [], 'success' => []];
         $analysis = $this->context->getAnalysis();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only notice flag set by the redirect after the nonce-checked request.
         $scheduled = isset($_GET['storage_analysis_scheduled']) ? sanitize_key((string)wp_unslash($_GET['storage_analysis_scheduled'])) : '';
         $warning = [];
         $html = '';
@@ -177,7 +178,6 @@ class PageHeader {
         } elseif ($scheduled === 'running') {
             $messages['info'][] = __('A storage analysis is already running for this website.', 'rrze-multisite-manager');
         }
-
 
         foreach ($messages as $status => $texts) {
             $texts = array_values(array_unique(array_filter($texts, 'strlen')));

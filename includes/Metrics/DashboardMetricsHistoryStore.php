@@ -96,7 +96,7 @@ class DashboardMetricsHistoryStore {
                 VALUES (' . implode(',', $placeholders) . ')
                 ON DUPLICATE KEY UPDATE ' . implode(', ', $updates);
 
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $result = $wpdb->query($wpdb->prepare($sql, ...$values));
             if ($result === false || $wpdb->last_error) {
                 throw new \RuntimeException(esc_html($this->describeSaveError((string)$wpdb->last_error, $blogId)));
@@ -116,11 +116,12 @@ class DashboardMetricsHistoryStore {
         $minimumDistance = $intervalSeconds - (int)floor($intervalSeconds * max(0.0, min(0.5, (float)Config::METRICS_HISTORY_COMPACTION_TOLERANCE_RATIO)));
         $table = $this->store->table('dashboard_metrics');
         $networkId = get_current_network_id();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $currentRows = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM $table WHERE network_id = %d AND snapshot_status = 'current' ORDER BY blog_id ASC",
             $networkId
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
@@ -130,18 +131,19 @@ class DashboardMetricsHistoryStore {
         // Columns of later schema versions; copied only if they already exist.
         $optionalColumns = $this->getExistingOptionalColumnList();
         foreach ((array)$currentRows as $row) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $lastStatisticAt = (int)$wpdb->get_var($wpdb->prepare(
                 "SELECT MAX(recorded_at) FROM $table WHERE network_id = %d AND blog_id = %d AND snapshot_status = 'statistic'",
                 $networkId,
                 (int)$row['blog_id']
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if ($lastStatisticAt > 0 && (int)$row['recorded_at'] < ($lastStatisticAt + $minimumDistance)) {
                 continue;
             }
 
             $entryKey = 'statistic-' . (int)$row['recorded_at'] . '-' . (int)$row['blog_id'];
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $insert = $wpdb->query($wpdb->prepare(
                 "INSERT IGNORE INTO $table (network_id,blog_id,entry_key,snapshot_status,recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,$optionalColumns database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count)
                 SELECT network_id,blog_id,%s,'statistic',recorded_at,site_status,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,media_bytes,$optionalColumns database_bytes,plugin_count,theme_count,user_count,page_count,post_count,media_count,custom_post_type_count
@@ -150,6 +152,7 @@ class DashboardMetricsHistoryStore {
                 $networkId,
                 (int)$row['blog_id']
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if ($insert === false || $wpdb->last_error) {
                 throw new \RuntimeException(esc_html__('Dashboard metric statistics could not be compacted.', 'rrze-multisite-manager'));
             }
@@ -163,11 +166,12 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $table = $this->store->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $timestamp = $wpdb->get_var($wpdb->prepare(
             "SELECT MAX(recorded_at) FROM $table WHERE network_id = %d AND blog_id = 0 AND snapshot_status = 'statistic'",
             get_current_network_id()
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         return is_numeric($timestamp) ? max(0, (int)$timestamp) : 0;
     }
@@ -177,11 +181,12 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $table = $this->store->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $count = $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM $table WHERE network_id = %d AND entry_key = 'current' AND snapshot_status = 'current'",
             get_current_network_id()
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
@@ -201,11 +206,12 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $table = $this->store->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM $table WHERE network_id = %d AND entry_key = 'current' AND snapshot_status = 'current' ORDER BY blog_id ASC",
             get_current_network_id()
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
@@ -236,7 +242,7 @@ class DashboardMetricsHistoryStore {
         $table = $this->store->table('dashboard_metrics');
         $networkId = get_current_network_id();
         $timestamp = max(1, $timestamp);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT snapshot.* FROM $table snapshot
             INNER JOIN (
@@ -251,6 +257,7 @@ class DashboardMetricsHistoryStore {
             $timestamp,
             $networkId
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric statistics could not be read.', 'rrze-multisite-manager'));
@@ -271,11 +278,12 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $table = $this->store->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $deleted = $wpdb->query($wpdb->prepare(
             "DELETE FROM $table WHERE network_id = %d AND snapshot_status = 'statistic'",
             get_current_network_id()
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         if ($deleted === false || $wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric statistics could not be removed.', 'rrze-multisite-manager'));
         }
@@ -301,14 +309,17 @@ class DashboardMetricsHistoryStore {
             return 0;
         }
 
-        for ($batch = 0; $batch < max(1, $maxBatches); $batch++) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        $batchLimit = max(1, $maxBatches);
+
+        for ($batch = 0; $batch < $batchLimit; $batch++) {
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $deleted = $wpdb->query($wpdb->prepare(
                 "DELETE FROM $table WHERE network_id = %d AND snapshot_status = 'statistic' AND recorded_at < %d LIMIT %d",
                 $networkId,
                 $cutoffTimestamp,
                 $batchSize
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if ($deleted === false || $wpdb->last_error) {
                 throw new \RuntimeException(esc_html__('Old dashboard metric statistics could not be removed.', 'rrze-multisite-manager'));
             }
@@ -338,11 +349,12 @@ class DashboardMetricsHistoryStore {
         $placeholders = '';
         $deleted = 0;
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $storedIds = array_map('intval', (array)$wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT blog_id FROM $table WHERE network_id = %d AND snapshot_status = 'current' AND blog_id > 0",
             $networkId
         )));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
         }
@@ -364,12 +376,13 @@ class DashboardMetricsHistoryStore {
         }
 
         $placeholders = implode(',', array_fill(0, count($orphanIds), '%d'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, the IN list consists only of %d placeholders.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, the IN list consists only of %d placeholders.
         $deleted = $wpdb->query($wpdb->prepare(
             "DELETE FROM $table WHERE network_id = %d AND snapshot_status = 'current' AND blog_id IN ($placeholders)",
             $networkId,
             ...$orphanIds
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         if ($deleted === false || $wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots of deleted websites could not be removed.', 'rrze-multisite-manager'));
         }
@@ -382,7 +395,7 @@ class DashboardMetricsHistoryStore {
         global $wpdb;
 
         $table = $this->store->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE network_id = %d LIMIT %d", get_current_network_id(), max(1, $limit)));
         if ($deleted === false || $wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be removed.', 'rrze-multisite-manager'));
@@ -431,12 +444,13 @@ class DashboardMetricsHistoryStore {
         $row = [];
         $column = '';
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
         $rows = $wpdb->get_results($wpdb->prepare(
             'SELECT ' . rtrim($columns, ',') . " FROM $table WHERE network_id = %d AND blog_id = 0 AND snapshot_status = 'statistic' ORDER BY recorded_at DESC LIMIT %d",
             get_current_network_id(),
             max(1, $limit)
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric statistics could not be read.', 'rrze-multisite-manager'));
@@ -465,11 +479,12 @@ class DashboardMetricsHistoryStore {
         $table = $this->store->table('dashboard_metrics');
         $columns = 'recorded_at,websites_total,websites_active,websites_archived,websites_blocked,websites_deleted,database_bytes,plugin_count,theme_count,' . $this->getExistingOptionalColumnList();
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, column names from the fixed list in this class, values are prepared.
         $row = $wpdb->get_row($wpdb->prepare(
             'SELECT ' . rtrim($columns, ',') . " FROM $table WHERE network_id = %d AND blog_id = 0 AND entry_key = 'current' AND snapshot_status = 'current' LIMIT 1",
             get_current_network_id()
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Dashboard metric snapshots could not be read.', 'rrze-multisite-manager'));
@@ -523,7 +538,7 @@ class DashboardMetricsHistoryStore {
 
         if (!array_key_exists($column, $this->columnExists)) {
             $table = $this->store->table('dashboard_metrics');
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
             $this->columnExists[$column] = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM $table LIKE %s", $wpdb->esc_like($column))) !== null;
         }
 

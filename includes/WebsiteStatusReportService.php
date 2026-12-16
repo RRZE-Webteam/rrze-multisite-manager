@@ -188,8 +188,7 @@ class WebsiteStatusReportService {
         try {
             $currentSnapshots = $history->getCurrentSnapshots();
             $previousSnapshots = $history->getLatestStatisticSnapshotsAtOrBefore($periodStart->getTimestamp());
-        } catch (\RuntimeException) {
-            // The report remains useful when metric storage is being repaired.
+        } catch (\RuntimeException) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- the report remains useful when metric storage is being repaired.
         }
         $statusCounts = [
             'active' => 0,
@@ -470,8 +469,8 @@ class WebsiteStatusReportService {
         return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dcdcde;border-radius:5px;overflow:hidden;font-size:14px">';
     }
 
-    protected function getEmailTableHeader(string $label, bool $numeric = false): string {
-        return '<th style="padding:9px 10px;background:#eaf2f8;border-bottom:1px solid #c3d4e3;color:#1d2327;font-size:12px;line-height:1.3;text-align:' . ($numeric ? 'right' : 'left') . ';text-transform:uppercase;letter-spacing:.02em">' . esc_html($label) . '</th>';
+    protected function getEmailTableHeader(string $label, bool $isNumeric = false): string {
+        return '<th style="padding:9px 10px;background:#eaf2f8;border-bottom:1px solid #c3d4e3;color:#1d2327;font-size:12px;line-height:1.3;text-align:' . ($isNumeric ? 'right' : 'left') . ';text-transform:uppercase;letter-spacing:.02em">' . esc_html($label) . '</th>';
     }
 
     /** @param array<int, array<string, mixed>> $sites */

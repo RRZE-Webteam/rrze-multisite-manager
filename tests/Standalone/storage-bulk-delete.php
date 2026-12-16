@@ -51,6 +51,10 @@ function wp_get_upload_dir() {
     return ['basedir' => $GLOBALS['test_upload_dir'], 'baseurl' => 'https://example.org/wp-content/uploads'];
 }
 
+function wp_is_writable($path) {
+    return is_writable($path);
+}
+
 function wp_delete_file($file) {
     $GLOBALS['test_deleted_files'][] = $file;
     @unlink($file);

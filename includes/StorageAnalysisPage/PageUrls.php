@@ -39,6 +39,7 @@ class PageUrls {
     }
 
     public function isFromSiteDetails(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (origin of the visit).
         return isset($_GET['from']) && sanitize_key((string)wp_unslash($_GET['from'])) === 'site-details';
     }
 
@@ -58,6 +59,7 @@ class PageUrls {
     }
 
     public function isLocalPageRequest(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (admin page).
         $page = isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : '';
 
         return $page === $this->getLocalSlug();

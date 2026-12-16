@@ -58,6 +58,10 @@ function wp_parse_url($url, $component = -1) {
     return parse_url((string)$url, $component);
 }
 
+function wp_is_writable($path) {
+    return is_writable($path);
+}
+
 function wp_delete_file($file) {
     @unlink($file);
 }

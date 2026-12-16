@@ -39,8 +39,8 @@ class DistributionTab {
             . '</div>';
     }
 
-    protected function renderSortHeader(string $key, string $label, string $direction, bool $numeric = false): string {
-        return '<th scope="col"' . ($numeric ? ' class="rrze-msm-col-numeric"' : '') . '>'
+    protected function renderSortHeader(string $key, string $label, string $direction, bool $isNumeric = false): string {
+        return '<th scope="col"' . ($isNumeric ? ' class="rrze-msm-col-numeric"' : '') . '>'
             . '<button type="button" class="rrze-msm-site-table-sort" data-sort-key="' . esc_attr($key) . '" data-sort-direction="' . esc_attr($direction) . '">'
             . '<span>' . esc_html($label) . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
     }

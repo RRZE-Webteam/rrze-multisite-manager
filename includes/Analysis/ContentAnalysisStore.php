@@ -42,13 +42,14 @@ class ContentAnalysisStore {
         $this->store->check($wpdb->query('START TRANSACTION'));
         try {
             $runs = $this->store->table('runs');
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
             if (!$wpdb->get_var($wpdb->prepare("SELECT id FROM $runs WHERE network_id = %d AND blog_id = %d AND run_id = %s AND status = 'running' AND expires_at > %d FOR UPDATE", get_current_network_id(), $siteId, $run->run_id, time()))) {
                 throw new \RuntimeException(esc_html__('The analysis checkpoint expired. Start a new analysis.', 'rrze-multisite-manager'));
             }
             foreach (['shortcodes' => 'shortcode_', 'blocks' => 'block_'] as $kind => $prefix) {
                 foreach ((array)($state[$kind] ?? []) as $entry) {
                     $identity = [(int)$entry['post_id'], (string)($entry['metadata_key'] ?? ''), (string)($entry['raw_shortcode'] ?? $entry['block'] ?? ''), (int)($entry['occurrence'] ?? 0)];
+                    // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- input of a stable identity hash; changing the encoding would change hashes of running analyses.
                     $this->store->writeEntry($kind, $siteId, $run->run_id, (string)($entry['identity_hash'] ?? hash('sha256', serialize($identity))), $entry, (string)($entry['shortcode'] ?? $entry['block'] ?? ''), (int)$entry['post_id']);
                 }
                 unset($state[$kind]);
@@ -85,7 +86,7 @@ class ContentAnalysisStore {
         ];
         foreach (['shortcodes', 'blocks'] as $kind) {
             $table = $this->store->table($kind);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
             $counts = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) AS entries, COUNT(DISTINCT name) AS names FROM $table WHERE network_id = %d AND blog_id = %d AND run_id = %s AND post_id > 0", get_current_network_id(), $siteId, $run->run_id));
             if (!$counts || $wpdb->last_error) {
                 AnalysisStorageException::raise($kind . '-counts', $siteId);

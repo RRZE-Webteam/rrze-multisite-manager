@@ -2,6 +2,7 @@
 
 namespace RRZE\MultisiteManager\Metrics;
 
+use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Support\BoundedArray;
 
@@ -227,6 +228,7 @@ class StorageAnalysisResourceService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('The media index exceeded its segment limit. The analysis was stopped without classifying additional files as orphaned.', 'rrze-multisite-manager'));
             }
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- measures the byte size of the value as WordPress stores it (serialized).
             $sizes[$bucket] = strlen(serialize($entries)); // Each input is already bounded to 128 KiB.
         }
         $this->locked(function () use ($siteId, $sizes, $write): void {
@@ -368,7 +370,7 @@ class StorageAnalysisResourceService {
                 $names[] = '_site_transient_timeout_' . $key;
             }
             $placeholders = implode(', ', array_fill(0, count($names), '%s'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Exact owned keys, bound placeholders and current-network scope; values are never loaded.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Exact owned keys, bound placeholders and current-network scope; values are never loaded.
             $deleted = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key IN ({$placeholders})", ...array_merge([get_current_network_id()], $names)));
             if ($deleted === false) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
@@ -406,7 +408,7 @@ class StorageAnalysisResourceService {
                 } elseif ((int)($record['expires_at'] ?? 0) < time() && empty($record['reported'])) {
                     $record['reported'] = true;
                     update_option($key, $record, false);
-                    do_action('rrze.log.error', __('A stale storage worker cannot be verified as stopped. Its reservation remains occupied to prevent excess parallel work.', 'rrze-multisite-manager'), ['site_id' => (int)($record['site_id'] ?? 0), 'host' => (string)($record['host'] ?? ''), 'pid' => (int)($record['pid'] ?? 0)]);
+                    LoggingService::error(__('A stale storage worker cannot be verified as stopped. Its reservation remains occupied to prevent excess parallel work.', 'rrze-multisite-manager'), ['site_id' => (int)($record['site_id'] ?? 0), 'host' => (string)($record['host'] ?? ''), 'pid' => (int)($record['pid'] ?? 0)]);
                 }
             }
         });

@@ -660,7 +660,7 @@ try {
     (new RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService())->clearSite(1);
 
     $states = new RRZE\MultisiteManager\Metrics\StorageAnalysisStateService();
-    check($states->getBaseStateKey(1, 10) === $states->getBaseStateKey(1, 11), 'Detail cache invalidation must not lose an active storage run.');
+    check($states->getBaseStateKey(1) === 'rrze_msm_site_storage_analysis_base_state_resumable_v2_1', 'Detail cache invalidation must not lose an active storage run: the state key does not depend on the cache version.');
     check($states->getAttachmentIndexBucketKey(1, 10, 'aa') === $states->getAttachmentIndexBucketKey(1, 11, 'aa'), 'Index keys must remain stable during a run.');
 
     // Continuation diagnostics are fine-grained debugging output.
@@ -1059,9 +1059,10 @@ try {
     $resources->maintain();
     check(get_site_option('rrze_msm_storage_resource_maintenance_offset') === 0 && !empty($GLOBALS['test_options'][125][$legacyKey]['requires_reanalysis']) && get_current_blog_id() === 1, 'Maintenance must resume, repair legacy rows without full reads, and restore blog context.');
     unset($GLOBALS['test_forbidden_option_reads'][$legacyKey]);
-    // Potentially orphaned files are shown in the key figures; no duplicate page warning.
+    // Potentially orphaned files are shown in the key figures; no duplicate
+    // page warning. The warnings no longer receive the scan result at all.
     $warningsMethod = new ReflectionMethod(ResourceMetrics::class, 'buildStorageAnalysisWarnings');
-    check($warningsMethod->invoke(new ResourceMetrics(), null, 100 * 1048576, [], ['orphan_file_count' => 252, 'orphan_total_bytes' => 23 * 1048576]) === [], 'Potentially orphaned files must not add a page warning.');
+    check($warningsMethod->getNumberOfParameters() === 3 && $warningsMethod->invoke(new ResourceMetrics(), null, 100 * 1048576, []) === [], 'Potentially orphaned files must not add a page warning.');
     echo "PASS: resource/result/state caps, admission/worker limits, stale cleanup without payload reads, failed writes, and previous scanner/scheduler regressions.\n";
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

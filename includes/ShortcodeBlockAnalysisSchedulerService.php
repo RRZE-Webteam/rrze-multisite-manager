@@ -59,7 +59,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
         // Priority 5: WordPress drops the site tables at priority 10.
         add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
     }
 
@@ -508,8 +508,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             } else {
                 $this->markFailed($siteId, $exception->getMessage());
             }
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Shortcode and block analysis failed',
                 [
                     'site_id' => $siteId,
@@ -1442,7 +1441,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Keyset pagination keeps long analyses bounded and avoids expensive SQL offsets.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination keeps long analyses bounded and avoids expensive SQL offsets. Only fixed identifiers and generated placeholder lists are interpolated.
         $ids = $wpdb->get_col($sql);
         if ($wpdb->last_error) {
             Analysis\AnalysisStorageException::raise('source-post-ids', get_current_blog_id());
@@ -1459,7 +1458,7 @@ class ShortcodeBlockAnalysisSchedulerService {
                 break;
             }
 
-            if (!$this->analysePostShortcodes((int)$postId, $state, $deadline)) {
+            if (!$this->analysePostShortcodes((int)$postId, $state)) {
                 break;
             }
             $state['shortcode_last_post_id'] = (int)$postId;
@@ -1545,6 +1544,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             return;
         }
         // Preserve identities separately; shortening display text must not merge two findings.
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- input of a stable identity hash; changing the encoding would change hashes of running analyses.
         $entry['identity_hash'] = hash('sha256', serialize([(int)($entry['post_id'] ?? 0), (string)($entry['metadata_id'] ?? $entry['metadata_key'] ?? ''), (string)($entry['raw_shortcode'] ?? $entry['block'] ?? ''), (int)($entry['occurrence'] ?? 0)]));
         if (isset($this->pendingFindingKeys[$kind . ':' . $entry['identity_hash']])) {
             return;
@@ -1565,6 +1565,7 @@ class ShortcodeBlockAnalysisSchedulerService {
                 );
             }
         }
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- measures the byte size of the value as WordPress stores it (serialized).
         $bytes = strlen(serialize($entry));
         if ($bytes > Config::ANALYSIS_FINDING_MAX_BYTES || $this->pendingFindingBytes + $bytes > 262144
             || (int)($this->findingTotals[$prefix . 'bytes'] ?? 0) + $bytes > Config::SHORTCODE_BLOCK_ANALYSIS_RESULT_MAX_BYTES) {
@@ -1661,7 +1662,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         return new \WP_Post($row);
     }
 
-    protected function analysePostShortcodes(int $postId, array &$state, float $deadline): bool {
+    protected function analysePostShortcodes(int $postId, array &$state): bool {
         $post = $this->getBoundedAnalysisPost($postId);
 
         if (!$post instanceof \WP_Post) {
@@ -2064,8 +2065,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         update_blog_option($siteId, self::STATUS_OPTION, $status);
         $this->deleteAnalysisState($siteId);
         $this->releaseLock($siteId);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Shortcode and block analysis exceeded its runtime limit',
             [
                 'site_id' => $siteId,
@@ -2097,6 +2097,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             return;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- hosting policy may refuse the change with a warning; the run still stops at its own deadline.
         @set_time_limit(max(1, $deadline - time() + MINUTE_IN_SECONDS));
     }
 
@@ -2691,8 +2692,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         // lost. This applies to shared-batch jobs as well: their checkpoint is
         // stored independently from the central batch Cron event.
         if ($this->scheduleContinuationForRunningAnalysis($siteId)) {
-            do_action(
-                'rrze.log.warning',
+            LoggingService::warning(
                 'RRZE-MSM: Missing shortcode and block analysis continuation was rescheduled from its saved checkpoint.',
                 [
                     'site_id' => $siteId,
@@ -2721,8 +2721,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         );
 
         $this->markFailed($siteId, $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Shortcode and block analysis interrupted unexpectedly',
             [
                 'site_id' => $siteId,

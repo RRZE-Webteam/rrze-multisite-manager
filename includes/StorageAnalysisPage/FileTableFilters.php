@@ -82,9 +82,9 @@ class FileTableFilters {
     }
 
     /** @param array<string, array{count: int, bytes: int}> $values */
-    protected function renderSelect(string $id, string $class, string $label, string $allLabel, array $values, bool $isFolder): string {
+    protected function renderSelect(string $id, string $cssClass, string $label, string $allLabel, array $values, bool $isFolder): string {
         $html = '<label class="screen-reader-text" for="' . esc_attr($id) . '">' . esc_html($label) . '</label>'
-            . '<select class="' . esc_attr($class) . '" id="' . esc_attr($id) . '">'
+            . '<select class="' . esc_attr($cssClass) . '" id="' . esc_attr($id) . '">'
             . '<option value="__all">' . esc_html($allLabel) . '</option>';
         $value = '';
         $stats = [];

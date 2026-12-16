@@ -113,7 +113,7 @@ class AtomicLock {
         }
 
         try {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed named-lock statement from the allowlist; the lock name is prepared. Locks must reach the primary server directly and must never be cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Fixed named-lock statement from the allowlist; the lock name is prepared. Locks must reach the primary server directly and must never be cached.
             $value = $wpdb->get_var($wpdb->prepare($statement, $name));
         } finally {
             if ($routed) {

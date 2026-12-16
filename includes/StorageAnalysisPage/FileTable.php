@@ -382,7 +382,7 @@ class FileTable {
         return $this->context !== null ? $this->context->getSiteId() : 0;
     }
 
-    protected function get(string $key, mixed $default = null): mixed {
-        return $this->context !== null ? $this->context->get($key, $default) : $default;
+    protected function get(string $key, mixed $fallback = null): mixed {
+        return $this->context !== null ? $this->context->get($key, $fallback) : $fallback;
     }
 }

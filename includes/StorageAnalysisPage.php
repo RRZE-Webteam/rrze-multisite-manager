@@ -33,6 +33,7 @@ class StorageAnalysisPage {
 
     /** @param array<string, mixed> $data Page data collected by Dashboard. */
     public function render(array $data): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (tab), resolved against the known tabs.
         $requested = isset($_GET['storage_tab']) ? (string)wp_unslash($_GET['storage_tab']) : '';
         $context = new PageContext($data, $this->permissions, $requested);
         $html = '<div class="wrap rrze-multisite-manager-admin rrze-msm-storage-page ' . esc_attr((string)($data['mode_class'] ?? '')) . '">'
@@ -72,6 +73,7 @@ class StorageAnalysisPage {
 
     /** Back to the tab the file details were opened from. */
     protected function renderBackLink(PageContext $context): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (return tab).
         $returnTab = isset($_GET['return_tab']) ? PageContext::resolveView((string)wp_unslash($_GET['return_tab'])) : 'overview';
 
         if ($returnTab === PageContext::FILE_VIEW) {

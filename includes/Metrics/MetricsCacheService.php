@@ -113,7 +113,7 @@ class MetricsCacheService {
 
         $parameters[] = max(1, min(250, $limit));
         $sql = "SELECT meta_id, meta_key FROM {$wpdb->sitemeta} WHERE site_id = %d AND (" . implode(' OR ', $conditions) . ') ORDER BY meta_id ASC LIMIT %d';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The SQL structure is assembled exclusively from literals; values are escaped by wpdb::prepare().
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- The SQL structure is assembled exclusively from literals; values are escaped by wpdb::prepare().
         $rows = (array)$wpdb->get_results($wpdb->prepare($sql, ...$parameters));
         $ids = [];
         $timeoutKeys = [];
@@ -132,14 +132,14 @@ class MetricsCacheService {
 
         if (!empty($ids)) {
             $placeholders = implode(', ', array_fill(0, count($ids), '%d'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- IDs were selected above from the bounded, service-owned key set.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- IDs were selected above from the bounded, service-owned key set. Only fixed identifiers and generated placeholder lists are interpolated.
             $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_id IN ({$placeholders})", ...$ids));
         }
 
         if (!empty($timeoutKeys)) {
             $timeoutKeys = array_values(array_unique($timeoutKeys));
             $placeholders = implode(', ', array_fill(0, count($timeoutKeys), '%s'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Timeout rows correspond directly to the deleted service-owned transient values.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Timeout rows correspond directly to the deleted service-owned transient values. Only fixed identifiers and generated placeholder lists are interpolated.
             $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key IN ({$placeholders})", $networkId, ...$timeoutKeys));
         }
 

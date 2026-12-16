@@ -119,8 +119,7 @@ class WorkerRuntimeStats {
             $stats['hooks'][$hook] = $hookStats;
             $stats['hooks'] = self::limitEntries($stats['hooks'], Config::WORKER_RUNTIME_STATS_MAX_HOOKS, 'compareHooksByActivity');
             update_site_option(self::OPTION, $stats);
-        } catch (\Throwable $error) {
-            // Diagnostics must never interrupt background work.
+        } catch (\Throwable $error) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- diagnostics must never interrupt background work.
         } finally {
             if ($token !== '') {
                 AtomicLock::release(self::LOCK_KEY, $token);

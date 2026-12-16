@@ -229,8 +229,7 @@ class DashboardMetricsRefreshService {
                 );
             }
         } catch (\Throwable $exception) {
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Fehler bei der Metrics-Aktualisierung',
                 ['message' => $exception->getMessage()]
             );

@@ -79,6 +79,18 @@ A potentially orphaned file is not automatically unused. References may exist in
 
 Regression tests for the page: `tests/Standalone/storage-analysis-page.php` (tabs, counters, former tab values, overview, distribution, cleanup, delete dialog, missing metadata and file details) and `tests/Standalone/storage-analysis-page-notices.php` (notices, stat tile values, metadata tab during a run); both use the fixture `tests/Support/StoragePageFixture.php`. Bulk deletion, symbolic links and outdated analyses: `tests/Standalone/storage-bulk-delete.php`; leftover image files: `tests/Standalone/attachment-leftover-files.php`.
 
+### Limits of the lists
+
+The cleanup lists show the stored detail rows of the last analysis, not a complete inventory. Totals and sizes in the key figures always cover all files; only the rows that can be selected are limited. The limit is the setting **Maximum number of files for the orphan check** (*Settings > Monitoring > Storage analysis*, group *Results*, `monitoring_storage_analysis_orphan_files_limit`, default 250, range 10–5,000, `Config::getStorageAnalysisOrphanFilesLimit()`):
+
+| Category | Stored rows | Notice when more exist |
+| --- | --- | --- |
+| *No use found*, *Not checked yet*, *Still in use* | the largest files up to the limit; only these are checked for references | *n potentially orphaned files were found … only the m largest files are checked* (`orphan_files_truncated`) |
+| *Media library without use* | the newest entries, at most 250 even with a higher limit | *Showing the n newest of m media files* |
+| *Unregistered image sizes* | the largest variants up to the limit | *limited to the largest detected image variants* |
+
+With the first two notices, users who may request an analysis (see below) get the button *Determine further candidates* (`CleanupTab::renderRequestForm()`). It requests a new analysis of the website; files deleted in the meantime no longer count, so the next largest files move into the list. Raising the limit makes each run of the reference check longer; it should follow the measured runtimes, not the size of one website.
+
 ### Starting an analysis now
 
 Requesting an analysis of a website ahead of the schedule requires the capability `rrze_multisite_manager_request_analysis` (`Permissions::REQUEST_ANALYSIS_CAPABILITY`, checked by `Permissions::canRequestAnalysis()` with `current_user_can()`). `Dashboard::filterUserHasCap()` grants it to super admins and to users with the role `websupport`, as before 1.4.16-6 when the role name itself was checked. Other roles can receive the capability with a role editor; read access to the Manager (`rrze_multisite_manager_access`) alone does not include it.

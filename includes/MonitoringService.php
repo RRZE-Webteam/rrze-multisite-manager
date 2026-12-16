@@ -56,7 +56,7 @@ class MonitoringService {
     }
 
     public function onLoaded(): void {
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureScheduledEvent']);
         add_action($this->config->getMonitoringHook(), [$this, 'runScheduledChecks']);
     }
@@ -160,8 +160,7 @@ class MonitoringService {
                 );
             }
         } catch (\Throwable $exception) {
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Fehler beim Monitoring',
                 [
                     'message' => $exception->getMessage(),
@@ -648,6 +647,7 @@ class MonitoringService {
         $runId = (string)($state['run_id'] ?? '');
 
         if ($runId === '') {
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- input of a stable identity hash; changing the encoding would change the ID of a running monitoring pass.
             $runId = md5(serialize([
                 $state['started_at'] ?? '',
                 $state['trigger'] ?? '',
@@ -847,14 +847,14 @@ class MonitoringService {
         return max(1, min(20, $this->getMonitoringOption('monitoring_http_failure_threshold', 2)));
     }
 
-    protected function getMonitoringOption(string $key, int $default): int {
+    protected function getMonitoringOption(string $key, int $fallback): int {
         $options = get_site_option($this->config->getOptionName(), []);
 
         if (is_array($options) && isset($options[$key]) && is_numeric($options[$key])) {
             return (int)$options[$key];
         }
 
-        return $default;
+        return $fallback;
     }
 
     protected function enableMonitoringScheduling(): void {

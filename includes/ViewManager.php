@@ -198,7 +198,8 @@ class ViewManager {
     }
 
     public function getCurrentView(array $views, string $fallback = 'default'): array {
-        $slug = isset($_GET['view']) ? sanitize_key((string)$_GET['view']) : $fallback;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (dashboard view), checked against the known views.
+        $slug = isset($_GET['view']) ? sanitize_key((string)wp_unslash($_GET['view'])) : $fallback;
 
         if ($slug !== '' && isset($views[$slug])) {
             return $views[$slug];

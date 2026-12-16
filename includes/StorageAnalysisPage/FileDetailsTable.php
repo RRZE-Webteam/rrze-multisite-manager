@@ -79,8 +79,8 @@ class FileDetailsTable {
     }
 
     /** @param string $value Escaped HTML. */
-    protected function row(string $label, string $value, bool $numeric = false): string {
-        return '<tr><th scope="row">' . esc_html($label) . '</th><td' . ($numeric ? ' class="rrze-msm-col-numeric"' : '') . '>' . $value . '</td></tr>';
+    protected function row(string $label, string $value, bool $isNumeric = false): string {
+        return '<tr><th scope="row">' . esc_html($label) . '</th><td' . ($isNumeric ? ' class="rrze-msm-col-numeric"' : '') . '>' . $value . '</td></tr>';
     }
 
     protected function textRow(string $label, string $value): string {

@@ -80,7 +80,7 @@ class StorageAnalysisSchedulerService {
         // Priority 5: WordPress drops the site tables at priority 10.
         add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
     }
 
@@ -1385,7 +1385,7 @@ class StorageAnalysisSchedulerService {
             }
             $this->scheduleContinuationQueueEvent();
             if (empty(get_site_option(self::CONTINUATION_QUEUE_OPTION, []))) {
-                    foreach (['small-batch', 'medium-batch', 'large-batch'] as $mode) {
+                foreach (['small-batch', 'medium-batch', 'large-batch'] as $mode) {
                     if ((int)get_site_option($this->getBatchLastSiteOptionName($mode), 0) > 0) {
                         $this->scheduleBatchContinuation(time() + 1, $mode);
                     }
@@ -2340,7 +2340,11 @@ class StorageAnalysisSchedulerService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('Not enough PHP memory is available to start another analysis step.', 'rrze-multisite-manager'));
             }
-            for ($batch = 0; $batch < Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST && ($batch === 0 || microtime(true) < $deadline); $batch++) {
+            for ($batch = 0; $batch < Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST; $batch++) {
+                if ($batch > 0 && microtime(true) >= $deadline) {
+                    break;
+                }
+
                 if ((float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000 >= $this->getTimeoutSeconds($assignmentMode)) {
                     $this->abortSingleProcessAnalysis($siteId, $phase, __('The storage analysis was aborted because it exceeded the configured runtime limit.', 'rrze-multisite-manager'));
                     return;
@@ -2489,6 +2493,7 @@ class StorageAnalysisSchedulerService {
             return;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- hosting policy may refuse the change with a warning; the run still stops at its own deadline.
         @set_time_limit(max(1, (int)ceil($deadline - microtime(true)) + MINUTE_IN_SECONDS));
     }
 
@@ -2512,8 +2517,7 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
         $this->markRunAborted($siteId, $startedAt, $duration, $message);
         $this->markPhaseAborted($siteId, $phase, $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Storage analysis aborted because of its runtime limit',
             [
                 'site_id' => $siteId,
@@ -3464,8 +3468,7 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
         $this->markRunAborted($siteId, $startedAt, $duration, $message);
         $this->markPhaseAborted($siteId, $this->getRunningPhase($scheduleStatus), $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Storage analysis interrupted unexpectedly',
             [
                 'site_id' => $siteId,

@@ -50,8 +50,8 @@ class PageContext {
         return $this->view;
     }
 
-    public function get(string $key, mixed $default = null): mixed {
-        return $this->data[$key] ?? $default;
+    public function get(string $key, mixed $fallback = null): mixed {
+        return $this->data[$key] ?? $fallback;
     }
 
     /** @return array<string, mixed> */
@@ -135,6 +135,7 @@ class PageContext {
 
     /** Cleanup category from the request (cleanup_filter), not yet checked against the visible ones. */
     public function getRequestedCleanupFilter(): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display parameter (cleanup category).
         return isset($_GET['cleanup_filter']) ? sanitize_key((string)wp_unslash($_GET['cleanup_filter'])) : '';
     }
 

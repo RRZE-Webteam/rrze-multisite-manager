@@ -166,7 +166,7 @@ class MediaMetadataAnalysisService {
             $category = $this->getCategory((string)($row->post_mime_type ?? ''));
             $entry = $category === 'images'
                 ? $this->buildImageEntry($row)
-                : $this->buildNonImageEntry($row, $category);
+                : $this->buildNonImageEntry($row);
             $resultCategory = in_array($category, ['audio', 'video'], true) ? 'audio_video' : $category;
 
             $state['counts'][$resultCategory]++;
@@ -224,14 +224,14 @@ class MediaMetadataAnalysisService {
         ]);
     }
 
-    protected function buildNonImageEntry(object $row, string $category): array {
+    protected function buildNonImageEntry(object $row): array {
         return $this->buildEntry($row, [
             'caption' => trim((string)($row->post_excerpt ?? '')) !== '',
             'description' => trim((string)($row->post_content ?? '')) !== '',
-        ], $category);
+        ]);
     }
 
-    protected function buildEntry(object $row, array $fields, string $category = ''): array {
+    protected function buildEntry(object $row, array $fields): array {
         $attachmentId = (int)($row->ID ?? 0);
         $filePath = (new \RRZE\MultisiteManager\Filesystem\Path())->normalizeRelative((string)($row->attached_file ?? ''));
         $date = (string)($row->post_modified_gmt ?? '');

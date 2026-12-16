@@ -48,7 +48,7 @@ class Uninstaller {
             'user_meta' => $this->deleteUserMeta(),
         ];
 
-        do_action('rrze.log.info', 'RRZE-MSM: Plugin deleted, central data removed; website options and manual status records kept', $result);
+        LoggingService::audit('RRZE-MSM: Plugin deleted, central data removed; website options and manual status records kept', $result);
 
         return $result;
     }
@@ -61,7 +61,7 @@ class Uninstaller {
         foreach (self::TABLE_KINDS as $kind) {
             // Prepared statements cannot bind table names; the base prefix comes from WordPress.
             $table = str_replace('`', '``', $this->wpdb->base_prefix . 'rrze_msm_analysis_' . $kind);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin uninstall must remove its own central tables.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin uninstall must remove its own central tables. Only fixed identifiers and generated placeholder lists are interpolated.
             if ($this->wpdb->query("DROP TABLE IF EXISTS `{$table}`") !== false) {
                 $count++;
             }
@@ -147,11 +147,11 @@ class Uninstaller {
             $args = array_merge($args, array_values($keep));
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin uninstall removes only its own keys from a validated core table name.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin uninstall removes only its own keys from a validated core table name. Only fixed identifiers and generated placeholder lists are interpolated.
         $deleted = $this->wpdb->query($this->wpdb->prepare($sql, ...$args));
 
         if ($deleted === false) {
-            do_action('rrze.log.error', 'RRZE-MSM: Plugin data could not be removed completely on deletion', ['table' => $table, 'error' => (string)$this->wpdb->last_error]);
+            LoggingService::error('RRZE-MSM: Plugin data could not be removed completely on deletion', ['table' => $table, 'error' => (string)$this->wpdb->last_error]);
             return 0;
         }
 

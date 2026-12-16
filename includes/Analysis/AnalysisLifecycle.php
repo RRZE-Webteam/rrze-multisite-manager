@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\Analysis;
 
+use RRZE\MultisiteManager\LoggingService;
+
 defined('ABSPATH') || exit;
 
 /** Schema installation and bounded expiry cleanup of the central analysis tables. */
@@ -67,7 +69,7 @@ class AnalysisLifecycle {
     public function deleteSite(\WP_Site $site): void {
         global $wpdb;
         $table = (new AnalysisStore())->table('runs');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
         (new AnalysisStore())->check($wpdb->query($wpdb->prepare("UPDATE $table SET status = 'obsolete', slot = run_id, expires_at = %d WHERE network_id = %d AND blog_id = %d", time(), (int)$site->site_id, (int)$site->blog_id)));
     }
 
@@ -75,7 +77,7 @@ class AnalysisLifecycle {
         try {
             $this->maintain();
         } catch (\Throwable $error) {
-            do_action('rrze.log.error', 'RRZE-MSM: Analysis maintenance will be retried', ['network_id' => get_current_network_id(), 'message' => $error->getMessage()]);
+            LoggingService::error('RRZE-MSM: Analysis maintenance will be retried', ['network_id' => get_current_network_id(), 'message' => $error->getMessage()]);
             if (get_current_blog_id() === (int)get_main_site_id(get_current_network_id()) && !wp_next_scheduled(self::HOOK, [true])) {
                 wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::HOOK, [true]);
             }
@@ -96,17 +98,17 @@ class AnalysisLifecycle {
         global $wpdb;
         $store = new AnalysisStore();
         $runs = $store->table('runs');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
         $expired = $wpdb->get_results($wpdb->prepare("SELECT id, blog_id, run_id FROM $runs WHERE network_id = %d AND expires_at > 0 AND expires_at <= %d ORDER BY expires_at, id LIMIT 10", get_current_network_id(), time()));
         if ($wpdb->last_error) {
             throw new \RuntimeException(esc_html__('Analysis data could not be read or saved. Retry the analysis.', 'rrze-multisite-manager'));
         }
         foreach ($expired as $run) {
             // Claim expired runs before deleting children. Completed publications cannot be selected.
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
             $claimed = $wpdb->query($wpdb->prepare("UPDATE $runs SET status = 'obsolete', slot = run_id WHERE id = %d AND network_id = %d AND expires_at > 0 AND expires_at <= %d", $run->id, get_current_network_id(), time()));
             $store->check($claimed);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
             $status = $wpdb->get_var($wpdb->prepare("SELECT status FROM $runs WHERE id = %d AND network_id = %d", $run->id, get_current_network_id()));
             if ($status !== 'obsolete') {
                 continue;
@@ -115,9 +117,9 @@ class AnalysisLifecycle {
             foreach (['shortcodes', 'blocks', 'mediaindex'] as $kind) {
                 $table = $store->table($kind);
                 $scope = $wpdb->prepare('network_id = %d AND blog_id = %d AND run_id = %s', get_current_network_id(), $run->blog_id, $run->run_id);
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
                 $store->check($wpdb->query("DELETE FROM $table WHERE $scope LIMIT 250"));
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
                 $exists = $wpdb->get_var("SELECT 1 FROM $table WHERE $scope LIMIT 1");
                 if ($wpdb->last_error) {
                     throw new \RuntimeException(esc_html__('Analysis data could not be read or saved. Retry the analysis.', 'rrze-multisite-manager'));
@@ -139,9 +141,9 @@ class AnalysisLifecycle {
         $remaining = false;
         foreach (['plugin_metrics_staging', 'theme_metrics_staging', 'plugin_metrics', 'theme_metrics', 'shortcodes', 'blocks', 'mediaindex', 'runs'] as $kind) {
             $table = $store->table($kind);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
             $store->check($wpdb->query($wpdb->prepare("DELETE FROM $table WHERE network_id = %d LIMIT 250", get_current_network_id())));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table or schema marker; table names come from the AnalysisStore::table() allowlist, values are prepared.
             $exists = $wpdb->get_var($wpdb->prepare("SELECT 1 FROM $table WHERE network_id = %d LIMIT 1", get_current_network_id()));
             if ($wpdb->last_error) {
                 throw new \RuntimeException(esc_html__('Analysis data could not be read or saved. Retry the analysis.', 'rrze-multisite-manager'));

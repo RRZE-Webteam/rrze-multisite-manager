@@ -1639,9 +1639,9 @@ class Config {
         );
     }
 
-    protected function getBoundedMonitoringOption(string $name, int $default, int $minimum, int $maximum): int {
+    protected function getBoundedMonitoringOption(string $name, int $fallback, int $minimum, int $maximum): int {
         $options = get_site_option($this->getOptionName(), []);
-        $value = is_array($options) ? (int)($options['monitoring_' . $name] ?? $default) : $default;
+        $value = is_array($options) ? (int)($options['monitoring_' . $name] ?? $fallback) : $fallback;
 
         return max($minimum, min($maximum, $value));
     }

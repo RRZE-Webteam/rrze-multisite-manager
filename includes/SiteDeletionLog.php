@@ -41,7 +41,7 @@ class SiteDeletionLog {
             $url = '//' . $site->domain . $site->path;
         }
 
-        do_action('rrze.log.info', 'RRZE-MSM: Website deleted', [
+        LoggingService::audit('RRZE-MSM: Website deleted', [
             'site_id' => $siteId,
             'url' => $url,
             'user_id' => (int)$user->ID,

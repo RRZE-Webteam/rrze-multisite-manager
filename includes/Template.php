@@ -17,12 +17,12 @@ class Template {
         $templatePath = $this->templateDir . $templateName . '.php';
 
         if (!file_exists($templatePath)) {
-            do_action('rrze.log.error', 'MultisiteManager\\Template (render): Template file does not exist: ' . $templatePath);
+            LoggingService::error('MultisiteManager\\Template (render): Template file does not exist: ' . $templatePath);
             return '';
         }
 
         $renderer = function (string $templatePath, array $templateData): void {
-            extract($templateData, EXTR_SKIP);
+            extract($templateData, EXTR_SKIP); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- template variables; EXTR_SKIP keeps $templatePath and $this.
             include $templatePath;
         };
 

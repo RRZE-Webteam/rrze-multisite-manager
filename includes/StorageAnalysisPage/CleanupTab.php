@@ -281,6 +281,7 @@ class CleanupTab {
         }
 
         return '<div class="rrze-msm-notice is-success" role="status"><div class="rrze-msm-notice-content">'
+            /* translators: %d: number of deleted files. */
             . '<p>' . esc_html(sprintf(_n('%d file deleted.', '%d files deleted.', $count, 'rrze-multisite-manager'), $count)) . '</p>'
             . ($list !== '' ? '<p><strong>' . esc_html__('Deleted files:', 'rrze-multisite-manager') . '</strong></p><ul>' . $list . '</ul>' . $more : '')
             . '</div></div>';

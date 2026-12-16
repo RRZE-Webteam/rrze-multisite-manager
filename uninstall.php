@@ -9,6 +9,7 @@
 defined('WP_UNINSTALL_PLUGIN') || exit;
 
 require_once __DIR__ . '/includes/Config.php';
+require_once __DIR__ . '/includes/LoggingService.php';
 require_once __DIR__ . '/includes/Uninstaller.php';
 
 global $wpdb;

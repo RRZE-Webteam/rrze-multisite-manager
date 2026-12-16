@@ -47,7 +47,7 @@ class AnalysisStore {
         global $wpdb;
         foreach (['theme_metrics_staging', 'plugin_metrics_staging', 'theme_metrics', 'plugin_metrics', 'dashboard_metrics', 'shortcodes', 'blocks', 'mediaindex', 'runs'] as $kind) {
             $table = $this->table($kind);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
             $this->check($wpdb->query("DROP TABLE IF EXISTS $table"), 'drop-' . $kind);
         }
         delete_site_option('rrze_msm_analysis_schema');
@@ -150,7 +150,7 @@ class AnalysisStore {
         // Obsolete derived data: source snapshots (schema 7 and earlier) and the
         // potential-shortcode catalog (schema 8), replaced by Config::KNOWN_SHORTCODES.
         foreach (['plugin_source_metrics', 'theme_source_metrics', 'plugin_source_metrics_staging', 'theme_source_metrics_staging', 'potential_shortcodes'] as $suffix) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Drops obsolete plugin-owned tables of earlier schema versions; suffixes come from the fixed list above.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Drops obsolete plugin-owned tables of earlier schema versions; suffixes come from the fixed list above. Only fixed identifiers and generated placeholder lists are interpolated.
             $this->check($wpdb->query("DROP TABLE IF EXISTS {$wpdb->base_prefix}rrze_msm_analysis_$suffix"), 'drop-' . $suffix);
         }
         update_site_option('rrze_msm_analysis_schema', self::SCHEMA_VERSION);
@@ -167,10 +167,10 @@ class AnalysisStore {
     protected function dropObsoleteDashboardMetricColumns(): void {
         global $wpdb;
         $table = $this->table('dashboard_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central metrics table; table name from the AnalysisStore::table() allowlist, values are prepared.
         $column = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM $table LIKE %s", 'wp_space_used_bytes'));
         if ($column !== null) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removes an obsolete column of a plugin-owned table; table name from the AnalysisStore::table() allowlist.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Removes an obsolete column of a plugin-owned table; table name from the AnalysisStore::table() allowlist.
             $this->check($wpdb->query("ALTER TABLE $table DROP COLUMN wp_space_used_bytes"), 'drop-column-wp_space_used_bytes');
         }
     }
@@ -216,7 +216,7 @@ class AnalysisStore {
                 }
             }
             // Table identifiers come only from table()'s fixed allowlist and the WP base prefix.
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
             $columns = $wpdb->get_col("SHOW COLUMNS FROM $table");
             if ($wpdb->last_error || array_diff(array_merge($common, $required), (array)$columns)) {
                 $this->fail('schema-columns-' . $kind);
@@ -227,7 +227,7 @@ class AnalysisStore {
     public function active(int $siteId, string $slot): ?object {
         global $wpdb;
         $table = $this->table('runs');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE network_id = %d AND blog_id = %d AND slot = %s AND status = 'running' AND expires_at > %d", get_current_network_id(), $siteId, $slot, time()));
         if ($wpdb->last_error) {
             $this->fail('run-read');
@@ -244,7 +244,7 @@ class AnalysisStore {
         $this->retire($siteId, $slot);
         $table = $this->table('runs');
         $runId = wp_generate_uuid4();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached; serialized data is stored in plugin-owned tables/options and read back only through SafeSerializedValue (no objects, size-limited).
         $this->check($wpdb->insert($table, ['network_id' => get_current_network_id(), 'blog_id' => $siteId, 'run_id' => $runId, 'slot' => $slot, 'kind' => $kind, 'status' => 'running', 'payload' => serialize([]), 'summary' => serialize([]), 'updated_at' => time(), 'expires_at' => time() + $ttl]));
         $row = $this->active($siteId, $slot);
         if (!$row || $row->run_id !== $runId) {
@@ -270,6 +270,7 @@ class AnalysisStore {
         global $wpdb;
         $this->assertSize($state, Config::ANALYSIS_CHECKPOINT_MAX_BYTES);
         $run = $this->ensureRun($siteId, $slot, $kind, $ttl);
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- serialized data is stored in plugin-owned tables/options and read back only through SafeSerializedValue (no objects, size-limited).
         $payload = serialize($state);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $changed = $wpdb->update($this->table('runs'), ['payload' => $payload, 'updated_at' => time(), 'expires_at' => time() + $ttl], ['network_id' => get_current_network_id(), 'blog_id' => $siteId, 'run_id' => $run->run_id, 'status' => 'running']);
@@ -285,7 +286,7 @@ class AnalysisStore {
     public function retire(int $siteId, string $slot): void {
         global $wpdb;
         $table = $this->table('runs');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $this->check($wpdb->query($wpdb->prepare("UPDATE $table SET slot = run_id, status = 'obsolete', expires_at = %d WHERE network_id = %d AND blog_id = %d AND slot = %s AND status = 'running'", time(), get_current_network_id(), $siteId, $slot)));
     }
 
@@ -299,7 +300,7 @@ class AnalysisStore {
         $where = $analysis === 'content'
             ? "kind = 'content'"
             : "kind IN ('storage_base','storage_orphan','storage_metadata','mediaindex')";
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $this->check($wpdb->query($wpdb->prepare("UPDATE $table SET slot = run_id, status = 'obsolete', expires_at = %d WHERE network_id = %d AND blog_id = %d AND $where", time(), get_current_network_id(), $siteId)), $analysis . '-remove-runs');
         AnalysisLifecycle::scheduleMaintenanceSoon();
     }
@@ -308,6 +309,7 @@ class AnalysisStore {
         global $wpdb;
         $limit = $kind === 'mediaindex' ? 131072 : Config::ANALYSIS_FINDING_MAX_BYTES;
         $this->assertSize($value, $limit);
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- serialized data is stored in plugin-owned tables/options and read back only through SafeSerializedValue (no objects, size-limited).
         $payload = serialize($value);
         $table = $this->table($kind);
         $runs = $this->table('runs');
@@ -324,9 +326,9 @@ class AnalysisStore {
                 $updates .= ", $column = VALUES($column)";
             }
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $this->check($wpdb->query($wpdb->prepare("INSERT INTO $table (network_id,blog_id,run_id,entry_key,name,post_id,payload,payload_bytes$columns) SELECT network_id,blog_id,run_id,%s,%s,%d,%s,%d$values FROM $runs WHERE network_id = %d AND blog_id = %d AND run_id = %s AND status = 'running' AND expires_at > %d ON DUPLICATE KEY UPDATE payload = VALUES(payload), payload_bytes = VALUES(payload_bytes), name = VALUES(name)$updates", ...array_merge($arguments, [get_current_network_id(), $siteId, $runId, time()]))), $kind . '-entry-write');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         if (!$wpdb->get_var($wpdb->prepare("SELECT 1 FROM $runs WHERE network_id = %d AND blog_id = %d AND run_id = %s AND status = 'running' AND expires_at > %d", get_current_network_id(), $siteId, $runId, time()))) {
             $this->fail('entry-run-validation');
         }
@@ -335,7 +337,7 @@ class AnalysisStore {
     public function readEntry(string $kind, int $siteId, string $runId, string $key): ?array {
         global $wpdb;
         $table = $this->table($kind);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $value = $wpdb->get_var($wpdb->prepare("SELECT payload FROM $table WHERE network_id = %d AND blog_id = %d AND run_id = %s AND entry_key = %s", get_current_network_id(), $siteId, $runId, $key));
         if ($wpdb->last_error) {
             $this->fail('entry-read');
@@ -347,7 +349,7 @@ class AnalysisStore {
     public function summary(int $siteId): array {
         global $wpdb;
         $table = $this->table('runs');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $row = $wpdb->get_row($wpdb->prepare("SELECT run_id, summary FROM $table WHERE network_id = %d AND blog_id = %d AND kind = 'content' AND status = 'complete' ORDER BY id DESC LIMIT 1", get_current_network_id(), $siteId));
         if ($wpdb->last_error) {
             $this->fail('summary-read');
@@ -362,9 +364,9 @@ class AnalysisStore {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $this->check($wpdb->query('START TRANSACTION'));
         try {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
             $this->check($wpdb->query($wpdb->prepare("UPDATE $table SET status = 'obsolete', expires_at = %d WHERE network_id = %d AND blog_id = %d AND kind = 'content' AND status = 'complete' AND run_id <> %s", time(), get_current_network_id(), $siteId, $runId)));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached; serialized data is stored in plugin-owned tables/options and read back only through SafeSerializedValue (no objects, size-limited).
             $changed = $wpdb->query($wpdb->prepare("UPDATE $table SET status = 'complete', slot = run_id, payload = %s, summary = %s, expires_at = 0, updated_at = %d WHERE network_id = %d AND blog_id = %d AND run_id = %s AND status = 'running' AND expires_at > %d", serialize([]), serialize($summary), time(), get_current_network_id(), $siteId, $runId, time()));
             if ($changed !== 1) {
                 $this->fail('run-publish');
@@ -399,7 +401,7 @@ class AnalysisStore {
             }
             $where .= ' AND (' . implode(' OR ', $clauses) . ')';
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $rows = $wpdb->get_results($wpdb->prepare("SELECT f.payload FROM $from WHERE $where ORDER BY $sort $order, f.name ASC, f.id ASC LIMIT %d OFFSET %d", Config::ANALYSIS_STORE_PAGE_SIZE + 1, (max(1, $page) - 1) * Config::ANALYSIS_STORE_PAGE_SIZE));
         if ($wpdb->last_error) {
             $this->fail('findings-read');
@@ -440,7 +442,7 @@ class AnalysisStore {
             $where .= ' AND (' . implode(' OR ', $clauses) . ')';
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $total = (int)$wpdb->get_var("SELECT COUNT(DISTINCT f.name) FROM $from WHERE $where");
         if ($wpdb->last_error) {
             $this->fail('finding-groups-count');
@@ -448,7 +450,7 @@ class AnalysisStore {
 
         $limit = Config::ANALYSIS_STORE_PAGE_SIZE;
         $offset = ($page - 1) * Config::ANALYSIS_STORE_PAGE_SIZE;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $names = $wpdb->get_col("SELECT f.name FROM $from WHERE $where GROUP BY f.name ORDER BY MIN($sort) $order, f.name ASC LIMIT $limit OFFSET $offset");
         if ($wpdb->last_error) {
             $this->fail('finding-groups-read');
@@ -458,7 +460,7 @@ class AnalysisStore {
         }
 
         $quotedNames = implode(',', array_map(static fn(string $name): string => $wpdb->prepare('%s', $name), array_map('strval', $names)));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $rows = $wpdb->get_results("SELECT f.payload FROM $from WHERE $where AND f.name IN ($quotedNames) ORDER BY f.name ASC, f.id ASC");
         if ($wpdb->last_error) {
             $this->fail('finding-group-entries-read');

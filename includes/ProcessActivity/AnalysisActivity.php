@@ -162,11 +162,12 @@ class AnalysisActivity {
         $slots = array_merge(self::STORAGE_SLOTS, [self::SHORTCODE_SLOT]);
         $placeholders = implode(', ', array_fill(0, count($slots), '%s'));
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central table from the AnalysisStore allowlist; values are prepared; the state must not be object-cached.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Plugin-owned central table from the AnalysisStore allowlist; values are prepared; the state must not be object-cached.
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT DISTINCT blog_id, slot FROM $table WHERE network_id = %d AND status = 'running' AND expires_at > %d AND slot IN ($placeholders)",
             array_merge([(int)get_current_network_id(), time()], $slots)
         ), ARRAY_A);
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
         if ($wpdb->last_error || !is_array($rows)) {
             return $result;

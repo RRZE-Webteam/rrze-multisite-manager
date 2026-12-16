@@ -21,6 +21,7 @@ class SafeSerializedValue {
             return ['valid' => false, 'value' => null, 'serialized' => true];
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- corrupt serialized data raises a notice; the false result is handled below; objects are rejected before decoding and allowed_classes is false; the value is size-limited.
         $decoded = @unserialize($value, ['allowed_classes' => false]);
 
         if (($decoded === false && $value !== 'b:0;') || is_object($decoded)) {

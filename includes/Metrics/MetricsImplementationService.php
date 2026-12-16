@@ -162,7 +162,7 @@ class MetricsImplementationService {
         add_action(self::DASHBOARD_COMPOSE_HOOK, [$this, 'handleScheduledDashboardComposition'], 10, 1);
         add_action(self::DASHBOARD_COMPOSITION_WATCHDOG_HOOK, [$this, 'handleDashboardCompositionWatchdog'], 10, 1);
         add_action(self::DASHBOARD_HISTORY_COMPACTION_HOOK, [$this, 'handleScheduledDashboardHistoryCompaction']);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action(self::STORAGE_ANALYSIS_CLEANUP_HOOK, [$this, 'runLegacyStorageAnalysisCleanup']);
         add_action(self::FULL_DATA_CLEANUP_HOOK, [$this, 'runFullDataCleanup']);
         add_action(self::DETAIL_CACHE_MAINTENANCE_HOOK, [$this, 'maintainDetailCache']);
@@ -392,7 +392,7 @@ class MetricsImplementationService {
             if (!empty($stateIds)) {
                 $placeholders = implode(', ', array_fill(0, count($stateIds), '%d'));
 
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- IDs were selected above from the same strictly scoped transient family.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- IDs were selected above from the same strictly scoped transient family. Only fixed identifiers and generated placeholder lists are interpolated.
                 $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_id IN ({$placeholders})", ...$stateIds));
             }
 
@@ -402,7 +402,7 @@ class MetricsImplementationService {
                 $stateTimeoutKeys = array_values(array_unique($stateTimeoutKeys));
                 $placeholders = implode(', ', array_fill(0, count($stateTimeoutKeys), '%s'));
 
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows belong to completed or expired states selected above.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Matching timeout rows belong to completed or expired states selected above. Only fixed identifiers and generated placeholder lists are interpolated.
                 $deletedStateTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key IN ({$placeholders})", ...$stateTimeoutKeys));
             }
 
@@ -563,7 +563,7 @@ class MetricsImplementationService {
             $wpdb->esc_like('_site_transient_timeout_rrze_msm_') . '%',
             $wpdb->esc_like('_site_transient_timeout_rrze_multisite_manager_') . '%',
         ];
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The administrator explicitly requested an inventory of scoped, obsolete plugin transient rows.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The administrator explicitly requested an inventory of scoped, obsolete plugin transient rows. Only fixed identifiers and generated placeholder lists are interpolated.
         $row = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) AS row_count, COALESCE(SUM(OCTET_LENGTH(meta_value)), 0) AS byte_count FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s OR meta_key LIKE %s OR meta_key LIKE %s", ...array_merge($valueKeys, $timeoutKeys)), ARRAY_A);
 
         return [
@@ -584,9 +584,9 @@ class MetricsImplementationService {
             $wpdb->esc_like('_site_transient_timeout_rrze_msm_') . '%',
             $wpdb->esc_like('_site_transient_timeout_rrze_multisite_manager_') . '%',
         ];
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The cleanup is explicitly administrator-initiated and deletes only this plugin's transient namespace in bounded batches.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The cleanup is explicitly administrator-initiated and deletes only this plugin's transient namespace in bounded batches. Only fixed identifiers and generated placeholder lists are interpolated.
         $values = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($valueKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows are part of the same scoped transient namespace.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Matching timeout rows are part of the same scoped transient namespace. Only fixed identifiers and generated placeholder lists are interpolated.
         $timeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($timeoutKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
 
         return [
@@ -617,7 +617,7 @@ class MetricsImplementationService {
             $wpdb->esc_like('_transient_timeout_rrze_multisite_manager_') . '%',
         ];
         $conditions = implode(' OR ', array_fill(0, count($patterns), 'option_name LIKE %s'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- An explicit administrator cleanup deletes only MSM-owned option and transient prefixes from a validated WordPress options-table name.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- An explicit administrator cleanup deletes only MSM-owned option and transient prefixes from a validated WordPress options-table name. Only fixed identifiers and generated placeholder lists are interpolated.
         $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $optionsTable WHERE $conditions", ...$patterns));
         if ($deleted === false || $wpdb->last_error) {
             throw new \RuntimeException(esc_html__('MSM website data could not be removed.', 'rrze-multisite-manager'));
@@ -755,7 +755,7 @@ class MetricsImplementationService {
             $this->refreshDashboardSiteStatus($siteId);
         }
 
-        do_action('rrze.log.info', 'RRZE-MSM: Deleted websites removed from the dashboard cache', ['site_ids' => $missingIds]);
+        LoggingService::audit('RRZE-MSM: Deleted websites removed from the dashboard cache', ['site_ids' => $missingIds]);
 
         return $this->getStoredDashboardCache();
     }
@@ -1312,7 +1312,7 @@ class MetricsImplementationService {
     }
 
     /** Copies current snapshots to the configured historical cadence. */
-    public function handleScheduledDashboardHistoryCompaction(...$args): void {
+    public function handleScheduledDashboardHistoryCompaction(): void {
         if (!$this->isCentralNetworkCronSite() || self::isFullDataCleanupInProgress() || !$this->isDashboardSchedulingEnabled() || !$this->isDashboardHistoryCompactionEnabled()) {
             return;
         }
@@ -1489,8 +1489,7 @@ class MetricsImplementationService {
                 ['success' => true, 'checked_sites' => count((array)$state['site_overview'])]
             );
         } catch (\Throwable $exception) {
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Fehler beim Zusammenführen der Dashboard-Metriken',
                 ['message' => $exception->getMessage()]
             );
@@ -1583,11 +1582,11 @@ class MetricsImplementationService {
         $this->clearDashboardCompositionEvents((string)($runState['run_id'] ?? ''));
     }
 
-    public function invalidateCaches(...$args): void {
+    public function invalidateCaches(): void {
         $this->markAllCachesDirty();
     }
 
-    public function invalidateCurrentSiteCaches(...$args): void {
+    public function invalidateCurrentSiteCaches(): void {
         $siteId = get_current_blog_id();
 
         if ($siteId > 0) {
@@ -1597,7 +1596,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateCurrentSiteAndGlobalCaches(...$args): void {
+    public function invalidateCurrentSiteAndGlobalCaches(): void {
         $siteId = get_current_blog_id();
 
         if ($siteId > 0) {
@@ -1608,7 +1607,7 @@ class MetricsImplementationService {
         $this->bumpDetailCacheVersion();
     }
 
-    public function invalidateSiteCachesFromHook(int $siteId, ...$args): void {
+    public function invalidateSiteCachesFromHook(int $siteId): void {
         if ($siteId > 0) {
             $this->invalidateSiteDetailCaches($siteId);
         }
@@ -1616,7 +1615,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateSiteAndGlobalCachesFromHook(int $siteId, ...$args): void {
+    public function invalidateSiteAndGlobalCachesFromHook(int $siteId): void {
         if ($siteId > 0) {
             $this->invalidateSiteDetailCaches($siteId);
         }
@@ -1641,7 +1640,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateDashboardCacheOnly(...$args): void {
+    public function invalidateDashboardCacheOnly(): void {
         $this->markDashboardCacheDirty();
     }
 
@@ -2277,7 +2276,7 @@ class MetricsImplementationService {
             get_current_network_id()
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Aggregated dashboard metric query; result is persisted in the dashboard cache.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Aggregated dashboard metric query; result is persisted in the dashboard cache. Only fixed identifiers and generated placeholder lists are interpolated.
         $rows = $wpdb->get_results($sql);
 
         foreach ($rows as $row) {
@@ -2376,7 +2375,7 @@ class MetricsImplementationService {
         }
 
         if ($readmeMarkdownPath !== '' && is_readable($readmeMarkdownPath)) {
-            $readmeMarkdown = (string)file_get_contents($readmeMarkdownPath);
+            $readmeMarkdown = (string)file_get_contents($readmeMarkdownPath); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
             $sources[] = basename($readmeMarkdownPath);
         }
 
@@ -2446,7 +2445,9 @@ class MetricsImplementationService {
         }
 
         if (is_file($mainFile)) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $installTimestamp = max(0, (int)@filectime($directory !== '' ? $directory : $mainFile));
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $modifiedTimestamp = max(0, (int)@filemtime($mainFile));
         }
 
@@ -2498,13 +2499,14 @@ class MetricsImplementationService {
 
     /** Reads a metadata file of at most 512 KiB; larger or missing files are ignored. */
     protected function readSmallPluginFile(string $path): string {
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $size = is_file($path) && is_readable($path) ? (int)@filesize($path) : 0;
 
         if ($size <= 0 || $size > 524288) {
             return '';
         }
 
-        return (string)@file_get_contents($path);
+        return (string)@file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- local file of an installed plugin; an unreadable file counts as empty.
     }
 
     /**
@@ -2742,7 +2744,7 @@ class MetricsImplementationService {
     }
 
     protected function parsePluginPackageJson(string $path): array {
-        return $this->parsePluginPackageJsonContent((string)file_get_contents($path));
+        return $this->parsePluginPackageJsonContent((string)file_get_contents($path)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
     }
 
     protected function parsePluginPackageJsonContent(string $content): array {
@@ -2794,7 +2796,7 @@ class MetricsImplementationService {
     }
 
     protected function parsePluginReadmeTxt(string $path): array {
-        return $this->parsePluginReadmeTxtContent((string)file_get_contents($path));
+        return $this->parsePluginReadmeTxtContent((string)file_get_contents($path)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
     }
 
     protected function parsePluginReadmeTxtContent(string $content): array {
@@ -3197,7 +3199,7 @@ class MetricsImplementationService {
             $days
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Lightweight aggregate used for dashboard summary generation and covered by dashboard caching.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Lightweight aggregate used for dashboard summary generation and covered by dashboard caching. Only fixed identifiers and generated placeholder lists are interpolated.
         return (int)$wpdb->get_var($sql);
     }
 
@@ -3507,11 +3509,12 @@ class MetricsImplementationService {
             $arguments = array_merge($arguments, $globalTables);
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Database table metadata is intentionally sampled by the dashboard metrics process and persisted as a historical snapshot.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Database table metadata is intentionally sampled by the dashboard metrics process and persisted as a historical snapshot. Only fixed identifiers and generated placeholder lists are interpolated.
         $size = $wpdb->get_var($wpdb->prepare(
             'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE ' . implode(' AND ', $where),
             ...$arguments
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
         return is_numeric($size) ? max(0, (int)$size) : null;
     }
@@ -3761,14 +3764,14 @@ class MetricsImplementationService {
     }
 
     protected function getPluginSettingsUrl(string $pluginFile, array $pluginData): string {
-        $actions = apply_filters('network_admin_plugin_action_links_' . $pluginFile, [], $pluginData, 'all');
+        $actions = apply_filters('network_admin_plugin_action_links_' . $pluginFile, [], $pluginData, 'all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook; reads the settings link a plugin registers.
         $url = $this->extractFirstActionUrl($actions, ['settings']);
 
         if ($url !== '') {
             return $url;
         }
 
-        $actions = apply_filters('plugin_action_links_' . $pluginFile, [], $pluginData, 'all');
+        $actions = apply_filters('plugin_action_links_' . $pluginFile, [], $pluginData, 'all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook; reads the settings link a plugin registers.
         return $this->extractFirstActionUrl($actions, ['settings']);
     }
 
@@ -4577,7 +4580,7 @@ class MetricsImplementationService {
         try {
             foreach (array_chunk($attachmentIds, 250) as $ids) {
                 $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One bounded display-only bulk lookup for attachment authors.
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded display-only bulk lookup for attachment authors. Only fixed identifiers and generated placeholder lists are interpolated.
                 $rows = $wpdb->get_results($wpdb->prepare(
                     "SELECT p.ID, p.post_author, u.display_name, u.user_login
                     FROM {$wpdb->posts} p
@@ -4585,6 +4588,7 @@ class MetricsImplementationService {
                     WHERE p.post_type = 'attachment' AND p.ID IN ($placeholders)",
                     ...$ids
                 ));
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
                 foreach ((array)$rows as $row) {
                     $attachmentId = (int)($row->ID ?? 0);
@@ -4850,7 +4854,7 @@ class MetricsImplementationService {
         $scan = $this->scanUploadDirectory($baseDir, $baseUrl, $attachmentIndex, $excludedTopLevelDirectories);
         $actualBytes = (int)($scan['total_bytes'] ?? 0);
         $differenceBytes = isset($wordpressStorage['used_bytes']) ? $actualBytes - (int)$wordpressStorage['used_bytes'] : null;
-        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage, $scan);
+        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage);
         $summary = [
             [
                 'label' => __('Previously measured storage usage', 'rrze-multisite-manager'),
@@ -5406,7 +5410,7 @@ class MetricsImplementationService {
         }
 
         // foreach would rewind a previously positioned FilesystemIterator.
-        for (; $iterator->valid(); $iterator->next()) {
+        for (; $iterator->valid(); $iterator->next()) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall.NotAllowed -- iterator protocol, valid() must run per step.
             $fileInfo = $iterator->current();
             if (!$fileInfo instanceof \SplFileInfo) {
                 continue;
@@ -5465,7 +5469,9 @@ class MetricsImplementationService {
             return;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $sizeBytes = (int)@filesize($absolutePath);
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $modifiedTimestamp = (int)@filemtime($absolutePath);
         $attachmentEntry = $this->getCurrentSiteStorageAnalysisAttachmentEntry($state, $relativePath);
         $attachmentIndex = $attachmentEntry === [] ? [] : [$this->normalizeRelativeUploadPath($relativePath) => $attachmentEntry];
@@ -5739,11 +5745,13 @@ class MetricsImplementationService {
         $unregisteredImageSizeIndex = 0;
         $unregisteredImageSizeCandidate = [];
 
+        $variantCandidateCount = count((array)($state['unregistered_image_size_variant_candidates'] ?? []));
+
         while (
             $processed < Config::STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE
             && (
                 $index < (int)($state['total'] ?? 0)
-                || (int)($state['unregistered_image_size_variant_index'] ?? 0) < count((array)($state['unregistered_image_size_variant_candidates'] ?? []))
+                || (int)($state['unregistered_image_size_variant_index'] ?? 0) < $variantCandidateCount
             )
         ) {
             if ($index < (int)($state['total'] ?? 0)) {
@@ -6064,10 +6072,11 @@ class MetricsImplementationService {
             ORDER BY ID ASC
             LIMIT %d";
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
             $wpdb->prepare($query, ...array_merge([$lastPostId], array_values($postTypes), [Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -6093,10 +6102,11 @@ class MetricsImplementationService {
             ORDER BY p.ID ASC, pm.meta_id ASC
             LIMIT %d";
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
             $wpdb->prepare($query, ...array_merge(array_values($postTypes), [$lastPostId, $lastPostId, $lastMetaId, Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -6105,7 +6115,7 @@ class MetricsImplementationService {
     protected function getCurrentSiteAttachmentUsageOptionRows(): array {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- A small, explicit set of widget and theme options is inspected once per storage analysis.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- A small, explicit set of widget and theme options is inspected once per storage analysis. Only fixed identifiers and generated placeholder lists are interpolated.
         return (array)$wpdb->get_results(
             "SELECT option_name, option_value
             FROM {$wpdb->options}
@@ -6113,6 +6123,7 @@ class MetricsImplementationService {
             OR option_name LIKE 'theme_mods\\_%')
             AND OCTET_LENGTH(option_value) <= " . Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     protected function collectCurrentSiteAttachmentUsageMatches(string $value, array $location, array $attachmentPathIndex, string $baseUrl, array &$usageMatches, array &$state): void {
@@ -6363,6 +6374,7 @@ class MetricsImplementationService {
             if ($absolutePath === '' || is_link($absolutePath) || !is_file($absolutePath) || !is_readable($absolutePath)) {
                 continue;
             }
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $size = max(0, (int)@filesize($absolutePath));
             $state['unused_attachment_file_count']++;
             $state['unused_attachment_total_bytes'] += $size;
@@ -6375,6 +6387,7 @@ class MetricsImplementationService {
                 $entry = $this->buildStorageFileEntry(
                     $path,
                     $size,
+                    // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
                     (int)@filemtime($absolutePath),
                     $baseUrl,
                     [$path => [
@@ -6424,11 +6437,12 @@ class MetricsImplementationService {
         }
 
         $placeholders = implode(', ', array_fill(0, count($ids), '%s'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
         $values = (array)$wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value IN ($placeholders)",
             ...$ids
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         foreach ($values as $value) {
             if ((int)$value > 0) {
@@ -6499,7 +6513,7 @@ class MetricsImplementationService {
         $unusedAttachmentTotalBytes = (int)($scan['unused_attachment_total_bytes'] ?? 0);
         $combinedFlaggedFileCount = (int)($scan['orphan_file_count'] ?? 0) + $unusedAttachmentFileCount;
         $combinedFlaggedTotalBytes = (int)($scan['orphan_total_bytes'] ?? 0) + $unusedAttachmentTotalBytes;
-        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage, $scan);
+        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage);
         $attachmentSummaryLabels = $this->getStorageAttachmentStatsSummaryLabels($attachmentStats);
         $summary = [
             [
@@ -6710,11 +6724,11 @@ class MetricsImplementationService {
     }
 
     protected function getSiteStorageAnalysisBaseStateKey(int $siteId): string {
-        return $this->storageAnalysisState->getBaseStateKey($siteId, $this->getDetailCacheVersion());
+        return $this->storageAnalysisState->getBaseStateKey($siteId);
     }
 
     protected function getSiteStorageAnalysisOrphanStateKey(int $siteId): string {
-        return $this->storageAnalysisState->getOrphanStateKey($siteId, $this->getDetailCacheVersion());
+        return $this->storageAnalysisState->getOrphanStateKey($siteId);
     }
 
     protected function getDefaultSiteStorageAnalysisBaseStatus(): array {
@@ -7197,6 +7211,7 @@ class MetricsImplementationService {
             return 0;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         return max(0, (int)@filesize($absolutePath));
     }
 
@@ -7399,7 +7414,7 @@ class MetricsImplementationService {
         return __('File', 'rrze-multisite-manager');
     }
 
-    protected function buildStorageAnalysisWarnings(?int $differenceBytes, int $actualBytes, array $wordpressStorage, array $scan): array {
+    protected function buildStorageAnalysisWarnings(?int $differenceBytes, int $actualBytes, array $wordpressStorage): array {
         $warnings = [];
         $differencePercent = $actualBytes > 0 && $differenceBytes !== null ? abs($differenceBytes) / $actualBytes : 0.0;
         if ($differenceBytes !== null && abs($differenceBytes) >= (50 * MB_IN_BYTES) && $differencePercent >= 0.2) {
@@ -7566,7 +7581,7 @@ class MetricsImplementationService {
             $contentParams[] = '%' . $wpdb->esc_like($needle) . '%';
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The post types and LIKE conditions are fixed internally; values are bound through $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- The post types and LIKE conditions are fixed internally; values are bound through $wpdb->prepare().
         $posts = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT ID, post_type, post_title
@@ -7578,6 +7593,7 @@ class MetricsImplementationService {
                 ...array_merge($contentParams, [$this->config->getStorageAnalysisContentUsageMatchesLimit()])
             )
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
         $results = [];
 
         foreach ($posts as $post) {
@@ -7740,6 +7756,7 @@ class MetricsImplementationService {
                 continue;
             }
 
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $sizeBytes = max(0, (int)@filesize($absolutePath));
 
             $results[] = [
@@ -8006,13 +8023,14 @@ class MetricsImplementationService {
             ];
         }
 
-        if (!is_writable(dirname($targetPath))) {
+        if (!wp_is_writable(dirname($targetPath))) {
             return [
                 'deleted' => false,
                 'message' => __('The upload directory is not writable.', 'rrze-multisite-manager'),
             ];
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $sizeBytes = max(0, (int)@filesize($targetPath));
         // WordPress's file deletion (filter wp_delete_file) instead of unlink();
         // its return value is not reliable in all versions, so check the file.
@@ -8647,7 +8665,9 @@ class MetricsImplementationService {
                 continue;
             }
 
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $sizeBytes = (int)@filesize($absolutePath);
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $modifiedTimestamp = (int)@filemtime($absolutePath);
 
             $results[] = [
@@ -8833,7 +8853,7 @@ class MetricsImplementationService {
         $isTruncated = false;
 
         if (!empty($whereData['where'])) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Group-filtered option inspection is cached per site and group.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Group-filtered option inspection is cached per site and group. Only fixed identifiers and generated placeholder lists are interpolated.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT option_name, autoload, OCTET_LENGTH(option_value) AS value_bytes,
@@ -8845,6 +8865,7 @@ class MetricsImplementationService {
                     ...array_merge([Config::DETAIL_OPTION_VALUE_MAX_BYTES], (array)($whereData['params'] ?? []), [$limit])
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The detail view returns only bounded values, preventing large option payloads from entering PHP or its cache.
             $rows = $wpdb->get_results(
@@ -9029,8 +9050,11 @@ class MetricsImplementationService {
             return null;
         }
 
-        if (is_serialized($rawValue) && preg_match('/^(O|C):\\d+:/', trim($rawValue)) !== 1) {
-            $decodedValue = @unserialize($rawValue, ['allowed_classes' => false]);
+        // The raw value is already loaded in full, so the size limit is its own length.
+        $decodedValue = $this->serializedValue->decode($rawValue, strlen($rawValue));
+
+        if ($decodedValue['serialized'] && $decodedValue['valid']) {
+            $decodedValue = $decodedValue['value'];
 
             if (is_array($decodedValue)) {
                 $jsonValue = wp_json_encode(
@@ -9196,7 +9220,7 @@ class MetricsImplementationService {
         $whereData = $this->getOptionGroupWhereData($groupKey);
 
         if (!empty($whereData['where'])) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group selection is a targeted admin delete action.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Option group selection is a targeted admin delete action. Only fixed identifiers and generated placeholder lists are interpolated.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT option_name
@@ -9206,6 +9230,7 @@ class MetricsImplementationService {
                     ...((array)($whereData['params'] ?? []))
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group fallback selection is a targeted admin delete action.
             $rows = $wpdb->get_results(

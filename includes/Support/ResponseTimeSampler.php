@@ -114,8 +114,7 @@ class ResponseTimeSampler {
                 'workers' => WorkerBudget::countOccupiedSlots((new Config())->getMaxConcurrentWorkers()),
                 'site_id' => get_current_blog_id(),
             ] + self::getFpmSample() + self::getDatabaseSample());
-        } catch (\Throwable $error) {
-            // Diagnostics must never affect the measured request.
+        } catch (\Throwable $error) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- diagnostics must never affect the measured request.
         }
     }
 

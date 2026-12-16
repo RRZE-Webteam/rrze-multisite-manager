@@ -185,10 +185,12 @@ class SystemStorageScanService {
         }
 
         if (function_exists('disk_total_space')) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir or hosting policy may refuse the call with a warning; the value is then shown as unavailable.
             $total = @disk_total_space($path);
         }
 
         if (function_exists('disk_free_space')) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir or hosting policy may refuse the call with a warning; the value is then shown as unavailable.
             $free = @disk_free_space($path);
         }
 
@@ -264,6 +266,7 @@ class SystemStorageScanService {
         $stack = [];
 
         foreach ((array)($layout['roots'] ?? []) as $root) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
             if (is_array($root) && (string)($root[0] ?? '') !== '' && @is_dir((string)$root[0])) {
                 $stack[] = [(string)$root[0], (string)($root[1] ?? 'core')];
             }
@@ -311,6 +314,7 @@ class SystemStorageScanService {
 
         while ($stack !== [] && (microtime(true) - $startedAt) < $budgetSeconds) {
             [$directory, $category] = array_pop($stack);
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
             $entries = @scandir((string)$directory);
 
             if ($entries === false) {
@@ -325,10 +329,12 @@ class SystemStorageScanService {
 
                 $path = $directory . '/' . $entry;
 
+                // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
                 if (@is_link($path)) {
                     continue;
                 }
 
+                // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
                 if (@is_dir($path)) {
                     if (!isset($skip[$path])) {
                         $stack[] = [$path, (string)($categories[$path] ?? $category)];
@@ -337,6 +343,7 @@ class SystemStorageScanService {
                     continue;
                 }
 
+                // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
                 $size = @filesize($path);
 
                 if ($size === false) {
@@ -405,7 +412,9 @@ class SystemStorageScanService {
             return 0;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
         if (@is_file($path) && !@is_link($path)) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
             $size = @filesize($path);
         }
 
@@ -480,7 +489,9 @@ class SystemStorageScanService {
             return null;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
         $leftStat = @stat($left);
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
         $rightStat = @stat($right);
 
         if (!is_array($leftStat) || !is_array($rightStat)) {
@@ -525,6 +536,7 @@ class SystemStorageScanService {
     protected static function resolveExistingPath(string $path): string {
         $path = self::normalizePath($path);
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- system paths may lie outside open_basedir or vanish during the scan; failures are counted as unreadable or treated as unavailable.
         while ($path !== '' && !@is_dir($path)) {
             $parent = dirname($path);
 

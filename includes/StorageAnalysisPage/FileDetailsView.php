@@ -39,9 +39,11 @@ class FileDetailsView {
     }
 
     protected function renderSearch(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only navigation parameters (admin page, return tab) for the search form.
         $page = isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : '';
         $attachmentId = (int)$this->context->get('debug_attachment_id', 0);
         $returnTab = isset($_GET['return_tab']) ? sanitize_key((string)wp_unslash($_GET['return_tab'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $openButton = '<button type="submit" class="button button-secondary">' . esc_html__('Open media details', 'rrze-multisite-manager') . '</button>';
         $html = '<section class="rrze-msm-widget rrze-msm-widget-span-12">'
             . '<header class="rrze-msm-widget-header"><h2>' . esc_html__('Search media library', 'rrze-multisite-manager') . '</h2>'

@@ -854,7 +854,7 @@ class RuntimeDiagnosticsService {
             return [];
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Fixed SHOW statement from the allowlist above; names are prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Fixed SHOW statement from the allowlist above; names are prepared.
         $rows = $wpdb->get_results($wpdb->prepare($statement . " WHERE Variable_name IN ($placeholders)", ...$names), ARRAY_A);
         $wpdb->suppress_errors($suppressed);
 
@@ -870,7 +870,7 @@ class RuntimeDiagnosticsService {
     protected function getServerVariable(string $query, string $name): string {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Constant SHOW statement from this class; the name is prepared.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Constant SHOW statement from this class; the name is prepared.
         $row = $wpdb->get_row($wpdb->prepare($query, $name), ARRAY_A);
 
         return is_array($row) ? (string)($row['Value'] ?? '') : '';

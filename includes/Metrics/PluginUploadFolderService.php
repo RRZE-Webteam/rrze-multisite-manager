@@ -403,19 +403,20 @@ class PluginUploadFolderService {
             $path = (string)$entry->getPathname();
 
             if ($entry->isDir() && !$entry->isLink()) {
-                @rmdir($path);
+                @rmdir($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir, WordPress.PHP.NoSilencedErrors.Discouraged -- background deletion inside a checked upload folder; WP_Filesystem may need credentials, a failure is counted below.
                 continue;
             }
 
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $size = $entry->isLink() ? 0 : (int)@filesize($path);
 
-            if (@unlink($path)) {
+            if (@unlink($path)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink, WordPress.PHP.NoSilencedErrors.Discouraged -- deletion inside a checked upload folder; the result counts deleted files.
                 $result['files']++;
                 $result['bytes'] += max(0, $size);
             }
         }
 
-        $result['complete'] = @rmdir($realDirectory) || !is_dir($realDirectory);
+        $result['complete'] = @rmdir($realDirectory) || !is_dir($realDirectory); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir, WordPress.PHP.NoSilencedErrors.Discouraged -- background deletion inside a checked upload folder; WP_Filesystem may need credentials, a failure is counted below.
         $result['deleted'] = $result['complete'] || $result['files'] > 0;
 
         if (!$result['complete']) {

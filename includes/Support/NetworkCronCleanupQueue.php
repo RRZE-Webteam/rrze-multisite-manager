@@ -2,6 +2,7 @@
 
 namespace RRZE\MultisiteManager\Support;
 
+use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Config;
 
 defined('ABSPATH') || exit;
@@ -88,7 +89,7 @@ class NetworkCronCleanupQueue {
                 $state['removed'] = (int)($state['removed'] ?? 0) + max(0, (int)$removeCurrentSite());
             } catch (\Throwable $exception) {
                 $state['failed'] = (int)($state['failed'] ?? 0) + 1;
-                do_action('rrze.log.error', 'RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
+                LoggingService::error('RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
             } finally {
                 if ($switched) {
                     restore_current_blog();
@@ -137,7 +138,7 @@ class NetworkCronCleanupQueue {
                 $state['removed'] = (int)($state['removed'] ?? 0) + max(0, (int)$removeCurrentSite());
             } catch (\Throwable $exception) {
                 $state['failed'] = (int)($state['failed'] ?? 0) + 1;
-                do_action('rrze.log.error', 'RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
+                LoggingService::error('RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
             } finally {
                 if ($switched) {
                     restore_current_blog();

@@ -243,7 +243,7 @@ class SchedulerHarness extends FindingCollector {
         return ['site_id' => $siteId, 'run_id' => (new AnalysisStore())->ensureRun($siteId, 'content', 'content')->run_id, 'phase' => 'shortcodes', 'phase_started' => false, 'shortcode_last_post_id' => 0, 'block_last_post_id' => 0, 'shortcode_processed_posts' => 0, 'block_processed_posts' => 0, 'total_posts' => 300, 'shortcodes' => [], 'blocks' => []];
     }
     protected function getPostIdsAfter(int $lastPostId): array { return $lastPostId >= 300 ? [] : range($lastPostId + 1, min(300, $lastPostId + 50)); }
-    protected function analysePostShortcodes(int $postId, array &$state, float $deadline): bool {
+    protected function analysePostShortcodes(int $postId, array &$state): bool {
         $this->appendFinding('shortcodes', ['post_id' => $postId, 'shortcode' => 'test', 'raw_shortcode' => '[test]'], $state['shortcodes']);
         return true;
     }

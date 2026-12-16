@@ -129,10 +129,11 @@ class StorageAnalysisResultService {
 
     private function replaceOversizedOption(string $option, array $value): void {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact owned result option only, guarded against replacing an intervening bounded write; no original media/content is changed.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Exact owned result option only, guarded against replacing an intervening bounded write; no original media/content is changed; serialized data is stored in plugin-owned tables/options and read back only through SafeSerializedValue (no objects, size-limited).
         $saved = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s, autoload = 'off' WHERE option_name = %s AND OCTET_LENGTH(option_value) > %d", serialize($value), $option, ($option === self::META_OPTION ? Config::STORAGE_ANALYSIS_RESULT_META_MAX_BYTES : Config::STORAGE_ANALYSIS_RESULT_MAX_BYTES)));
         if ($saved === 0) {
             $current = $this->getBoundedRow($option);
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- compares with the stored serialized form written above.
             if (!$current || (string)$current->bounded_value !== serialize($value)) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('The analysis result changed during its update. Retry the analysis.', 'rrze-multisite-manager'));
