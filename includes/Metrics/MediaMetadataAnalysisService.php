@@ -2,14 +2,14 @@
 
 namespace RRZE\MultisiteManager\Metrics;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
  * Analyses missing descriptive metadata on media-library attachments.
  */
 class MediaMetadataAnalysisService {
-    protected const BATCH_SIZE = 50;
-    protected const RESULT_LIMIT = 500;
 
     protected StorageAnalysisStateService $state;
     protected StorageAnalysisResultService $results;
@@ -154,7 +154,7 @@ class MediaMetadataAnalysisService {
                 ORDER BY p.ID ASC
                 LIMIT %d",
                 $lastAttachmentId,
-                self::BATCH_SIZE
+                Config::MEDIA_METADATA_ANALYSIS_BATCH_SIZE
             )
         );
 
@@ -173,7 +173,7 @@ class MediaMetadataAnalysisService {
 
             if (
                 (int)($entry['missing_count'] ?? 0) > 0
-                && count((array)$state['results'][$resultCategory]) < self::RESULT_LIMIT
+                && count((array)$state['results'][$resultCategory]) < Config::MEDIA_METADATA_ANALYSIS_RESULT_LIMIT
             ) {
                 $state['results'][$resultCategory][] = $entry;
             }
@@ -182,7 +182,7 @@ class MediaMetadataAnalysisService {
         $state['last_attachment_id'] = $lastAttachmentId;
         $state['processed'] = (int)($state['processed'] ?? 0) + count($rows);
 
-        if (count($rows) < self::BATCH_SIZE) {
+        if (count($rows) < Config::MEDIA_METADATA_ANALYSIS_BATCH_SIZE) {
             foreach ((array)$state['results'] as $category => $entries) {
                 usort($entries, [$this, 'sortEntries']);
                 $state['results'][$category] = $entries;

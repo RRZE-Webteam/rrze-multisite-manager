@@ -9,9 +9,6 @@ defined('ABSPATH') || exit;
 
 /** Owns the bounded temporary storage budget and its cleanup lifecycle. */
 class StorageAnalysisResourceService {
-    public const MAX_INDEX_BYTES = 33554432;
-    public const MAX_BUCKET_BYTES = 131072;
-    public const MAX_STATE_BYTES = 1048576;
     public const MAINTENANCE_HOOK = 'rrze_msm_storage_resource_maintenance';
     private const SLOT_PREFIX = 'rrze_msm_storage_resource_slot_';
     private const WORKER_PREFIX = 'rrze_msm_storage_worker_';
@@ -226,7 +223,7 @@ class StorageAnalysisResourceService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('Invalid media index reservation.', 'rrze-multisite-manager'));
             }
-            if (!BoundedArray::fits($entries, self::MAX_BUCKET_BYTES)) {
+            if (!BoundedArray::fits($entries, Config::STORAGE_ANALYSIS_INDEX_BUCKET_MAX_BYTES)) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('The media index exceeded its segment limit. The analysis was stopped without classifying additional files as orphaned.', 'rrze-multisite-manager'));
             }
@@ -239,7 +236,7 @@ class StorageAnalysisResourceService {
                     continue;
                 }
                 $record['buckets'] = array_replace((array)($record['buckets'] ?? []), $sizes);
-                if (array_sum($record['buckets']) > self::MAX_INDEX_BYTES) {
+                if (array_sum($record['buckets']) > Config::STORAGE_ANALYSIS_INDEX_MAX_BYTES) {
                     // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                     throw new \RuntimeException(esc_html__('The media index exceeded the temporary storage budget. The previous completed result is preserved.', 'rrze-multisite-manager'));
                 }
@@ -274,7 +271,7 @@ class StorageAnalysisResourceService {
     }
 
     public static function saveState(string $key, array $state, int $ttl): void {
-        if (!BoundedArray::fits($state, self::MAX_STATE_BYTES)) {
+        if (!BoundedArray::fits($state, Config::STORAGE_ANALYSIS_STATE_MAX_BYTES)) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new \RuntimeException(esc_html__('The analysis working state exceeded its storage limit. The previous completed result is preserved.', 'rrze-multisite-manager'));
         }

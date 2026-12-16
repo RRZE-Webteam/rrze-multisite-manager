@@ -26,6 +26,7 @@ function check(bool $condition, string $message): void {
     }
 }
 
+require_once dirname(__DIR__, 2) . '/includes/Config.php';
 require_once dirname(__DIR__, 2) . '/includes/Support/DatabaseLatencyProbe.php';
 
 use RRZE\MultisiteManager\Support\DatabaseLatencyProbe;
@@ -44,11 +45,11 @@ check($summary['count'] === 0 && $summary['median_ms'] === 0.0, 'An empty measur
 
 $runs = [];
 
-for ($index = 1; $index <= DatabaseLatencyProbe::MAX_RUNS + 5; $index++) {
+for ($index = 1; $index <= \RRZE\MultisiteManager\Config::DATABASE_LATENCY_MAX_RUNS + 5; $index++) {
     $runs = DatabaseLatencyProbe::addRun($runs, ['t' => $index]);
 }
 
-check(count($runs) === DatabaseLatencyProbe::MAX_RUNS, 'The list of runs is not bounded.');
-check($runs[0]['t'] === DatabaseLatencyProbe::MAX_RUNS + 5, 'The newest run must come first.');
+check(count($runs) === \RRZE\MultisiteManager\Config::DATABASE_LATENCY_MAX_RUNS, 'The list of runs is not bounded.');
+check($runs[0]['t'] === \RRZE\MultisiteManager\Config::DATABASE_LATENCY_MAX_RUNS + 5, 'The newest run must come first.');
 
 echo "database-latency-probe: OK\n";

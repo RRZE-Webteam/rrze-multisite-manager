@@ -426,9 +426,16 @@
     border-color: var(--rrze-msm-table-border);
 }
 
+// Long paths without break points (hashes, long file names) must wrap
+// anywhere, otherwise the table grows wider than its widget. The background
+// is repeated per line so wrapped paths keep a tidy box on every line.
 .rrze-msm-table code {
     background: var(--rrze-msm-surface-alt);
     color: var(--rrze-msm-text);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 // File names are <code> inside a link: keep the link colour, so they read as links.
@@ -1299,13 +1306,6 @@ td.rrze-msm-plugin-col-active-sites {
 
 .rrze-msm-attachment-id-lookup label {
     margin: 0;
-}
-
-.rrze-msm-site-action-state {
-    border: 1px solid var(--rrze-msm-border);
-    border-radius: var(--rrze-msm-widget-border-radius);
-    color: var(--rrze-msm-muted);
-    background: var(--rrze-msm-surface-alt);
 }
 
 .rrze-msm-status-user strong {

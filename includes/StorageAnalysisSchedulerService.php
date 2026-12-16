@@ -18,10 +18,6 @@ class StorageAnalysisSchedulerService {
     protected const SCHEDULED_PHASE = 'scheduled';
     protected const CONTINUATION_HOOK = 'rrze_msm_continue_storage_analysis';
     protected const CONTINUATION_QUEUE_OPTION = 'rrze_msm_storage_analysis_continuation_queue';
-    // The time and memory budgets normally stop a slice; this only bounds zero-cost loops.
-    protected const MAX_BATCHES_PER_REQUEST = 1000;
-    protected const REQUEST_LOCK_TTL = 120;
-    protected const RESOURCE_WAIT_TIMEOUT = DAY_IN_SECONDS + (5 * MINUTE_IN_SECONDS);
     // Only retained to remove obsolete continuation events from older releases.
     protected const LEGACY_ACTIVE_PHASE = 'active';
     protected const SCHEDULE_SIGNATURE_OPTION = 'rrze_msm_storage_analysis_schedule_signature';
@@ -81,6 +77,8 @@ class StorageAnalysisSchedulerService {
         add_action($this->config->getStorageAnalysisMediumBatchHook(), [$this, 'runMediumBatchScheduledAnalysis'], 10, 2);
         add_action($this->config->getStorageAnalysisLargeBatchHook(), [$this, 'runLargeBatchScheduledAnalysis'], 10, 2);
         add_action(self::CONTINUATION_HOOK, [$this, 'runAnalysisContinuation']);
+        // Priority 5: WordPress drops the site tables at priority 10.
+        add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
         add_filter('cron_schedules', [$this, 'registerSchedules']);
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
@@ -897,6 +895,18 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
 
         return true;
+    }
+
+    /** Removes schedules and runtime states while the site's tables still exist. */
+    public function forgetUninitializedSite(\WP_Site $site): void {
+        $siteId = (int)$site->blog_id;
+
+        if ($siteId <= 0) {
+            return;
+        }
+
+        $this->unscheduleSite($siteId);
+        $this->storageAnalysis->clearProcessStates($siteId);
     }
 
     public static function clearScheduledEvents(?Config $config = null, bool $acrossNetwork = true): int {
@@ -2330,7 +2340,7 @@ class StorageAnalysisSchedulerService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('Not enough PHP memory is available to start another analysis step.', 'rrze-multisite-manager'));
             }
-            for ($batch = 0; $batch < self::MAX_BATCHES_PER_REQUEST && ($batch === 0 || microtime(true) < $deadline); $batch++) {
+            for ($batch = 0; $batch < Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST && ($batch === 0 || microtime(true) < $deadline); $batch++) {
                 if ((float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000 >= $this->getTimeoutSeconds($assignmentMode)) {
                     $this->abortSingleProcessAnalysis($siteId, $phase, __('The storage analysis was aborted because it exceeded the configured runtime limit.', 'rrze-multisite-manager'));
                     return;
@@ -2408,7 +2418,7 @@ class StorageAnalysisSchedulerService {
                 }
             }
             if ($endReason === '') {
-                $endReason = $batchesProcessed >= self::MAX_BATCHES_PER_REQUEST ? 'batch_limit' : 'time_budget';
+                $endReason = $batchesProcessed >= Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST ? 'batch_limit' : 'time_budget';
             }
             $this->logSliceEnd($siteId, $phase, $endReason, $assignmentMode, $started, $batchesProcessed, $memoryBaseline);
             $current = get_blog_option($siteId, self::OPTION_STATUS, []);
@@ -2432,7 +2442,7 @@ class StorageAnalysisSchedulerService {
             $current['resource_wait_started_at'] = $waitingSince > 0 ? $waitingSince : time();
             $current['last_error'] = $exception->getMessage();
             update_blog_option($siteId, self::OPTION_STATUS, $current);
-            if (time() - $current['resource_wait_started_at'] >= self::RESOURCE_WAIT_TIMEOUT) {
+            if (time() - $current['resource_wait_started_at'] >= Config::STORAGE_ANALYSIS_RESOURCE_WAIT_TIMEOUT) {
                 $message = __('Storage analysis remained blocked for more than 24 hours. Check the network-wide reservations before restarting it.', 'rrze-multisite-manager');
                 $this->markRunFailed($siteId, $message);
                 $this->markPhaseFailed($siteId, $phase, $message);
@@ -3251,7 +3261,7 @@ class StorageAnalysisSchedulerService {
             $slots = is_array($slots) ? $slots : [];
             $mode = $this->getSiteAssignmentMode($siteId);
             $modeSlots = is_array($slots[$mode] ?? null) ? $slots[$mode] : [];
-            $expiresBefore = time() - self::REQUEST_LOCK_TTL;
+            $expiresBefore = time() - Config::STORAGE_ANALYSIS_REQUEST_LOCK_TTL;
 
             foreach ($modeSlots as $lockedSiteId => $startedAt) {
                 if ((int)$startedAt <= $expiresBefore) {

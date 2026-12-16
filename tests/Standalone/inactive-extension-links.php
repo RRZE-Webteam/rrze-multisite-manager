@@ -76,9 +76,10 @@ $property->setValue($config, ['menu_settings' => [
 $widget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\InactiveThemesWidget::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(RRZE\MultisiteManager\Widgets\Widgets::class, 'config'))->setValue($widget, $config);
 $data = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, [
-    'inactive_themes' => [
-        ['name' => 'FAU <Elemental>', 'stylesheet' => 'fau-elemental', 'version' => '1.0', 'description' => ''],
-        ['name' => 'Without stylesheet', 'version' => '1.0', 'description' => ''],
+    'themes' => [
+        ['name' => 'FAU <Elemental>', 'stylesheet' => 'fau-elemental', 'version' => '1.0', 'description' => '', 'site_count' => 0],
+        ['name' => 'In use', 'stylesheet' => 'in-use', 'version' => '1.0', 'description' => '', 'site_count' => 4],
+        ['name' => 'Without stylesheet', 'version' => '1.0', 'description' => '', 'site_count' => 0],
     ],
 ]);
 

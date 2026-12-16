@@ -611,7 +611,7 @@ class Dashboard {
         wp_enqueue_script(
             'rrze-multisite-manager-admin',
             $this->plugin->getUrl('build/js/rrze-multisite-manager.js'),
-            ['jquery', 'jquery-ui-sortable'],
+            ['jquery', 'jquery-ui-sortable', 'wp-a11y'],
             $scriptVersion,
             true
         );
@@ -639,6 +639,14 @@ class Dashboard {
                 'themeSearchNonce' => wp_create_nonce('rrze-msm-search-themes'),
                 'themeSearchMinLength' => 3,
                 'themeSearchNoResults' => __('No themes found.', 'rrze-multisite-manager'),
+                // Screen reader announcements (wp.a11y.speak) after searches and table filters.
+                'searchResultOne' => __('1 result found.', 'rrze-multisite-manager'),
+                /* translators: %s: number of results. */
+                'searchResultMany' => __('%s results found.', 'rrze-multisite-manager'),
+                'tableFilterOne' => __('1 entry matches the filter.', 'rrze-multisite-manager'),
+                /* translators: %s: number of table rows. */
+                'tableFilterMany' => __('%s entries match the filter.', 'rrze-multisite-manager'),
+                'tableFilterNone' => __('No entries match the filter.', 'rrze-multisite-manager'),
                 'firstPageLabel' => __('First page', 'rrze-multisite-manager'),
                 'previousPageLabel' => __('Previous page', 'rrze-multisite-manager'),
                 'nextPageLabel' => __('Next page', 'rrze-multisite-manager'),
@@ -1342,11 +1350,11 @@ class Dashboard {
                 'environment_overview' => $environmentOverview,
                 'msm_storage_usage_html' => $msmStorageUsageHtml,
                 'response_sampling' => Support\ResponseTimeSampler::getState(),
-                'response_sampling_durations' => Support\ResponseTimeSampler::DURATIONS,
+                'response_sampling_durations' => Config::RESPONSE_TIME_SAMPLING_DAYS,
                 'response_sampling_action' => admin_url('admin-post.php'),
                 'response_sampling_notice' => isset($_GET['response_sampling']) ? sanitize_key((string)wp_unslash($_GET['response_sampling'])) : '',
                 'database_latency_notice' => isset($_GET['database_latency']) ? sanitize_key((string)wp_unslash($_GET['database_latency'])) : '',
-                'database_latency_queries' => Support\DatabaseLatencyProbe::QUERIES,
+                'database_latency_queries' => Config::DATABASE_LATENCY_QUERIES,
                 'environment_export_url' => wp_nonce_url(
                     add_query_arg(['action' => 'rrze_multisite_manager_environment_export'], admin_url('admin-post.php')),
                     'rrze_multisite_manager_environment_export'
@@ -2592,9 +2600,10 @@ class Dashboard {
         }
 
         check_admin_referer('deleteblog_' . $siteId);
+        // Both analysis schedulers clean up on wp_uninitialize_site, before the
+        // site tables are dropped. Calling them afterwards would query
+        // tables that no longer exist.
         wpmu_delete_blog($siteId, true);
-        (new StorageAnalysisSchedulerService(new StorageAnalysisService($this->metrics), $this->config))->deactivateIneligibleSite($siteId);
-        (new ShortcodeBlockAnalysisSchedulerService($this->config))->deactivateSite($siteId);
 
         if (!$this->metrics->refreshDashboardSiteStatus($siteId)) {
             $this->metrics->clearCache();

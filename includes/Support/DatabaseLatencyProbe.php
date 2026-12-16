@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\Support;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -18,8 +20,6 @@ defined('ABSPATH') || exit;
  */
 class DatabaseLatencyProbe {
     public const OPTION = 'rrze_msm_db_latency_probes';
-    public const QUERIES = 20;
-    public const MAX_RUNS = 20;
 
     /**
      * Runs the measurement and stores the result.
@@ -27,14 +27,14 @@ class DatabaseLatencyProbe {
      * @return array<string, mixed>
      */
     public static function run(): array {
-        $durations = self::measure(self::QUERIES);
+        $durations = self::measure(Config::DATABASE_LATENCY_QUERIES);
         $entry = [
             't' => time(),
             'host' => function_exists('gethostname') ? (string)gethostname() : '',
             'sapi' => PHP_SAPI,
             'php' => PHP_VERSION,
             'db_host' => defined('DB_HOST') ? (string)DB_HOST : '',
-            'failed' => self::QUERIES - count($durations),
+            'failed' => Config::DATABASE_LATENCY_QUERIES - count($durations),
         ] + self::summarize($durations);
 
         update_site_option(self::OPTION, self::addRun(self::getRuns(), $entry));
@@ -106,7 +106,7 @@ class DatabaseLatencyProbe {
     public static function addRun(array $runs, array $entry): array {
         array_unshift($runs, $entry);
 
-        return array_slice(array_values($runs), 0, self::MAX_RUNS);
+        return array_slice(array_values($runs), 0, Config::DATABASE_LATENCY_MAX_RUNS);
     }
 
     /** @return array<int, array<string, mixed>> */

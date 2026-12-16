@@ -5,6 +5,67 @@ var rrzeMsmPluginSearchTimer = 0;
 var rrzeMsmThemeSearchTimer = 0;
 var rrzeMsmSiteMediaSearchTimer = 0;
 var rrzeMsmSearchDelay = 250;
+var rrzeMsmTableFilterAnnounceTimer = 0;
+var rrzeMsmTableFilterAnnounceWrapper = null;
+
+/**
+ * Screen reader announcement via WordPress Core (wp.a11y.speak, script
+ * dependency wp-a11y); silent if the script is missing.
+ */
+function rrzeMsmSpeak(message) {
+    if (message && window.wp && window.wp.a11y && typeof window.wp.a11y.speak === 'function') {
+        window.wp.a11y.speak(String(message), 'polite');
+    }
+}
+
+/** Announces the number of search results (site, plugin and theme search). */
+function rrzeMsmSpeakSearchResultCount(count, noResultsMessage) {
+    var config = getAdminConfig();
+
+    if (!config) {
+        return;
+    }
+
+    if (count === 0) {
+        rrzeMsmSpeak(noResultsMessage);
+    } else if (count === 1) {
+        rrzeMsmSpeak(config.searchResultOne);
+    } else {
+        rrzeMsmSpeak(String(config.searchResultMany || '').replace('%s', String(count)));
+    }
+}
+
+/** Announces the number of matching rows once typing in a table filter pauses. */
+function rrzeMsmAnnounceSiteTableFilter(wrapper) {
+    if (rrzeMsmTableFilterAnnounceTimer) {
+        window.clearTimeout(rrzeMsmTableFilterAnnounceTimer);
+    }
+
+    rrzeMsmTableFilterAnnounceWrapper = wrapper;
+    rrzeMsmTableFilterAnnounceTimer = window.setTimeout(rrzeMsmSpeakSiteTableFilterCount, 700);
+}
+
+function rrzeMsmSpeakSiteTableFilterCount() {
+    var config = getAdminConfig();
+    var wrapper = rrzeMsmTableFilterAnnounceWrapper;
+    var count = 0;
+
+    rrzeMsmTableFilterAnnounceTimer = 0;
+
+    if (!config || !wrapper) {
+        return;
+    }
+
+    count = parseInt(String(wrapper.getAttribute('data-filtered-count') || '0'), 10);
+
+    if (count === 0) {
+        rrzeMsmSpeak(config.tableFilterNone);
+    } else if (count === 1) {
+        rrzeMsmSpeak(config.tableFilterOne);
+    } else {
+        rrzeMsmSpeak(String(config.tableFilterMany || '').replace('%s', String(count)));
+    }
+}
 
 function getAdminConfig() {
     if (typeof window.rrzeMultisiteManagerAdmin === 'undefined') {
@@ -1428,7 +1489,12 @@ function renderSiteTable(wrapper) {
     perPage = getSiteTablePerPage(wrapper);
     currentPage = getSiteTableCurrentPage(wrapper);
 
-    sortSiteTableRows(wrapper, rows);
+    // Server-sorted tables arrive in their final order across all pages;
+    // sorting the rows of one page again would only disturb it.
+    if (!wrapper.classList.contains('rrze-msm-server-sorted')) {
+        sortSiteTableRows(wrapper, rows);
+    }
+
     filteredRows = filterSiteTableRows(wrapper, rows);
 
     if (wrapper.classList.contains('rrze-msm-server-paginated')) {
@@ -1472,6 +1538,7 @@ function renderSiteTable(wrapper) {
         filteredRows[i].style.display = (i >= startIndex && i < endIndex) ? '' : 'none';
     }
 
+    wrapper.setAttribute('data-filtered-count', String(filteredRows.length));
     updateSiteTableSortButtons(wrapper);
     renderSiteTablePagination(wrapper, filteredRows.length, perPage, currentPage);
     saveSiteTableState(wrapper);
@@ -1688,6 +1755,7 @@ function onSiteTableSearchInput(event) {
 
     wrapper.setAttribute('data-current-page', '1');
     renderSiteTable(wrapper);
+    rrzeMsmAnnounceSiteTableFilter(wrapper);
 }
 
 function onSiteTableStatusFilterChange(event) {
@@ -1699,6 +1767,7 @@ function onSiteTableStatusFilterChange(event) {
 
     wrapper.setAttribute('data-current-page', '1');
     renderSiteTable(wrapper);
+    rrzeMsmAnnounceSiteTableFilter(wrapper);
 }
 
 /**
@@ -1734,6 +1803,7 @@ function onSiteTableFolderFilterApply(event) {
 
     wrapper.setAttribute('data-current-page', '1');
     renderSiteTable(wrapper);
+    rrzeMsmAnnounceSiteTableFilter(wrapper);
 
     if (typeof rrzeMsmUpdateOrphanSelectionButtons === 'function' && wrapper.closest('form')) {
         rrzeMsmUpdateOrphanSelectionButtons(wrapper.closest('form'));
@@ -1910,6 +1980,7 @@ function renderSiteSearchResults(items) {
 
     if (!Array.isArray(items) || items.length === 0) {
         results.innerHTML = '<p class="rrze-msm-site-search-empty">' + String(config.siteSearchNoResults || '') + '</p>';
+        rrzeMsmSpeakSearchResultCount(0, config.siteSearchNoResults);
         return;
     }
 
@@ -1928,6 +1999,7 @@ function renderSiteSearchResults(items) {
 
     html += '</ul>';
     results.innerHTML = html;
+    rrzeMsmSpeakSearchResultCount(items.length, '');
 }
 
 function fetchSiteSearchResults(query) {
@@ -2230,6 +2302,7 @@ function renderPluginSearchResults(items) {
 
     if (!Array.isArray(items) || items.length === 0) {
         results.innerHTML = '<p class="rrze-msm-site-search-empty">' + String(config.pluginSearchNoResults || '') + '</p>';
+        rrzeMsmSpeakSearchResultCount(0, config.pluginSearchNoResults);
         return;
     }
 
@@ -2248,6 +2321,7 @@ function renderPluginSearchResults(items) {
 
     html += '</ul>';
     results.innerHTML = html;
+    rrzeMsmSpeakSearchResultCount(items.length, '');
 }
 
 function fetchPluginSearchResults(query) {
@@ -2351,6 +2425,7 @@ function renderThemeSearchResults(items) {
 
     if (!Array.isArray(items) || items.length === 0) {
         results.innerHTML = '<p class="rrze-msm-site-search-empty">' + String(config.themeSearchNoResults || '') + '</p>';
+        rrzeMsmSpeakSearchResultCount(0, config.themeSearchNoResults);
         return;
     }
 
@@ -2369,6 +2444,7 @@ function renderThemeSearchResults(items) {
 
     html += '</ul>';
     results.innerHTML = html;
+    rrzeMsmSpeakSearchResultCount(items.length, '');
 }
 
 function fetchThemeSearchResults(query) {

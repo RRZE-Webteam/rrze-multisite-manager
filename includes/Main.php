@@ -23,6 +23,9 @@ class Main {
     }
 
     public function onLoaded(): void {
+        // Independent of the analysis storage, so it is registered first.
+        (new SiteDeletionLog())->onLoaded();
+
         $analysisLifecycle = new Analysis\AnalysisLifecycle();
         try {
             $analysisLifecycle->register();

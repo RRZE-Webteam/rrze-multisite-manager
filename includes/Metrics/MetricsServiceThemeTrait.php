@@ -143,11 +143,6 @@ trait MetricsServiceThemeTrait {
         return $results;
     }
 
-    protected function getThemeUsage(): array {
-        $themes = $this->getThemes();
-        return $this->buildThemeUsageDistribution($themes);
-    }
-
     /**
      * Returns the complete current list of websites using a theme.
      *
@@ -157,17 +152,6 @@ trait MetricsServiceThemeTrait {
      */
     protected function getActiveSitesForTheme(string $stylesheet): array {
         return $this->getSiteOverviewRowsForIds($this->pluginThemeUsageMetrics->getThemeSiteIds($stylesheet));
-    }
-
-    protected function getInactiveThemes(): array {
-        $themes = $this->getThemes();
-
-        return array_values(
-            array_filter(
-                $themes,
-                [self::class, 'isUnusedTheme']
-            )
-        );
     }
 
     /**

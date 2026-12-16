@@ -20,7 +20,6 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     public const FILTER_WITHOUT_MEMBERSHIP = 'without-site-membership';
     public const FILTER_ORPHANED = 'orphaned';
     public const PER_PAGE_PARAMETER = 'rrze_msm_users_per_page';
-    public const DEFAULT_PER_PAGE = 10;
 
     /**
      * User meta keys in which Wordfence Login Security may store the last
@@ -51,7 +50,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
      * @param int $loginCutoff Unix timestamp; a login at or after it keeps an account active
      * @param string $registeredCutoff UTC date (Y-m-d H:i:s); only accounts registered before it can be orphaned
      */
-    public function __construct(string $filter = self::FILTER_ALL, int $loginCutoff = 0, string $registeredCutoff = '', int $defaultPerPage = self::DEFAULT_PER_PAGE) {
+    public function __construct(string $filter = self::FILTER_ALL, int $loginCutoff = 0, string $registeredCutoff = '', int $defaultPerPage = Config::NETWORK_USERS_PER_PAGE) {
         $this->filter = in_array($filter, [self::FILTER_WITHOUT_MEMBERSHIP, self::FILTER_ORPHANED], true) ? $filter : self::FILTER_ALL;
         $this->loginCutoff = $loginCutoff;
         $this->registeredCutoff = $registeredCutoff;

@@ -105,6 +105,10 @@ function get_date_from_gmt($date, $format = 'Y-m-d H:i:s') {
     return gmdate($format, (int)strtotime($date . ' GMT'));
 }
 
+function wp_kses_allowed_html($context = '') {
+    return [];
+}
+
 function check(bool $condition, string $message): void {
     if (!$condition) {
         fwrite(STDERR, 'FAIL: ' . $message . PHP_EOL);
@@ -179,11 +183,8 @@ $names = rowNames($html);
 check($names[0] === 'Site A', 'status table sorts across all pages, got ' . $names[0]);
 check(str_contains($html, 'rrze-msm-server-sorted'), 'status table is marked as server-sorted');
 
-// Batch payload: newest sites by registration date, not by site ID.
-$metricsReflection = new ReflectionClass(RRZE\MultisiteManager\Metrics\MetricsImplementationService::class);
-$metrics = $metricsReflection->newInstanceWithoutConstructor();
-$method = $metricsReflection->getMethod('sortFormattedSitesByRegistered');
-$sorted = $method->invoke($metrics, array_reverse($sites));
+// Recent websites widget: newest by registration date, not by site ID.
+$sorted = RRZE\MultisiteManager\Widgets\SiteLists::sortByRegistered(array_reverse($sites));
 check($sorted[0]['name'] === 'Site A' && $sorted[14]['name'] === 'Site O', 'batch overview is sorted newest first');
 
 // Problematic websites: date of the current operational status.
@@ -194,4 +195,25 @@ check(str_contains($html, '<th>Status since</th>') && str_contains($html, '01.12
 $html = $problemWidget->renderOperationalStatusSiteTable([$problemSite], ['table_id' => 'problem_sites', 'default_per_page' => 10]);
 check(!str_contains($html, 'Status since'), 'status date column is optional');
 
-echo 'PASS: site tables sort across all pages, newest sites first, problem table shows status date' . PHP_EOL;
+// Column "Site" sorts by the address (domain and path), not by the title.
+$urlSites = [
+    ['id' => 0, 'name' => 'Alpha', 'name_sort' => 'alpha', 'url' => 'https://zeta.example.test/', 'registered_timestamp' => 1, 'last_updated_timestamp' => 1, 'admin_email' => ''],
+    ['id' => 0, 'name' => 'Zulu', 'name_sort' => 'zulu', 'url' => 'https://alpha.example.test/', 'registered_timestamp' => 2, 'last_updated_timestamp' => 2, 'admin_email' => ''],
+    ['id' => 0, 'name' => 'Mike', 'name_sort' => 'mike', 'url' => 'http://mid.example.test/', 'registered_timestamp' => 3, 'last_updated_timestamp' => 3, 'admin_email' => ''],
+];
+$_GET = ['rrze_msm_recent_sites_sort' => 'name', 'rrze_msm_recent_sites_order' => 'asc'];
+$html = $widget->renderSiteTable($urlSites, ['table_id' => 'recent_sites', 'default_per_page' => 10, 'sort_key' => 'registered', 'sort_direction' => 'desc']);
+check(rowNames($html) === ['Zulu', 'Mike', 'Alpha'], 'site column sorts by domain, got ' . implode(',', rowNames($html)));
+check(str_contains($html, 'data-sort-name="alpha.example.test/"'), 'row sort attribute holds the address without scheme');
+$_GET = [];
+
+// The widget templates pass the tables through wp_kses(): the rows must
+// keep their data-sort-* attributes, or the script sorts by cell text.
+$allowed = (new ReflectionMethod($widget, 'getWidgetTableAllowedHtml'))->invoke($widget);
+check(!empty($allowed['tr']['data-*']), 'wp_kses keeps data-sort-* on table rows');
+
+// Server-sorted tables are not sorted again in the browser.
+$script = (string)file_get_contents(dirname(__DIR__, 2) . '/src/js/rrze-multisite-manager.js');
+check(preg_match("/if \\(!wrapper\\.classList\\.contains\\('rrze-msm-server-sorted'\\)\\) \\{\\s*sortSiteTableRows\\(wrapper, rows\\);/", $script) === 1, 'script leaves server-sorted rows in server order');
+
+echo 'PASS: site tables sort across all pages by address, newest sites first, problem table shows status date' . PHP_EOL;

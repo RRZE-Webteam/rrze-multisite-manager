@@ -2,6 +2,7 @@
 
 namespace RRZE\MultisiteManager\Analysis;
 
+use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Support\BoundedArray;
 use RRZE\MultisiteManager\Support\SafeSerializedValue;
 
@@ -10,9 +11,6 @@ defined('ABSPATH') || exit;
 /** Installation-wide derived data. Every query is network-scoped; no object-cache payloads. */
 class AnalysisStore {
     public const SCHEMA_VERSION = 12;
-    public const CHECKPOINT_BYTES = 1048576;
-    public const FINDING_BYTES = 8192;
-    public const PAGE_SIZE = 50;
     private const TABLE_KINDS = [
         'runs',
         'shortcodes',
@@ -255,7 +253,7 @@ class AnalysisStore {
         return $row;
     }
 
-    public function decode(string $payload, int $limit = self::CHECKPOINT_BYTES): array {
+    public function decode(string $payload, int $limit = Config::ANALYSIS_CHECKPOINT_MAX_BYTES): array {
         $value = (new SafeSerializedValue())->decode($payload, $limit);
         if (empty($value['valid']) || !is_array($value['value'])) {
             $this->fail('payload-decode');
@@ -270,7 +268,7 @@ class AnalysisStore {
 
     public function saveCheckpoint(int $siteId, string $slot, string $kind, array $state, int $ttl = DAY_IN_SECONDS): void {
         global $wpdb;
-        $this->assertSize($state, self::CHECKPOINT_BYTES);
+        $this->assertSize($state, Config::ANALYSIS_CHECKPOINT_MAX_BYTES);
         $run = $this->ensureRun($siteId, $slot, $kind, $ttl);
         $payload = serialize($state);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
@@ -308,7 +306,7 @@ class AnalysisStore {
 
     public function writeEntry(string $kind, int $siteId, string $runId, string $key, array $value, string $name = '', int $postId = 0): void {
         global $wpdb;
-        $limit = $kind === 'mediaindex' ? 131072 : self::FINDING_BYTES;
+        $limit = $kind === 'mediaindex' ? 131072 : Config::ANALYSIS_FINDING_MAX_BYTES;
         $this->assertSize($value, $limit);
         $payload = serialize($value);
         $table = $this->table($kind);
@@ -342,7 +340,7 @@ class AnalysisStore {
         if ($wpdb->last_error) {
             $this->fail('entry-read');
         }
-        return $value === null ? null : $this->decode($value, $kind === 'mediaindex' ? 131072 : self::FINDING_BYTES);
+        return $value === null ? null : $this->decode($value, $kind === 'mediaindex' ? 131072 : Config::ANALYSIS_FINDING_MAX_BYTES);
     }
 
     /** Only completed generations are visible. Monitoring never loads findings. */
@@ -402,14 +400,14 @@ class AnalysisStore {
             $where .= ' AND (' . implode(' OR ', $clauses) . ')';
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT f.payload FROM $from WHERE $where ORDER BY $sort $order, f.name ASC, f.id ASC LIMIT %d OFFSET %d", self::PAGE_SIZE + 1, (max(1, $page) - 1) * self::PAGE_SIZE));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT f.payload FROM $from WHERE $where ORDER BY $sort $order, f.name ASC, f.id ASC LIMIT %d OFFSET %d", Config::ANALYSIS_STORE_PAGE_SIZE + 1, (max(1, $page) - 1) * Config::ANALYSIS_STORE_PAGE_SIZE));
         if ($wpdb->last_error) {
             $this->fail('findings-read');
         }
-        $hasMore = count($rows) > self::PAGE_SIZE;
+        $hasMore = count($rows) > Config::ANALYSIS_STORE_PAGE_SIZE;
         $entries = [];
-        foreach (array_slice($rows, 0, self::PAGE_SIZE) as $row) {
-            $entries[] = $this->decode($row->payload, self::FINDING_BYTES);
+        foreach (array_slice($rows, 0, Config::ANALYSIS_STORE_PAGE_SIZE) as $row) {
+            $entries[] = $this->decode($row->payload, Config::ANALYSIS_FINDING_MAX_BYTES);
         }
         return ['entries' => $entries, 'has_more' => $hasMore, 'page' => max(1, $page)];
     }
@@ -448,15 +446,15 @@ class AnalysisStore {
             $this->fail('finding-groups-count');
         }
 
-        $limit = self::PAGE_SIZE;
-        $offset = ($page - 1) * self::PAGE_SIZE;
+        $limit = Config::ANALYSIS_STORE_PAGE_SIZE;
+        $offset = ($page - 1) * Config::ANALYSIS_STORE_PAGE_SIZE;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned central analysis table; table names come from the AnalysisStore::table() allowlist, values are prepared, results must not be object-cached.
         $names = $wpdb->get_col("SELECT f.name FROM $from WHERE $where GROUP BY f.name ORDER BY MIN($sort) $order, f.name ASC LIMIT $limit OFFSET $offset");
         if ($wpdb->last_error) {
             $this->fail('finding-groups-read');
         }
         if (!$names) {
-            return ['entries' => [], 'total' => $total, 'page' => $page, 'per_page' => self::PAGE_SIZE];
+            return ['entries' => [], 'total' => $total, 'page' => $page, 'per_page' => Config::ANALYSIS_STORE_PAGE_SIZE];
         }
 
         $quotedNames = implode(',', array_map(static fn(string $name): string => $wpdb->prepare('%s', $name), array_map('strval', $names)));
@@ -468,10 +466,10 @@ class AnalysisStore {
 
         $entries = [];
         foreach ($rows as $row) {
-            $entries[] = $this->decode($row->payload, self::FINDING_BYTES);
+            $entries[] = $this->decode($row->payload, Config::ANALYSIS_FINDING_MAX_BYTES);
         }
 
-        return ['entries' => $entries, 'total' => $total, 'page' => $page, 'per_page' => self::PAGE_SIZE];
+        return ['entries' => $entries, 'total' => $total, 'page' => $page, 'per_page' => Config::ANALYSIS_STORE_PAGE_SIZE];
     }
 
     public function assertSize(array $value, int $limit): void {

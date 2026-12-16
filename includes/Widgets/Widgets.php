@@ -461,7 +461,7 @@ abstract class Widgets {
             }
 
             echo '<tr class="' . esc_attr(implode(' ', $rowClasses)) . '"';
-            echo ' data-sort-name="' . esc_attr((string)($site['name_sort'] ?? strtolower((string)$site['name']))) . '"';
+            echo ' data-sort-name="' . esc_attr($this->getSiteSortText($site)) . '"';
             echo ' data-sort-registered="' . esc_attr((string)($site['registered_timestamp'] ?? 0)) . '"';
             echo ' data-sort-last-updated="' . esc_attr((string)($site['last_updated_timestamp'] ?? 0)) . '"';
             echo ' data-sort-admin-email="' . esc_attr((string)($site['admin_email_sort'] ?? strtolower((string)($site['admin_email'] ?? '')))) . '"';
@@ -500,7 +500,9 @@ abstract class Widgets {
         $allowedHtml['table'] = ['class' => true];
         $allowedHtml['thead'] = ['class' => true];
         $allowedHtml['tbody'] = ['class' => true];
-        $allowedHtml['tr'] = ['class' => true];
+        // data-sort-* carries the sort values of the row; without it the
+        // script falls back to the visible cell text.
+        $allowedHtml['tr'] = ['class' => true, 'data-*' => true];
         $allowedHtml['th'] = ['class' => true, 'scope' => true];
         $allowedHtml['td'] = ['class' => true, 'colspan' => true, 'rowspan' => true];
         $allowedHtml['select'] = ['class' => true, 'id' => true, 'aria-label' => true];
@@ -572,7 +574,7 @@ abstract class Widgets {
 
         foreach ($sites as $site) {
             echo '<tr class="' . esc_attr($this->getSiteRowStatusClass($site)) . '"';
-            echo ' data-sort-name="' . esc_attr((string)($site['name_sort'] ?? strtolower((string)$site['name']))) . '"';
+            echo ' data-sort-name="' . esc_attr($this->getSiteSortText($site)) . '"';
             echo ' data-sort-registered="' . esc_attr((string)($site['registered_timestamp'] ?? 0)) . '"';
             echo ' data-sort-last-updated="' . esc_attr((string)($site['last_updated_timestamp'] ?? 0)) . '"';
             echo ' data-sort-admin-email=""';
@@ -643,7 +645,7 @@ abstract class Widgets {
 
         foreach ($sites as $site) {
             echo '<tr class="' . esc_attr($this->getSiteRowStatusClass($site, true)) . '"';
-            echo ' data-sort-name="' . esc_attr((string)($site['name_sort'] ?? strtolower((string)$site['name']))) . '"';
+            echo ' data-sort-name="' . esc_attr($this->getSiteSortText($site)) . '"';
             echo ' data-sort-registered="0"';
             echo ' data-sort-last-updated="' . esc_attr((string)$this->getStatusMetaTimestamp((string)($site['last_availability_check'] ?? ''))) . '"';
             echo ' data-sort-admin-email=""';
@@ -658,60 +660,6 @@ abstract class Widgets {
                 echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['operational_status_changed_at'] ?? ''))) . '</td>';
             }
             echo '<td>' . $this->renderStatusNote((string)($site['monitoring_note'] ?? '')) . '</td>';
-            echo '</tr>';
-        }
-
-        echo '</tbody></table>';
-        echo '<div class="tablenav bottom">';
-        echo $serverPagination['html'];
-        echo '</div>';
-        echo '</div>';
-
-        return (string)ob_get_clean();
-    }
-
-    public function renderMonitoringAlertSiteTable(array $sites, array $args = []): string {
-        $site = [];
-        $tableId = sanitize_key((string)($args['table_id'] ?? 'monitoring-alert-sites'));
-        $defaultPerPage = max(1, (int)($args['default_per_page'] ?? 10));
-        $sortKey = $this->normalizeSiteTableSortKey((string)($args['sort_key'] ?? 'last-updated'));
-        $sortDirection = strtolower((string)($args['sort_direction'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
-        $serverPagination = $this->getServerPaginatedSiteRows($sites, $tableId, $defaultPerPage);
-        $sites = $serverPagination['sites'];
-        $perPage = $serverPagination['per_page'];
-
-        if (empty($sites)) {
-            return $this->renderNotice(__('There have been no new technical warnings since the last monitoring run.', 'rrze-multisite-manager'), 'success');
-        }
-
-        ob_start();
-        echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
-        echo '<div class="tablenav top">';
-        echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-monitoring-alerts-per-page-' . $tableId, $defaultPerPage, $perPage);
-        echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table">';
-        echo '<thead><tr>';
-        echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
-        echo '<th>' . esc_html__('New operational status', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Previous status', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Changed at', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('DNS', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('HTTP', 'rrze-multisite-manager') . '</th>';
-        echo '</tr></thead><tbody>';
-
-        foreach ($sites as $site) {
-            echo '<tr class="' . esc_attr($this->getSiteRowStatusClass($site, true)) . '"';
-            echo ' data-sort-name="' . esc_attr((string)($site['name_sort'] ?? strtolower((string)$site['name']))) . '"';
-            echo ' data-sort-registered="0"';
-            echo ' data-sort-last-updated="' . esc_attr((string)$this->getStatusMetaTimestamp((string)($site['operational_status_changed_at'] ?? ''))) . '"';
-            echo ' data-sort-admin-email=""';
-            echo '>';
-            echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
-            echo '<td>' . $this->renderOperationalStatusBadge((string)($site['operational_status_label'] ?? ''), (string)($site['operational_status'] ?? '')) . '</td>';
-            echo '<td>' . esc_html(trim((string)($site['previous_operational_status_label'] ?? '')) !== '' ? (string)$site['previous_operational_status_label'] : __('Not set', 'rrze-multisite-manager')) . '</td>';
-            echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['operational_status_changed_at'] ?? ''))) . '</td>';
-            echo '<td>' . esc_html((string)($site['dns_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
-            echo '<td>' . esc_html((string)($site['http_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
             echo '</tr>';
         }
 
@@ -771,6 +719,7 @@ abstract class Widgets {
         }
 
         $items = array_values(array_filter($items, static fn($entry): bool => is_array($entry) && (int)($entry['value'] ?? 0) > 0));
+        $items = $this->assignCategoryColors($items);
 
         if (!empty($args['website_counts'])) {
             $items = $this->formatWebsiteUsageItems($items);
@@ -852,6 +801,103 @@ abstract class Widgets {
             . '</div>'
             . '<ul class="rrze-msm-pie-legend" aria-label="' . esc_attr__('Legend with values', 'rrze-multisite-manager') . '">' . $legend . '</ul>'
             . '</div>';
+    }
+
+    /**
+     * Colours categories without a status meaning from
+     * Config::CATEGORY_CHART_COLORS. "series-N" names a fixed slot; "category"
+     * (and the older "theme-N" of cached dashboard data) takes the next slot
+     * in the given order. Categories beyond the last slot join "Other", so
+     * no colour is used twice.
+     */
+    protected function assignCategoryColors(array $items): array {
+        $light = Config::CATEGORY_CHART_COLORS['light'];
+        $dark = Config::CATEGORY_CHART_COLORS['dark'];
+        $result = [];
+        $position = 0;
+        $slot = 0;
+        $overflow = 0;
+        $accent = '';
+        $matches = [];
+        $otherIndex = null;
+
+        foreach ($items as $item) {
+            $accent = (string)($item['accent'] ?? '');
+            $slot = 0;
+
+            if (!empty($item['is_other']) || !empty($item['status_key']) || !empty($item['color'])) {
+                $result[] = $item;
+                continue;
+            }
+
+            if (preg_match('/^series-([1-9])$/', $accent, $matches) === 1) {
+                $slot = (int)$matches[1];
+            } elseif ($accent === 'category' || preg_match('/^theme-\d+$/', $accent) === 1) {
+                $slot = ++$position;
+            }
+
+            if ($slot === 0) {
+                $result[] = $item;
+                continue;
+            }
+
+            if ($slot > count($light)) {
+                $overflow += (int)($item['value'] ?? 0);
+                continue;
+            }
+
+            $item['color'] = $light[$slot - 1];
+            $item['color_dark'] = $dark[$slot - 1];
+            $result[] = $item;
+        }
+
+        if ($overflow <= 0) {
+            return $result;
+        }
+
+        foreach ($result as $index => $item) {
+            if (!empty($item['is_other'])) {
+                $otherIndex = $index;
+            }
+        }
+
+        if ($otherIndex === null) {
+            $result[] = $this->getPieOtherItem($overflow);
+            return $result;
+        }
+
+        $result[$otherIndex]['value'] = (int)$result[$otherIndex]['value'] + $overflow;
+        $result[$otherIndex]['value_label'] = number_format_i18n((int)$result[$otherIndex]['value']);
+
+        return $result;
+    }
+
+    /**
+     * Rows of the two monitoring ring charts in one order: shared batches
+     * small to large, individual schedule, no schedule.
+     *
+     * @param array<string, int> $counts Keys as in getActiveSiteAssignmentCounts().
+     */
+    protected function getAssignmentChartItems(array $counts, string $unassignedLabel): array {
+        $labels = [
+            'small-batch' => __('Small shared batch', 'rrze-multisite-manager'),
+            'medium-batch' => __('Medium shared batch', 'rrze-multisite-manager'),
+            'large-batch' => __('Large shared batch', 'rrze-multisite-manager'),
+            'site' => __('Individual schedule', 'rrze-multisite-manager'),
+            'unassigned' => $unassignedLabel,
+        ];
+        $items = [];
+
+        foreach ($labels as $key => $label) {
+            $items[] = [
+                'label' => $label,
+                'value' => (int)($counts[$key] ?? 0),
+                'color' => Config::MONITORING_ASSIGNMENT_COLORS[$key]['light'],
+                'color_dark' => Config::MONITORING_ASSIGNMENT_COLORS[$key]['dark'],
+            ];
+        }
+
+        return $items;
     }
 
     protected function getPieOtherItem(int $value): array {
@@ -1162,6 +1208,10 @@ abstract class Widgets {
             $comparison = strnatcasecmp($this->getSiteOverviewRowSortText($left, 'name'), $this->getSiteOverviewRowSortText($right, 'name'));
         }
 
+        if ($comparison === 0) {
+            $comparison = strnatcasecmp((string)($left['name_sort'] ?? ''), (string)($right['name_sort'] ?? ''));
+        }
+
         return $this->siteRowSortDescending ? -$comparison : $comparison;
     }
 
@@ -1169,6 +1219,21 @@ abstract class Widgets {
     protected function getSiteOverviewRowSortText(array $site, string $sortKey): string {
         if ($sortKey === 'admin-email') {
             return (string)($site['admin_email_sort'] ?? strtolower((string)($site['admin_email'] ?? '')));
+        }
+
+        return $this->getSiteSortText($site);
+    }
+
+    /**
+     * Sort text of the column "Site": the website address without scheme
+     * (domain and path), so the column sorts by domain; the title only
+     * without an address.
+     */
+    protected function getSiteSortText(array $site): string {
+        $url = strtolower(trim((string)($site['url'] ?? '')));
+
+        if ($url !== '') {
+            return (string)preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $url);
         }
 
         return (string)($site['name_sort'] ?? strtolower((string)($site['name'] ?? '')));
@@ -1222,12 +1287,6 @@ abstract class Widgets {
             'blocked' => '#8a94a0',
             'neutral' => '#343a40',
             'free-storage' => '#d0d5dd',
-            'theme-1' => '#175cd3',
-            'theme-2' => '#137333',
-            'theme-3' => '#b26a00',
-            'theme-4' => '#b42318',
-            'theme-5' => '#6941c6',
-            'theme-6' => '#087443',
         ];
 
         return $colors[$accent] ?? '#343a40';
@@ -1500,10 +1559,6 @@ abstract class Widgets {
         return '<a class="button button-small rrze-msm-site-action ' . esc_attr($accentClass . ' ' . $modeClass) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"' . $attributes . '><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></a>';
     }
 
-    protected function renderSiteActionState(string $label, string $icon): string {
-        return '<span class="rrze-msm-site-action-state" title="' . esc_attr($label) . '"><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></span>';
-    }
-
     protected function renderPermanentDeleteSiteAction(array $site, string $displayMode = 'icon'): string {
         $siteId = (int)($site['id'] ?? 0);
         $siteName = (string)($site['name'] ?? '');
@@ -1704,34 +1759,6 @@ abstract class Widgets {
         }
 
         return add_query_arg($args, admin_url('admin.php'));
-    }
-
-    protected function renderSiteTitleAndUrl(array $site): string {
-        $siteId = (int)($site['id'] ?? 0);
-        $siteName = (string)($site['name'] ?? '');
-        $siteUrl = (string)($site['url'] ?? '');
-        $detailsUrl = $siteId > 0 ? $this->getSiteDetailsPageUrl($siteId) : '';
-        $html = '<strong>';
-
-        if ($detailsUrl !== '') {
-            $html .= '<a href="' . esc_url($detailsUrl) . '">' . esc_html($siteName) . '</a>';
-        } else {
-            $html .= esc_html($siteName);
-        }
-
-        $html .= '</strong>';
-
-        if ($siteUrl !== '') {
-            $html .= '<br>';
-
-            if ($this->isTechnicallyUnavailableSite($site)) {
-                $html .= '<span>' . esc_html($siteUrl) . '</span>';
-            } else {
-                $html .= '<a href="' . esc_url($siteUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html($siteUrl) . '</a>';
-            }
-        }
-
-        return $html;
     }
 
     protected function isTechnicallyUnavailableSite(array $site): bool {

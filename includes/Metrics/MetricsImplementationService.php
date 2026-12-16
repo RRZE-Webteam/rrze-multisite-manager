@@ -29,7 +29,6 @@ class MetricsImplementationService {
     use MetricsServicePluginTrait;
     use MetricsServiceThemeTrait;
 
-    protected const SITE_TABLE_MAX_ROWS = 100;
     public const DASHBOARD_REFRESH_HOOK = 'rrze_msm_refresh_dashboard_metrics';
     public const DASHBOARD_COMPOSE_HOOK = 'rrze_msm_compose_dashboard_metrics';
     protected const DASHBOARD_COMPOSITION_WATCHDOG_HOOK = 'rrze_msm_watch_dashboard_metrics_composition';
@@ -48,37 +47,11 @@ class MetricsImplementationService {
     protected const STORAGE_ANALYSIS_CLEANUP_OFFSET_OPTION = 'rrze_msm_storage_analysis_cleanup_offset';
     // Version 3 also removes completed legacy base/orphan work states that left timeout rows behind.
     protected const STORAGE_ANALYSIS_CLEANUP_VERSION = 3;
-    protected const STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE = 25;
-    protected const STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE = 250;
     protected const STORAGE_ANALYSIS_CLEANUP_LOCK_OPTION = 'rrze_msm_storage_analysis_cleanup_lock';
-    protected const STORAGE_ANALYSIS_CLEANUP_LOCK_TTL = 300;
     public const FULL_DATA_CLEANUP_HOOK = 'rrze_msm_run_full_data_cleanup';
     public const FULL_DATA_CLEANUP_STATE_OPTION = 'rrze_msm_full_data_cleanup_state';
     protected const FULL_DATA_CLEANUP_LOCK_OPTION = 'rrze_msm_full_data_cleanup_lock';
-    protected const FULL_DATA_CLEANUP_BATCH_SIZE = 25;
-    protected const FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE = 250;
-    protected const FULL_DATA_CLEANUP_LOCK_TTL = 300;
-    protected const DETAIL_CACHE_TTL = 900;
-    protected const DETAIL_SECTION_MAX_ROWS = 250;
-    protected const DETAIL_OPTION_VALUE_MAX_BYTES = 16384;
     protected const DETAIL_SECTION_CACHE_FORMAT_VERSION = 9;
-    protected const STORAGE_LARGEST_FILES_LIMIT = 200;
-    protected const STORAGE_ANALYSIS_BATCH_SIZE = 250;
-    protected const STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE = 250;
-    protected const STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE = 25;
-    protected const STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE = 16;
-    // Hash-bucket lookups are effectively random during a filesystem walk.
-    // Keeping 32 segments avoids a database read for nearly every file while
-    // retaining a strict 4 MiB serialized upper bound.
-    protected const STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS = 32;
-    protected const STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE = 10;
-    protected const STORAGE_MEDIA_METADATA_BATCH_SIZE = 50;
-    protected const STORAGE_MEDIA_METADATA_RESULT_LIMIT = 500;
-    protected const STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES = 262144;
-    protected const DASHBOARD_LOCK_TTL = 900;
-    protected const DASHBOARD_COMPOSITION_MAX_ATTEMPTS = 3;
-    // Site lists are embedded in every matching plugin and theme row.
-    protected const DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT = 20;
     protected const DASHBOARD_BATCH_EVENT_ARGS = ['rrze_msm_dashboard_metrics_batch' => true];
     protected ?Settings $settings;
     protected Config $config;
@@ -146,7 +119,7 @@ class MetricsImplementationService {
             self::DETAIL_CACHE_VERSION_OPTION,
             self::SITE_DETAIL_CACHE_VERSION_META,
             self::DETAIL_SECTION_CACHE_FORMAT_VERSION,
-            self::DETAIL_CACHE_TTL
+            Config::DETAIL_CACHE_TTL
         );
         $this->mediaMetadataAnalysis = new MediaMetadataAnalysisService(
             $this->storageAnalysisState,
@@ -155,7 +128,7 @@ class MetricsImplementationService {
         );
         $this->dashboardRefresh = new DashboardMetricsRefreshService(
             self::DASHBOARD_CACHE_VERSION,
-            self::DASHBOARD_LOCK_TTL
+            Config::DASHBOARD_METRICS_LOCK_TTL
         );
         $this->dashboardBatch = new DashboardMetricsBatchService($this->dashboardRefresh);
         $this->dashboardHistory = new DashboardMetricsHistoryStore();
@@ -168,7 +141,7 @@ class MetricsImplementationService {
         $this->siteProcessMetrics = new SiteProcessMetricsService(
             $this->config,
             $this->metricsCache,
-            self::DETAIL_SECTION_MAX_ROWS
+            Config::DETAIL_SECTION_MAX_ROWS
         );
     }
 
@@ -325,7 +298,7 @@ class MetricsImplementationService {
         $offset = max(0, (int)get_site_option(self::STORAGE_ANALYSIS_CLEANUP_OFFSET_OPTION, 0));
         $siteIds = get_sites([
             'fields' => 'ids',
-            'number' => self::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE,
+            'number' => Config::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE,
             'offset' => $offset,
             'orderby' => 'id',
             'order' => 'ASC',
@@ -333,7 +306,7 @@ class MetricsImplementationService {
 
         $hasRemainingTransients = $this->deleteLegacyStorageAnalysisTransients();
 
-        if (count($siteIds) < self::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE) {
+        if (count($siteIds) < Config::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE) {
             if ($hasRemainingTransients) {
                 wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::STORAGE_ANALYSIS_CLEANUP_HOOK);
                 return;
@@ -371,12 +344,12 @@ class MetricsImplementationService {
             $timeoutKey = $wpdb->esc_like('_site_transient_timeout_') . $escapedPrefix;
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Old storage-analysis site transients have dynamic cache versions and are removed in bounded batches by their strictly scoped key prefixes.
-            $deletedValues = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $valueKey, self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedValues = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $valueKey, Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows are removed in a separate bounded batch.
-            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $timeoutKey, self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $timeoutKey, Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             $hasRemainingRows = $hasRemainingRows
-                || $deletedValues >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
+                || $deletedValues >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
         }
 
         foreach ($statePrefixes as $prefix) {
@@ -402,7 +375,7 @@ class MetricsImplementationService {
                     $valueKey,
                     time(),
                     '%"status";s:8:"complete"%',
-                    self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                    Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
                 )
             );
             $stateIds = array_map('absint', wp_list_pluck($stateRows, 'meta_id'));
@@ -434,11 +407,11 @@ class MetricsImplementationService {
             }
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Expired timeout rows no longer belong to active states and are removed in a bounded batch.
-            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s AND CAST(meta_value AS UNSIGNED) < %d LIMIT %d", $timeoutKey, time(), self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s AND CAST(meta_value AS UNSIGNED) < %d LIMIT %d", $timeoutKey, time(), Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             $hasRemainingRows = $hasRemainingRows
-                || count($stateIds) >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedStateTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
+                || count($stateIds) >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedStateTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
         }
 
         return $hasRemainingRows;
@@ -535,7 +508,7 @@ class MetricsImplementationService {
 
             $siteIds = get_sites([
                 'fields' => 'ids',
-                'number' => self::FULL_DATA_CLEANUP_BATCH_SIZE,
+                'number' => Config::FULL_DATA_CLEANUP_BATCH_SIZE,
                 'offset' => max(0, (int)($state['site_offset'] ?? 0)),
                 'orderby' => 'id',
                 'order' => 'ASC',
@@ -547,7 +520,7 @@ class MetricsImplementationService {
 
             $state['site_offset'] = max(0, (int)($state['site_offset'] ?? 0)) + count($siteIds);
 
-            if (count($siteIds) < self::FULL_DATA_CLEANUP_BATCH_SIZE && !$transientResult['has_more'] && !$centralRemaining && !$historyRemaining) {
+            if (count($siteIds) < Config::FULL_DATA_CLEANUP_BATCH_SIZE && !$transientResult['has_more'] && !$centralRemaining && !$historyRemaining) {
                 $this->clearDashboardDataCaches();
                 delete_site_transient('rrze_msm_database_usage_aggregation_v1');
                 delete_site_option(self::DASHBOARD_HISTORY_RUN_STATE_OPTION);
@@ -612,14 +585,14 @@ class MetricsImplementationService {
             $wpdb->esc_like('_site_transient_timeout_rrze_multisite_manager_') . '%',
         ];
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The cleanup is explicitly administrator-initiated and deletes only this plugin's transient namespace in bounded batches.
-        $values = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($valueKeys, [self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
+        $values = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($valueKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows are part of the same scoped transient namespace.
-        $timeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($timeoutKeys, [self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
+        $timeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($timeoutKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
 
         return [
             'values' => $values,
             'timeouts' => $timeouts,
-            'has_more' => $values >= self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE || $timeouts >= self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE,
+            'has_more' => $values >= Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE || $timeouts >= Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE,
         ];
     }
 
@@ -709,6 +682,7 @@ class MetricsImplementationService {
         $cached = $this->getStoredDashboardCache();
 
         if ($this->hasCompleteDashboardCache($cached)) {
+            $cached = $this->removeDeletedSitesFromDashboardCache($cached);
             if (!$this->isUsableDashboardCache($cached)) {
                 // Keep the previous result visible while a version-related
                 // recalculation runs in bounded Cron batches. This must only
@@ -745,6 +719,47 @@ class MetricsImplementationService {
      * persisted in the dashboard metric table must, however, always win for
      * the dashboard counters and per-site storage/content metrics.
      */
+    /**
+     * Removes rows of websites that no longer exist. A refresh run that had
+     * already collected a website can publish its row after the website was
+     * deleted; rendering such a row queries the dropped tables.
+     */
+    protected function removeDeletedSitesFromDashboardCache(array $cached): array {
+        $storedIds = [];
+        $existingIds = [];
+        $missingIds = [];
+
+        foreach ((array)($cached['data']['site_overview'] ?? []) as $row) {
+            $siteId = (int)($row['id'] ?? 0);
+            if ($siteId > 0) {
+                $storedIds[] = $siteId;
+            }
+        }
+
+        if (empty($storedIds)) {
+            return $cached;
+        }
+
+        $existingIds = array_map('intval', (array)get_sites([
+            'fields' => 'ids',
+            'number' => 0,
+            'site__in' => $storedIds,
+        ]));
+        $missingIds = array_values(array_diff($storedIds, $existingIds));
+
+        if (empty($missingIds)) {
+            return $cached;
+        }
+
+        foreach ($missingIds as $siteId) {
+            $this->refreshDashboardSiteStatus($siteId);
+        }
+
+        do_action('rrze.log.info', 'RRZE-MSM: Deleted websites removed from the dashboard cache', ['site_ids' => $missingIds]);
+
+        return $this->getStoredDashboardCache();
+    }
+
     protected function hydrateDashboardMetricSnapshots(array $dashboardData): array {
         try {
             $snapshots = $this->dashboardHistory->getCurrentSnapshots();
@@ -1019,10 +1034,7 @@ class MetricsImplementationService {
         $siteOverview = array_values($siteOverview);
         $data['site_overview'] = $siteOverview;
         $data['archived_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_archived');
-        $data['blocked_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_spam');
         $data['deleted_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_deleted');
-        $data['problem_sites'] = $this->getProblemSites($siteOverview);
-        $data['new_monitoring_alerts'] = $this->getNewMonitoringAlerts($siteOverview);
         $data['provisioning_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'provisioning');
         $data['dns_missing_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'dns_missing');
         $data['unreachable_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'unreachable');
@@ -1039,9 +1051,6 @@ class MetricsImplementationService {
                 count($siteOverview)
             );
         }
-        $data['recent_sites'] = $this->replaceDashboardSiteInRows((array)($data['recent_sites'] ?? []), $updatedSite, $siteId);
-        $data['recently_updated_sites'] = $this->replaceDashboardSiteInRows((array)($data['recently_updated_sites'] ?? []), $updatedSite, $siteId);
-        $data['inactive_sites'] = $this->replaceDashboardSiteInRows((array)($data['inactive_sites'] ?? []), $updatedSite, $siteId);
 
         $cached['data'] = $data;
         $cached['version'] = self::DASHBOARD_CACHE_VERSION;
@@ -1084,12 +1093,18 @@ class MetricsImplementationService {
      */
     protected function refreshDashboardSummarySiteCounts(array $summary, array $sites): array {
         $totalSites = count($sites);
-        $archivedSites = count($this->filterFormattedSitesByFlag($sites, 'is_archived'));
-        $blockedSites = count($this->filterFormattedSitesByFlag($sites, 'is_spam'));
-        $deletedSites = count($this->filterFormattedSitesByFlag($sites, 'is_deleted'));
+        // Counted here, not with filterFormattedSitesByFlag(): that list is
+        // cut at Config::SITE_TABLE_MAX_ROWS rows.
+        $archivedSites = 0;
+        $blockedSites = 0;
+        $deletedSites = 0;
         $activeSites = 0;
 
         foreach ($sites as $site) {
+            $archivedSites += empty($site['is_archived']) ? 0 : 1;
+            $blockedSites += empty($site['is_spam']) ? 0 : 1;
+            $deletedSites += empty($site['is_deleted']) ? 0 : 1;
+
             if (empty($site['is_archived']) && empty($site['is_spam']) && empty($site['is_deleted'])) {
                 $activeSites++;
             }
@@ -1262,21 +1277,6 @@ class MetricsImplementationService {
         }
 
         return $isPublic ? 'active_public' : 'active_private';
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $rows
-     * @param array<string, mixed> $updatedSite
-     * @return array<int, array<string, mixed>>
-     */
-    protected function replaceDashboardSiteInRows(array $rows, array $updatedSite, int $siteId): array {
-        foreach ($rows as $index => $row) {
-            if ((int)($row['id'] ?? 0) === $siteId) {
-                $rows[$index] = empty($updatedSite) ? [] : array_merge((array)$row, $updatedSite);
-            }
-        }
-
-        return array_values(array_filter($rows));
     }
 
     /**
@@ -1502,7 +1502,7 @@ class MetricsImplementationService {
             $runState = $this->dashboardRefresh->getBatchState();
             $runState['composition_error'] = $exception->getMessage();
 
-            if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+            if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
                 $this->markDashboardCompositionFailed($runState);
                 return;
             }
@@ -1530,7 +1530,7 @@ class MetricsImplementationService {
             return;
         }
 
-        if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+        if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
             $this->markDashboardCompositionFailed($runState);
             return;
         }
@@ -1559,7 +1559,7 @@ class MetricsImplementationService {
             return true;
         }
 
-        if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+        if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
             $this->markDashboardCompositionFailed($runState);
             return true;
         }
@@ -1797,9 +1797,6 @@ class MetricsImplementationService {
         $siteOverview = is_array($state['site_overview'] ?? null) ? (array)$state['site_overview'] : [];
         $networkStorageUsage = $this->finalizeDashboardBatchStorageUsage((array)($state['network_storage_usage'] ?? []));
         $editorUsage = $this->finalizeDashboardBatchEditorUsage((array)($state['editor_usage'] ?? []));
-        $recentSites = array_slice($this->sortFormattedSitesByRegistered($siteOverview), 0, $this->getSiteTableMaxRows());
-        $recentlyUpdatedSites = $this->sortFormattedSitesByActivity($siteOverview, 'DESC');
-        $inactiveSites = $this->sortFormattedSitesByActivity($siteOverview, 'ASC');
 
         $this->themeSiteAggregate = null;
 
@@ -1809,23 +1806,15 @@ class MetricsImplementationService {
             'status_distribution' => $this->getStatusDistribution(),
             'operational_status_distribution' => $this->getOperationalStatusDistribution(),
             'network_storage_usage' => $networkStorageUsage,
-            'recent_sites' => $recentSites,
             'site_overview' => $siteOverview,
             'archived_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_archived'),
-            'blocked_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_spam'),
             'deleted_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_deleted'),
-            'problem_sites' => $this->getProblemSites($siteOverview),
-            'new_monitoring_alerts' => $this->getNewMonitoringAlerts($siteOverview),
             'provisioning_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'provisioning'),
             'dns_missing_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'dns_missing'),
             'unreachable_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'unreachable'),
             'themes' => $this->getThemes(),
-            'theme_usage' => $this->getThemeUsage(),
             'editor_usage' => $editorUsage,
             'plugin_usage' => $this->getPluginUsage(),
-            'inactive_themes' => $this->getInactiveThemes(),
-            'recently_updated_sites' => array_slice($recentlyUpdatedSites, 0, $this->getSiteTableMaxRows()),
-            'inactive_sites' => array_slice($inactiveSites, 0, $this->getSiteTableMaxRows()),
         ];
     }
 
@@ -2205,8 +2194,8 @@ class MetricsImplementationService {
             );
             $state['truncated'][$stylesheet] = !empty($state['truncated'][$stylesheet])
                 || !empty($partialState['truncated'][$stylesheet])
-                || count($combinedSites) > self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-            $state['usage_map'][$stylesheet] = array_slice($combinedSites, 0, self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
+                || count($combinedSites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+            $state['usage_map'][$stylesheet] = array_slice($combinedSites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
         }
     }
 
@@ -2236,8 +2225,8 @@ class MetricsImplementationService {
         $sites = array_merge((array)($target['active_sites'] ?? []), (array)($partial['active_sites'] ?? []));
         $target['active_sites_truncated'] = !empty($target['active_sites_truncated'])
             || !empty($partial['active_sites_truncated'])
-            || count($sites) > self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-        $target['active_sites'] = array_slice($sites, 0, self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
+            || count($sites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+        $target['active_sites'] = array_slice($sites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
     }
 
     /** @param array<string, mixed> $state */
@@ -3058,27 +3047,6 @@ class MetricsImplementationService {
         return $this->fileLocator->firstExisting($paths);
     }
 
-    protected function buildThemeUsageDistribution(array $themes): array {
-        $totalSites = $this->countSites();
-        $items = [];
-        $theme = [];
-
-        foreach ($themes as $theme) {
-            if ((int)($theme['site_count'] ?? 0) <= 0) {
-                continue;
-            }
-
-            $items[] = [
-                'label' => (string)($theme['name'] ?? ''),
-                'value' => (int)($theme['site_count'] ?? 0),
-            ];
-        }
-
-        usort($items, [self::class, 'compareUsageDistributionRows']);
-
-        return $this->finalizeUsageDistribution($items, $totalSites);
-    }
-
     protected function buildPluginUsageDistribution(array $pluginStats): array {
         $items = [];
         $plugin = [];
@@ -3103,7 +3071,6 @@ class MetricsImplementationService {
 
     protected function finalizeUsageDistribution(array $items, int $totalSites): array {
         $results = [];
-        $index = 0;
         $item = [];
         $value = 0;
 
@@ -3117,9 +3084,9 @@ class MetricsImplementationService {
                 'label' => (string)($item['label'] ?? ''),
                 'value' => $value,
                 'percent' => (int)round(($value / $totalSites) * 100),
-                'accent' => 'theme-' . (($index % 6) + 1),
+                // Colour slot by position, see Widgets::assignCategoryColors().
+                'accent' => 'category',
             ];
-            $index++;
         }
 
         return $results;
@@ -3153,13 +3120,13 @@ class MetricsImplementationService {
                 'label' => __('Classic Editor', 'rrze-multisite-manager'),
                 'value' => $classicSites,
                 'percent' => (int)round(($classicSites / $totalSites) * 100),
-                'accent' => 'warning',
+                'accent' => 'series-2',
             ],
             [
                 'label' => __('Block Editor', 'rrze-multisite-manager'),
                 'value' => $blockSites,
                 'percent' => (int)round(($blockSites / $totalSites) * 100),
-                'accent' => 'info',
+                'accent' => 'series-1',
             ],
         ];
     }
@@ -3284,15 +3251,6 @@ class MetricsImplementationService {
         }
 
         return $results;
-    }
-
-    protected function getSitesSortedByActivity(string $direction): array {
-        $sites = get_sites([
-            'number' => 0,
-        ]);
-        $results = $this->formatSites($sites);
-
-        return $this->sortFormattedSitesByActivity($results, $direction);
     }
 
     protected function getSiteName(\WP_Site $site): string {
@@ -5096,7 +5054,7 @@ class MetricsImplementationService {
         $lastAttachmentId = max(0, (int)($state['attachment_index_last_id'] ?? 0));
         // Existing active states retain the former conservative limit until
         // they finish. New states persist their selected profile at startup.
-        $attachmentBatchSize = max(5, min(100, (int)($state['attachment_index_batch_size'] ?? self::STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE)));
+        $attachmentBatchSize = max(5, min(100, (int)($state['attachment_index_batch_size'] ?? Config::STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE)));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- A bounded, paginated attachment index cannot use the unbounded post and post-meta object caches.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -5169,7 +5127,7 @@ class MetricsImplementationService {
             }
         }
 
-        if (!\RRZE\MultisiteManager\Support\BoundedArray::fits($bucketEntries, intdiv(StorageAnalysisResourceService::MAX_STATE_BYTES, 2))) {
+        if (!\RRZE\MultisiteManager\Support\BoundedArray::fits($bucketEntries, intdiv(Config::STORAGE_ANALYSIS_STATE_MAX_BYTES, 2))) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new \RuntimeException(esc_html__('The pending media index exceeded its working-state budget.', 'rrze-multisite-manager'));
         }
@@ -5184,7 +5142,7 @@ class MetricsImplementationService {
     protected function saveCurrentSiteStorageIndexBuckets(array $state): array {
         $siteId = get_current_blog_id();
         $storedBuckets = [];
-        $indexWriteBatchSize = max(4, min(32, (int)($state['index_write_batch_size'] ?? self::STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE)));
+        $indexWriteBatchSize = max(4, min(32, (int)($state['index_write_batch_size'] ?? Config::STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE)));
 
         foreach ((array)$state['pending_index_buckets'] as $bucket => $entries) {
             if (count($storedBuckets) >= $indexWriteBatchSize) {
@@ -5290,7 +5248,7 @@ class MetricsImplementationService {
         $processed = 0;
         $scannedBuckets = 0;
         $stats = &$state['attachment_stats'];
-        while ((int)$state['attachment_stats_bucket'] < 256 && $processed < self::STORAGE_ANALYSIS_BATCH_SIZE && $scannedBuckets < 16) {
+        while ((int)$state['attachment_stats_bucket'] < 256 && $processed < Config::STORAGE_ANALYSIS_BATCH_SIZE && $scannedBuckets < 16) {
             $bucketNumber = (int)$state['attachment_stats_bucket'];
             $bucket = str_pad(dechex($bucketNumber), 2, '0', STR_PAD_LEFT);
             $stored = $this->readStorageIndexBucket($this->storageAnalysisState->getAttachmentIndexBucketKey((int)$state['site_id'], $this->getDetailCacheVersion(), $bucket));
@@ -5303,7 +5261,7 @@ class MetricsImplementationService {
                 if ($position++ < $offset) {
                     continue;
                 }
-                if ($processed >= self::STORAGE_ANALYSIS_BATCH_SIZE) {
+                if ($processed >= Config::STORAGE_ANALYSIS_BATCH_SIZE) {
                     break;
                 }
                 $processed++;
@@ -5354,7 +5312,7 @@ class MetricsImplementationService {
             $stored = $this->readStorageIndexBucket(
                 $this->storageAnalysisState->getAttachmentIndexBucketKey($siteId, $this->getDetailCacheVersion(), $bucket)
             );
-            if (count($this->currentSiteStorageAnalysisAttachmentIndexBucketCache) >= self::STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS) {
+            if (count($this->currentSiteStorageAnalysisAttachmentIndexBucketCache) >= Config::STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS) {
                 array_shift($this->currentSiteStorageAnalysisAttachmentIndexBucketCache);
             }
             $this->currentSiteStorageAnalysisAttachmentIndexBucketCache[$cacheKey] = is_array($stored) ? $stored : [];
@@ -5398,10 +5356,10 @@ class MetricsImplementationService {
         }
 
         while (
-            $processedInBatch < self::STORAGE_ANALYSIS_BATCH_SIZE
+            $processedInBatch < Config::STORAGE_ANALYSIS_BATCH_SIZE
             && !empty($state['queue_directories'])
         ) {
-            $processedInBatch += $this->processCurrentSiteStorageAnalysisDirectory($state, self::STORAGE_ANALYSIS_BATCH_SIZE - $processedInBatch);
+            $processedInBatch += $this->processCurrentSiteStorageAnalysisDirectory($state, Config::STORAGE_ANALYSIS_BATCH_SIZE - $processedInBatch);
         }
 
         $state['processed_steps'] = (int)($state['processed_steps'] ?? 0) + $processedInBatch;
@@ -5416,7 +5374,7 @@ class MetricsImplementationService {
         return $state;
     }
 
-    protected function processCurrentSiteStorageAnalysisDirectory(array &$state, int $maxEntries = self::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE): int {
+    protected function processCurrentSiteStorageAnalysisDirectory(array &$state, int $maxEntries = Config::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE): int {
         $directory = array_shift($state['queue_directories']);
         $directory = is_array($directory) ? $directory : [];
         $normalizedRelativeDirectory = (string)($directory['path'] ?? '.');
@@ -5454,7 +5412,7 @@ class MetricsImplementationService {
                 continue;
             }
 
-            if ($processedEntries >= min(self::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE, max(1, $maxEntries))) {
+            if ($processedEntries >= min(Config::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE, max(1, $maxEntries))) {
                 $hasMoreEntries = true;
                 break;
             }
@@ -5562,7 +5520,7 @@ class MetricsImplementationService {
                 (array)($state['largest_files'] ?? []),
                 $actualBytes
             ),
-            'largest_files' => array_slice((array)($state['largest_files'] ?? []), 0, self::STORAGE_LARGEST_FILES_LIMIT),
+            'largest_files' => array_slice((array)($state['largest_files'] ?? []), 0, Config::STORAGE_LARGEST_FILES_LIMIT),
             'uploads_are_empty' => (int)($state['processed_files'] ?? 0) === 0,
         ];
 
@@ -5782,7 +5740,7 @@ class MetricsImplementationService {
         $unregisteredImageSizeCandidate = [];
 
         while (
-            $processed < self::STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE
+            $processed < Config::STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE
             && (
                 $index < (int)($state['total'] ?? 0)
                 || (int)($state['unregistered_image_size_variant_index'] ?? 0) < count((array)($state['unregistered_image_size_variant_candidates'] ?? []))
@@ -5909,7 +5867,7 @@ class MetricsImplementationService {
                 $state['attachment_usage_post_cursor'] = $postId;
             }
 
-            if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+            if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
                 $stage = 'meta';
             }
         } elseif ($stage === 'meta') {
@@ -5946,7 +5904,7 @@ class MetricsImplementationService {
                 $state['attachment_usage_meta_cursor'] = $metaId;
             }
 
-            if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+            if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
                 $stage = 'options';
             }
         } elseif ($stage === 'options') {
@@ -6108,7 +6066,7 @@ class MetricsImplementationService {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
-            $wpdb->prepare($query, ...array_merge([$lastPostId], array_values($postTypes), [self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, self::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
+            $wpdb->prepare($query, ...array_merge([$lastPostId], array_values($postTypes), [Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
     }
 
@@ -6137,7 +6095,7 @@ class MetricsImplementationService {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
-            $wpdb->prepare($query, ...array_merge(array_values($postTypes), [$lastPostId, $lastPostId, $lastMetaId, self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, self::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
+            $wpdb->prepare($query, ...array_merge(array_values($postTypes), [$lastPostId, $lastPostId, $lastMetaId, Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
     }
 
@@ -6153,7 +6111,7 @@ class MetricsImplementationService {
             FROM {$wpdb->options}
             WHERE (option_name IN ('widget_block', 'widget_media_audio', 'widget_media_gallery', 'widget_media_image', 'widget_media_video')
             OR option_name LIKE 'theme_mods\\_%')
-            AND OCTET_LENGTH(option_value) <= " . self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES
+            AND OCTET_LENGTH(option_value) <= " . Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES
         );
     }
 
@@ -6380,7 +6338,7 @@ class MetricsImplementationService {
             WHERE p.post_type = 'attachment' AND p.ID < %d
             ORDER BY p.ID DESC LIMIT %d",
             $cursor,
-            self::STORAGE_MEDIA_METADATA_BATCH_SIZE
+            Config::STORAGE_MEDIA_METADATA_BATCH_SIZE
         ));
         $limit = min(250, $this->config->getStorageAnalysisOrphanFilesLimit());
         $baseUrl = (string)($state['upload_baseurl'] ?? '');
@@ -6430,7 +6388,7 @@ class MetricsImplementationService {
         }
         $state['media_attachment_processed'] += count($rows);
 
-        if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+        if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
             $state['media_usage_stage'] = 'complete';
             unset($state['used_attachment_ids']);
         }
@@ -6941,7 +6899,7 @@ class MetricsImplementationService {
             'orphan_files_without_content_matches' => (array)($classifiedLargestOrphanFiles['without_matches'] ?? []),
             'top_level_directories' => $this->finalizeTopLevelDirectoryStats($topLevelDirectoryStats, $totalBytes),
             'top_consumers' => $topConsumers,
-            'largest_files' => array_slice($largestFiles, 0, self::STORAGE_LARGEST_FILES_LIMIT),
+            'largest_files' => array_slice($largestFiles, 0, Config::STORAGE_LARGEST_FILES_LIMIT),
         ];
     }
 
@@ -8752,7 +8710,7 @@ class MetricsImplementationService {
         $topLevelDirectoryStats[$topLevelKey]['file_count']++;
     }
 
-    protected function pushLargestFileEntry(array &$largestFiles, array $entry, int $limit = self::STORAGE_LARGEST_FILES_LIMIT): void {
+    protected function pushLargestFileEntry(array &$largestFiles, array $entry, int $limit = Config::STORAGE_LARGEST_FILES_LIMIT): void {
         $largestFiles[] = $entry;
         usort($largestFiles, [self::class, 'compareStorageEntries']);
         $largestFiles = array_slice($largestFiles, 0, max(1, $limit));
@@ -8884,7 +8842,7 @@ class MetricsImplementationService {
                     WHERE " . (string)$whereData['where'] . '
                     ORDER BY option_name ASC
                     LIMIT %d',
-                    ...array_merge([self::DETAIL_OPTION_VALUE_MAX_BYTES], (array)($whereData['params'] ?? []), [$limit])
+                    ...array_merge([Config::DETAIL_OPTION_VALUE_MAX_BYTES], (array)($whereData['params'] ?? []), [$limit])
                 )
             );
         } else {
@@ -8896,7 +8854,7 @@ class MetricsImplementationService {
                 FROM {$wpdb->options}
                     ORDER BY option_name ASC
                     LIMIT %d",
-                    self::DETAIL_OPTION_VALUE_MAX_BYTES,
+                    Config::DETAIL_OPTION_VALUE_MAX_BYTES,
                     $limit
                 )
             );
@@ -8914,7 +8872,7 @@ class MetricsImplementationService {
             }
 
             $valueBytes = max(0, (int)($row->value_bytes ?? 0));
-            $isValueTooLarge = $valueBytes > self::DETAIL_OPTION_VALUE_MAX_BYTES;
+            $isValueTooLarge = $valueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES;
             $rawValue = !$isValueTooLarge && is_string($row->option_value ?? null) ? (string)$row->option_value : '';
             $options[] = [
                 'name' => $optionName,
@@ -9020,7 +8978,7 @@ class MetricsImplementationService {
     }
 
     protected function getDetailSectionMaxRows(): int {
-        return self::DETAIL_SECTION_MAX_ROWS;
+        return Config::DETAIL_SECTION_MAX_ROWS;
     }
 
     public function deleteSiteOption(int $siteId, string $optionName): bool {
@@ -9120,7 +9078,7 @@ class MetricsImplementationService {
             )
         );
 
-        if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > self::DETAIL_OPTION_VALUE_MAX_BYTES) {
+        if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES) {
             restore_current_blog();
             return false;
         }
@@ -9710,63 +9668,6 @@ class MetricsImplementationService {
         return $results;
     }
 
-    protected function getProblemSites(array $sites): array {
-        $results = [];
-        $site = [];
-        $status = '';
-
-        foreach ($sites as $site) {
-            $status = (string)($site['operational_status'] ?? '');
-
-            if (in_array($status, ['provisioning', 'dns_missing', 'unreachable'], true)) {
-                $results[] = $site;
-            }
-        }
-
-        return $results;
-    }
-
-    protected function getNewMonitoringAlerts(array $sites): array {
-        $results = [];
-        $site = [];
-        $previousRun = (string)get_site_option('rrze_msm_monitoring_previous_run', '');
-        $previousRunTimestamp = 0;
-        $changedTimestamp = 0;
-        $status = '';
-
-        if ($previousRun === '' || $previousRun === '0000-00-00 00:00:00') {
-            return [];
-        }
-
-        $previousRunTimestamp = (int)strtotime($previousRun . ' GMT');
-
-        if ($previousRunTimestamp <= 0) {
-            return [];
-        }
-
-        foreach ($sites as $site) {
-            $status = (string)($site['operational_status'] ?? '');
-
-            if (!in_array($status, ['dns_missing', 'unreachable'], true)) {
-                continue;
-            }
-
-            if ((string)($site['operational_status_source'] ?? '') !== 'auto') {
-                continue;
-            }
-
-            $changedTimestamp = (int)strtotime((string)($site['operational_status_changed_at'] ?? '') . ' GMT');
-
-            if ($changedTimestamp <= $previousRunTimestamp) {
-                continue;
-            }
-
-            $results[] = $site;
-        }
-
-        return $results;
-    }
-
     protected function countLocallyUsedPlugins(array $pluginStats): int {
         $count = 0;
         $plugin = [];
@@ -9878,50 +9779,6 @@ class MetricsImplementationService {
         }
 
         return (int)$right['site_count'] <=> (int)$left['site_count'];
-    }
-
-    protected function compareSitesByActivity(array $left, array $right): int {
-        if ((int)$left['last_updated_timestamp'] === (int)$right['last_updated_timestamp']) {
-            return strcmp((string)$left['name'], (string)$right['name']);
-        }
-
-        return (int)$right['last_updated_timestamp'] <=> (int)$left['last_updated_timestamp'];
-    }
-
-    /** Newest sites first; the batch overview is collected in site ID order. */
-    protected function sortFormattedSitesByRegistered(array $sites): array {
-        $results = array_values($sites);
-        usort($results, [$this, 'compareSitesByRegistered']);
-
-        return $results;
-    }
-
-    protected function compareSitesByRegistered(array $left, array $right): int {
-        $comparison = (int)($right['registered_timestamp'] ?? 0) <=> (int)($left['registered_timestamp'] ?? 0);
-
-        if ($comparison !== 0) {
-            return $comparison;
-        }
-
-        return (int)($right['id'] ?? 0) <=> (int)($left['id'] ?? 0);
-    }
-
-    protected function sortFormattedSitesByActivity(array $sites, string $direction): array {
-        $results = array_values($sites);
-        $thresholdTimestamp = $this->getInactiveThresholdTimestamp();
-        $site = [];
-
-        usort($results, [$this, 'compareSitesByActivity']);
-
-        if ($direction === 'ASC') {
-            $results = array_reverse($results);
-        }
-
-        foreach ($results as $index => $site) {
-            $results[$index]['highlight_inactive'] = ((int)($site['last_updated_timestamp'] ?? 0) > 0 && (int)($site['last_updated_timestamp'] ?? 0) <= $thresholdTimestamp);
-        }
-
-        return $results;
     }
 
     protected static function compareDetailedPlugins(array $left, array $right): int {
@@ -10065,22 +9922,15 @@ class MetricsImplementationService {
             'status_distribution',
             'operational_status_distribution',
             'network_storage_usage',
-            'recent_sites',
             'site_overview',
             'archived_sites',
-            'blocked_sites',
             'deleted_sites',
-            'problem_sites',
-            'new_monitoring_alerts',
             'provisioning_sites',
             'dns_missing_sites',
             'unreachable_sites',
             'themes',
-            'theme_usage',
             'editor_usage',
             'plugin_usage',
-            'recently_updated_sites',
-            'inactive_sites',
         ];
         $key = '';
 
@@ -10136,23 +9986,15 @@ class MetricsImplementationService {
             'status_distribution' => [],
             'operational_status_distribution' => [],
             'network_storage_usage' => [],
-            'recent_sites' => [],
             'site_overview' => [],
             'archived_sites' => [],
-            'blocked_sites' => [],
             'deleted_sites' => [],
-            'problem_sites' => [],
-            'new_monitoring_alerts' => [],
             'provisioning_sites' => [],
             'dns_missing_sites' => [],
             'unreachable_sites' => [],
             'themes' => [],
-            'theme_usage' => [],
             'editor_usage' => [],
             'plugin_usage' => [],
-            'inactive_themes' => [],
-            'recently_updated_sites' => [],
-            'inactive_sites' => [],
         ];
     }
 
@@ -10267,7 +10109,7 @@ class MetricsImplementationService {
         }
 
         wp_schedule_single_event(
-            time() + self::DASHBOARD_LOCK_TTL,
+            time() + Config::DASHBOARD_METRICS_LOCK_TTL,
             self::DASHBOARD_COMPOSITION_WATCHDOG_HOOK,
             $args
         );
@@ -10713,7 +10555,7 @@ class MetricsImplementationService {
     }
 
     protected function isDashboardRefreshStale(bool $isRunning, int $batchTotal, int $checkedSites, int $nextRunTimestamp, int $currentDurationSeconds): bool {
-        if ($isRunning && $currentDurationSeconds > (self::DASHBOARD_LOCK_TTL + 120)) {
+        if ($isRunning && $currentDurationSeconds > (Config::DASHBOARD_METRICS_LOCK_TTL + 120)) {
             return true;
         }
 
@@ -10735,7 +10577,7 @@ class MetricsImplementationService {
     }
 
     protected function getDetailCacheTtl(): int {
-        return self::DETAIL_CACHE_TTL;
+        return Config::DETAIL_CACHE_TTL;
     }
 
     protected function getSiteDetailsCacheKey(int $siteId, array $load = []): string {
@@ -11126,7 +10968,7 @@ class MetricsImplementationService {
     }
 
     protected function getDashboardActiveSitePreviewLimit(): int {
-        return self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+        return Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
     }
 
     protected function getDashboardSiteCount(): int {
@@ -11293,13 +11135,13 @@ class MetricsImplementationService {
                 'label' => __('Classic Editor', 'rrze-multisite-manager'),
                 'value' => $classicSites,
                 'percent' => (int)round(($classicSites / $totalSites) * 100),
-                'accent' => 'warning',
+                'accent' => 'series-2',
             ],
             [
                 'label' => __('Block Editor', 'rrze-multisite-manager'),
                 'value' => $blockSites,
                 'percent' => (int)round(($blockSites / $totalSites) * 100),
-                'accent' => 'info',
+                'accent' => 'series-1',
             ],
         ];
     }
@@ -11320,20 +11162,8 @@ class MetricsImplementationService {
         return 10;
     }
 
-    protected function getInactiveHighlightMonths(): int {
-        if ($this->settings instanceof Settings) {
-            return max(1, (int)$this->settings->getOption('dashboard', 'inactive_highlight_months', 6));
-        }
-
-        return 6;
-    }
-
-    protected function getInactiveThresholdTimestamp(): int {
-        return strtotime('-' . $this->getInactiveHighlightMonths() . ' months');
-    }
-
     protected function getSiteTableMaxRows(): int {
-        return self::SITE_TABLE_MAX_ROWS;
+        return Config::SITE_TABLE_MAX_ROWS;
     }
 
     protected function parseDateToTimestamp(string $dateValue, bool $isGmt = false): int {

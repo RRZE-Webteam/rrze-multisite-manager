@@ -822,7 +822,7 @@ class RuntimeDiagnosticsService {
                             : sprintf(
                                 /* translators: %s: largest bucket bound in milliseconds. */
                                 __('more than 5 %% above %s ms', 'rrze-multisite-manager'),
-                                number_format_i18n((int)max(ResponseTimeSampler::BUCKETS_MS))
+                                number_format_i18n((int)max(Config::RESPONSE_TIME_BUCKETS_MS))
                             ),
                         number_format_i18n((float)($entry['max_ms'] ?? 0), 0),
                         number_format_i18n((int)($entry['total_queries'] ?? 0) / $count, 0)

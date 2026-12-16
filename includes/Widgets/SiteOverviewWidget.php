@@ -151,7 +151,7 @@ class SiteOverviewWidget extends Widgets {
             }
 
             echo '<tr class="' . esc_attr(implode(' ', $rowClasses)) . '"';
-            echo ' data-sort-name="' . esc_attr((string)($site['name_sort'] ?? strtolower((string)$site['name']))) . '"';
+            echo ' data-sort-name="' . esc_attr($this->getSiteSortText($site)) . '"';
             echo ' data-sort-registered="' . esc_attr((string)($site['registered_timestamp'] ?? 0)) . '"';
             echo ' data-sort-last-updated="' . esc_attr((string)($site['last_updated_timestamp'] ?? 0)) . '"';
             echo ' data-sort-admin-email="' . esc_attr((string)($site['admin_email_sort'] ?? strtolower((string)($site['admin_email'] ?? '')))) . '"';

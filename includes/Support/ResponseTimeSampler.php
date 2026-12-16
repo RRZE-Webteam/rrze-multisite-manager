@@ -23,9 +23,6 @@ class ResponseTimeSampler {
     public const STATE_OPTION = 'rrze_msm_response_sampling';
     public const STATS_OPTION = 'rrze_msm_response_time_stats';
     public const CATEGORIES = ['editor_load', 'save', 'autosave', 'upload'];
-    public const BUCKETS_MS = [250, 500, 1000, 2000, 5000];
-    public const MAX_RECENT = 100;
-    public const DURATIONS = [1, 3, 7];
     protected const LOCK_KEY = 'response_time_stats';
 
     protected static string $restCategory = '';
@@ -140,7 +137,7 @@ class ResponseTimeSampler {
     }
 
     public static function start(int $days): void {
-        $days = in_array($days, self::DURATIONS, true) ? $days : 1;
+        $days = in_array($days, Config::RESPONSE_TIME_SAMPLING_DAYS, true) ? $days : 1;
         update_site_option(self::STATE_OPTION, ['started' => time(), 'until' => time() + $days * DAY_IN_SECONDS]);
     }
 
@@ -189,13 +186,13 @@ class ResponseTimeSampler {
         $entry['total_ms'] = max(0.0, (float)($entry['total_ms'] ?? 0.0)) + $milliseconds;
         $entry['max_ms'] = max((float)($entry['max_ms'] ?? 0.0), $milliseconds);
         $entry['total_queries'] = max(0, (int)($entry['total_queries'] ?? 0)) + max(0, (int)($sample['queries'] ?? 0));
-        $entry['buckets'] = array_pad(array_values((array)($entry['buckets'] ?? [])), count(self::BUCKETS_MS) + 1, 0);
+        $entry['buckets'] = array_pad(array_values((array)($entry['buckets'] ?? [])), count(Config::RESPONSE_TIME_BUCKETS_MS) + 1, 0);
         $bucket = self::getBucketIndex($milliseconds);
         $entry['buckets'][$bucket] = (int)$entry['buckets'][$bucket] + 1;
         $stats['categories'][$category][$state] = $entry;
 
         array_unshift($stats['recent'], $sample);
-        $stats['recent'] = array_slice($stats['recent'], 0, self::MAX_RECENT);
+        $stats['recent'] = array_slice($stats['recent'], 0, Config::RESPONSE_TIME_MAX_RECENT);
 
         return $stats;
     }
@@ -220,7 +217,7 @@ class ResponseTimeSampler {
             $cumulative += (int)$count;
 
             if ($cumulative / $total >= $share) {
-                return self::BUCKETS_MS[$index] ?? 0;
+                return Config::RESPONSE_TIME_BUCKETS_MS[$index] ?? 0;
             }
         }
 
@@ -231,13 +228,13 @@ class ResponseTimeSampler {
         $index = 0;
         $bound = 0;
 
-        foreach (self::BUCKETS_MS as $index => $bound) {
+        foreach (Config::RESPONSE_TIME_BUCKETS_MS as $index => $bound) {
             if ($milliseconds < $bound) {
                 return $index;
             }
         }
 
-        return count(self::BUCKETS_MS);
+        return count(Config::RESPONSE_TIME_BUCKETS_MS);
     }
 
     /**

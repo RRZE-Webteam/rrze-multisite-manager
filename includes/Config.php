@@ -85,6 +85,41 @@ class Config {
         'ink_dark' => '#1e1e1e',
         'ink_light' => '#ffffff',
     ];
+    // Categorical colours of the dashboard pie charts for categories without
+    // a status meaning (theme usage, plugin usage distribution, editor usage).
+    // Ranked distributions take the slots in order of size; editor usage
+    // names its slot per entity (series-1 Block Editor, series-2 Classic
+    // Editor). Never cycled: categories beyond the eighth slot are added to
+    // "Other". Light: the eight-slot palette of the network storage widget
+    // (dataviz validator, white surface, adjacent pairs: CVD ΔE >= 9.1,
+    // normal vision >= 19.6; yellow, aqua and pink below 3:1, relieved by
+    // legend and slice percentages). Dark: the same hues stepped for the
+    // black surface (reference palette of the dataviz skill; validator on
+    // #000000: CVD ΔE >= 10.1, normal vision >= 21.1, all >= 3:1), because
+    // the light yellow and pink leave the lightness band on black.
+    // Validated 16.12.2026.
+    public const CATEGORY_CHART_COLORS = [
+        'light' => ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+        'dark' => ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+    ];
+    // Ring charts "Monitoring storage analyses" and "Monitoring shortcodes and
+    // blocks": how the active websites are scheduled. The three shared
+    // batches are ordered by size and use the sequential blue scale of the
+    // design system (light: small = light, large = dark; dark mode reversed,
+    // because the dark steps disappear on black). Individual schedules get a
+    // categorical aqua, websites without a schedule keep the danger red.
+    // Dataviz validator 16.12.2026: the scale passes the ordinal checks
+    // (monotone, steps >= 0.06, one hue) on white and black; the neighbours
+    // large batch / individual / none / small batch pass CVD (>= 8.3 light,
+    // >= 9.3 dark) and normal vision (>= 20.7); aqua is below 3:1 on white,
+    // relieved by legend and slice percentages.
+    public const MONITORING_ASSIGNMENT_COLORS = [
+        'small-batch' => ['light' => '#4394e5', 'dark' => '#0066cc'],
+        'medium-batch' => ['light' => '#0066cc', 'dark' => '#4394e5'],
+        'large-batch' => ['light' => '#003366', 'dark' => '#92c5f9'],
+        'site' => ['light' => '#1baf7a', 'dark' => '#00a888'],
+        'unassigned' => ['light' => '#dc3545', 'dark' => '#dc3545'],
+    ];
     public const STORAGE_CHART_COLORS = [
         'network_sites' => ['#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
         'system_categories' => [
@@ -131,6 +166,12 @@ class Config {
     // Storage analysis page: number of rows in the overview widgets
     // (largest folders, largest files).
     public const STORAGE_OVERVIEW_TOP_ROWS = 5;
+    // Longest list of the site table widgets (archived, blocked, deleted,
+    // recent, recently updated, inactive websites); the table pages through
+    // it on the server.
+    public const SITE_TABLE_MAX_ROWS = 100;
+    // Default of the dashboard setting "Months until inactivity highlight".
+    public const INACTIVE_HIGHLIGHT_MONTHS = 6;
     // Ranked bar widgets (design system RankedBars): number of websites
     // shown, and the longest website URL as name (in characters); longer
     // URLs are shortened in the middle.
@@ -324,6 +365,123 @@ class Config {
         ],
     ];
 
+    // Limits, time limits and step sizes of the background processes and
+    // caches (moved from the classes, 16.12.2026). Byte values are raw bytes.
+    // Safety bound only: the time and memory budgets normally stop a slice; this bounds zero-cost loops.
+    public const STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST = 1000;
+    // Seconds after which a network run slot of the storage analysis without refresh counts as free.
+    public const STORAGE_ANALYSIS_REQUEST_LOCK_TTL = 120;
+    // Seconds a storage analysis waits for a free resource slot (one day plus five minutes).
+    public const STORAGE_ANALYSIS_RESOURCE_WAIT_TIMEOUT = 86700;
+    // Posts per slice of the shortcode and block analysis. A database checkpoint is written after every slice; the request and finding-byte budgets remain the hard limits for large websites.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE = 50;
+    // Slices per request in shared batches.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_MAX_SLICES_PER_REQUEST = 12;
+    // Slices per request in individual schedules.
+    public const SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_MAX_SLICES_PER_REQUEST = 20;
+    // Time budget of one request in shared batches.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS = 20;
+    // Time budget of one request in individual schedules.
+    public const SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS = 60;
+    // Delay before the next request of a running analysis.
+    public const SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS = 5;
+    // A batch run without progress for this long (two hours) counts as stale.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_RUN_STALE_AFTER_SECONDS = 7200;
+    // Cumulative stored finding payload per phase (4 MiB). Sized so that the configurable entry limit (up to 5,000) remains the effective bound.
+    public const SHORTCODE_BLOCK_ANALYSIS_RESULT_MAX_BYTES = 4194304;
+    // Sources listed as omitted at most.
+    public const SHORTCODE_BLOCK_ANALYSIS_OMITTED_SOURCE_LIMIT = 10;
+    // Seconds the monitoring run lock is held.
+    public const MONITORING_LOCK_TTL = 900;
+    // Monitoring history entries kept per website.
+    public const MONITORING_MAX_SITE_HISTORY_ENTRIES = 10;
+    // Events kept per kind in the monitoring run state.
+    public const MONITORING_MAX_RUN_EVENT_ENTRIES = 12;
+    // A DNS lookup starts only with at least this much request time left.
+    public const MONITORING_DNS_LOOKUP_MINIMUM_REMAINING_SECONDS = 5;
+    // Stored storage analysis result per website (2 MiB).
+    public const STORAGE_ANALYSIS_RESULT_MAX_BYTES = 2097152;
+    // Stored media metadata result per website (2 MiB).
+    public const MEDIA_METADATA_RESULT_MAX_BYTES = 2097152;
+    // Result metadata (16 KiB).
+    public const STORAGE_ANALYSIS_RESULT_META_MAX_BYTES = 16384;
+    // Attachment index of one analysis (32 MiB).
+    public const STORAGE_ANALYSIS_INDEX_MAX_BYTES = 33554432;
+    // One hash bucket of the attachment index (128 KiB).
+    public const STORAGE_ANALYSIS_INDEX_BUCKET_MAX_BYTES = 131072;
+    // Run state of one analysis (1 MiB).
+    public const STORAGE_ANALYSIS_STATE_MAX_BYTES = 1048576;
+    // Attachments per step of the media metadata analysis.
+    public const MEDIA_METADATA_ANALYSIS_BATCH_SIZE = 50;
+    // Stored rows per result category of the media metadata analysis.
+    public const MEDIA_METADATA_ANALYSIS_RESULT_LIMIT = 500;
+    // Websites per step when storage analysis data of earlier versions is removed.
+    public const STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE = 25;
+    // Rows per DELETE statement for the transients of that cleanup.
+    public const STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE = 250;
+    // Websites per step of the complete data cleanup.
+    public const FULL_DATA_CLEANUP_BATCH_SIZE = 25;
+    // Rows per DELETE statement for transients in the complete data cleanup.
+    public const FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE = 250;
+    // Seconds the sections of the website details page stay cached.
+    public const DETAIL_CACHE_TTL = 900;
+    // Rows per section of the website details page.
+    public const DETAIL_SECTION_MAX_ROWS = 250;
+    // Longest option value loaded on the website details page (16 KiB).
+    public const DETAIL_OPTION_VALUE_MAX_BYTES = 16384;
+    // Largest files kept per storage analysis.
+    public const STORAGE_LARGEST_FILES_LIMIT = 200;
+    // Attachments per step of the attachment statistics in the storage analysis.
+    public const STORAGE_ANALYSIS_BATCH_SIZE = 250;
+    // Directory entries read per step.
+    public const STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE = 250;
+    // Attachments per step while the attachment index is built (start value; the run adapts it between 5 and 100).
+    public const STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE = 25;
+    // Index buckets written per step (start value; the run adapts it between 4 and 32).
+    public const STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE = 16;
+    // Index buckets kept in memory. Hash-bucket lookups are effectively random during a filesystem walk; 32 segments avoid a database read for nearly every file while retaining a strict 4 MiB serialized upper bound.
+    public const STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS = 32;
+    // Files without attachment processed per step of the storage analysis.
+    public const STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE = 10;
+    // Rows per query while the storage analysis reads posts and attachment metadata.
+    public const STORAGE_MEDIA_METADATA_BATCH_SIZE = 50;
+    // Longest content or meta value searched for file references (256 KiB).
+    public const STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES = 262144;
+    // Seconds the dashboard metrics lock is held.
+    public const DASHBOARD_METRICS_LOCK_TTL = 900;
+    // Attempts to compose the dashboard record from the batch results.
+    public const DASHBOARD_COMPOSITION_MAX_ATTEMPTS = 3;
+    // Websites listed per plugin and theme row; the lists are embedded in every matching row.
+    public const DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT = 20;
+    // Checkpoint of one analysis run (1 MiB).
+    public const ANALYSIS_CHECKPOINT_MAX_BYTES = 1048576;
+    // One stored finding (8 KiB).
+    public const ANALYSIS_FINDING_MAX_BYTES = 8192;
+    // Findings per page of the analysis results.
+    public const ANALYSIS_STORE_PAGE_SIZE = 50;
+    // Seconds the database usage shown in the settings stays cached.
+    public const DATABASE_USAGE_CACHE_TTL = 300;
+    // Default rows per page of the network user list.
+    public const NETWORK_USERS_PER_PAGE = 10;
+    // Contexts kept in the worker runtime statistics.
+    public const WORKER_RUNTIME_STATS_MAX_CONTEXTS = 10;
+    // Hooks kept in the worker runtime statistics.
+    public const WORKER_RUNTIME_STATS_MAX_HOOKS = 40;
+    // Longest serialized value that is unserialized (1 MiB).
+    public const SAFE_SERIALIZED_VALUE_MAX_BYTES = 1048576;
+    // Upper bounds of the response time classes in milliseconds; one more class above the last. Changing them makes stored statistics incomparable.
+    public const RESPONSE_TIME_BUCKETS_MS = [250, 500, 1000, 2000, 5000];
+    // Most recent samples kept.
+    public const RESPONSE_TIME_MAX_RECENT = 100;
+    // Selectable sampling durations in days.
+    public const RESPONSE_TIME_SAMPLING_DAYS = [1, 3, 7];
+    // Seconds after which a network cron cleanup without progress counts as stopped (15 minutes).
+    public const NETWORK_CRON_CLEANUP_LEASE_SECONDS = 900;
+    // Queries per database latency measurement.
+    public const DATABASE_LATENCY_QUERIES = 20;
+    // Database latency measurements kept.
+    public const DATABASE_LATENCY_MAX_RUNS = 20;
+
     private array $config = [];
 
     public function __construct() {
@@ -476,7 +634,7 @@ class Config {
                         'label' => __('Months until inactivity highlight', 'rrze-multisite-manager'),
                         'desc' => __('After how many months without new posts, pages, or media a site is highlighted in the long inactivity widget.', 'rrze-multisite-manager'),
                         'type' => 'number',
-                        'default' => 6,
+                        'default' => self::INACTIVE_HIGHLIGHT_MONTHS,
                         'min' => 1,
                     ],
                 ],
@@ -1086,6 +1244,17 @@ class Config {
         }
 
         return (bool)self::LOCAL_ANALYSIS_EDITOR_ACCESS;
+    }
+
+    /** Dashboard setting "Months until inactivity highlight", at least 1. */
+    public function getInactiveHighlightMonths(): int {
+        $options = get_site_option($this->getOptionName(), []);
+
+        if (is_array($options) && array_key_exists('dashboard_inactive_highlight_months', $options)) {
+            return max(1, (int)$options['dashboard_inactive_highlight_months']);
+        }
+
+        return self::INACTIVE_HIGHLIGHT_MONTHS;
     }
 
     /** Address of the request notice: setting, otherwise network administrator email. */

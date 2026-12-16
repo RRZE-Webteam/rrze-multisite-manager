@@ -958,7 +958,7 @@ try {
     check(!empty(get_option('rrze_msm_storage_resource_slot_site_0', [])['buckets']['03']), 'Replaying an interrupted group must reserve its completed segment.');
     $reservation = get_option('rrze_msm_storage_resource_slot_site_0', []);
     $fullReservation = $reservation;
-    $fullReservation['buckets']['ff'] = RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService::MAX_INDEX_BYTES;
+    $fullReservation['buckets']['ff'] = \RRZE\MultisiteManager\Config::STORAGE_ANALYSIS_INDEX_MAX_BYTES;
     update_option('rrze_msm_storage_resource_slot_site_0', $fullReservation);
     $wroteOverBudget = false;
     $blocked = false;

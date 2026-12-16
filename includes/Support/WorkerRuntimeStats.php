@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\Support;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -16,8 +18,6 @@ defined('ABSPATH') || exit;
 class WorkerRuntimeStats {
     public const OPTION = 'rrze_msm_worker_runtime_stats';
     protected const LOCK_KEY = 'worker_runtime_stats';
-    protected const MAX_CONTEXTS = 10;
-    protected const MAX_HOOKS = 40;
 
     public static function recordCompletion(string $hook, int $concurrent, float $seconds): void {
         self::record('completion', $hook, $concurrent, $seconds);
@@ -117,7 +117,7 @@ class WorkerRuntimeStats {
             }
 
             $stats['hooks'][$hook] = $hookStats;
-            $stats['hooks'] = self::limitEntries($stats['hooks'], self::MAX_HOOKS, 'compareHooksByActivity');
+            $stats['hooks'] = self::limitEntries($stats['hooks'], Config::WORKER_RUNTIME_STATS_MAX_HOOKS, 'compareHooksByActivity');
             update_site_option(self::OPTION, $stats);
         } catch (\Throwable $error) {
             // Diagnostics must never interrupt background work.
@@ -148,7 +148,7 @@ class WorkerRuntimeStats {
             'last_seen' => $now,
         ];
 
-        return self::limitEntries($contexts, self::MAX_CONTEXTS, 'compareContextsByLastSeen');
+        return self::limitEntries($contexts, Config::WORKER_RUNTIME_STATS_MAX_CONTEXTS, 'compareContextsByLastSeen');
     }
 
     /**

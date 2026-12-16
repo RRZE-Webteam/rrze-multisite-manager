@@ -39,11 +39,7 @@ class MonitoringService {
     protected const SCHEDULING_ENABLED_OPTION = 'rrze_msm_monitoring_scheduling_enabled';
     protected const LOCK_KEY = 'rrze_msm_monitoring_lock';
     protected const LOCK_OPTION = 'rrze_msm_monitoring_lock_state';
-    protected const LOCK_TTL = 900;
-    protected const MAX_SITE_HISTORY_ENTRIES = 10;
-    protected const MAX_RUN_EVENT_ENTRIES = 12;
     protected const BATCH_EVENT_ARGS = ['rrze_msm_monitoring_batch' => true];
-    protected const DNS_LOOKUP_MINIMUM_REMAINING_SECONDS = 5;
 
     protected Plugin $plugin;
     protected Config $config;
@@ -784,7 +780,7 @@ class MonitoringService {
     }
 
     protected function isMonitoringRunStale(bool $isRunning, int $batchTotal, int $checkedSites, int $nextRunTimestamp, int $currentDurationSeconds): bool {
-        if ($isRunning && $currentDurationSeconds > (self::LOCK_TTL + 120)) {
+        if ($isRunning && $currentDurationSeconds > (Config::MONITORING_LOCK_TTL + 120)) {
             return true;
         }
 
@@ -1210,7 +1206,7 @@ class MonitoringService {
             return true;
         }
 
-        return microtime(true) + self::DNS_LOOKUP_MINIMUM_REMAINING_SECONDS < $deadline;
+        return microtime(true) + Config::MONITORING_DNS_LOOKUP_MINIMUM_REMAINING_SECONDS < $deadline;
     }
 
     protected function resolveHttpStatus(string $siteUrl, ?float $deadline = null): array {
@@ -1371,7 +1367,7 @@ class MonitoringService {
         }
 
         array_unshift($history, $entry);
-        $history = array_slice($history, 0, self::MAX_SITE_HISTORY_ENTRIES);
+        $history = array_slice($history, 0, Config::MONITORING_MAX_SITE_HISTORY_ENTRIES);
         update_site_meta($siteId, self::META_MONITORING_HISTORY, $history);
     }
 
@@ -1446,7 +1442,7 @@ class MonitoringService {
 
         $events = isset($runState[$key]) && is_array($runState[$key]) ? $runState[$key] : [];
         array_unshift($events, $entry);
-        $events = array_slice($events, 0, self::MAX_RUN_EVENT_ENTRIES);
+        $events = array_slice($events, 0, Config::MONITORING_MAX_RUN_EVENT_ENTRIES);
         $runState[$key] = $events;
 
         return $runState;

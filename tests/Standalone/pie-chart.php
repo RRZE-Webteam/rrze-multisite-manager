@@ -95,7 +95,7 @@ $html = $widget->renderPieChart([
 
 check(substr_count($html, 'class="rrze-msm-pie-slice ') === 6, 'all six categories drawn');
 check(count(array_unique(preg_match_all('/--rrze-msm-series:(#[0-9a-f]{6});/i', $html, $m) ? $m[1] : [])) === 6, 'six distinct colours');
-check(str_contains($html, '--rrze-msm-series:#175cd3;') && str_contains($html, '--rrze-msm-series:#087443;'), 'widget accent colours kept');
+check(str_contains($html, '--rrze-msm-series:#2a78d6;--rrze-msm-series-dark:#338ced;') && str_contains($html, '--rrze-msm-series:#008300;--rrze-msm-series-dark:#0aac23;'), 'older theme-N accents take the category slots by position, light and dark');
 check(str_contains($html, 'FAU &lt;Elemental&gt;') && !str_contains($html, 'FAU <Elemental>'), 'names escaped');
 check(str_contains($html, '>50 websites<'), 'value label in legend');
 check(str_contains($html, '<path d="M96 2A94 94 0 0 1 '), 'first segment starts at 12 o\'clock, clockwise, under half');
@@ -104,6 +104,36 @@ check(str_contains($html, '<span class="rrze-msm-pie-center-value">100</span><sp
 check(substr_count($html, 'class="rrze-msm-pie-slice-label') === 4, 'shares inside only from 8 % (50, 20, 12, 8)');
 check(str_contains($html, '--rrze-msm-ink:#ffffff;'), 'light ink on dark slices');
 check(str_contains($html, 'role="img" aria-label="FAU &lt;Elemental&gt;: 50 websites, 50 %"'), 'slice is named with value and share');
+
+// Categories take the slots of Config::CATEGORY_CHART_COLORS by position and
+// are never cycled: the ninth and tenth join "Other".
+$ten = [];
+for ($i = 1; $i <= 10; $i++) {
+    $ten[] = ['label' => 'Theme ' . $i, 'value' => 20 - $i, 'accent' => 'category'];
+}
+$tenHtml = $widget->renderPieChart($ten, 'empty', ['aggregate_small_items' => false]);
+$tenColours = array_values(array_unique(preg_match_all('/--rrze-msm-series:(#[0-9a-f]{6});/i', $tenHtml, $m) ? $m[1] : []));
+check(count($tenColours) === 9 && array_slice($tenColours, 0, 8) === Config::CATEGORY_CHART_COLORS['light'] && $tenColours[8] === '#949494', 'eight category colours in order, then grey Other: ' . implode(',', $tenColours));
+check(preg_match('/<li data-pie-index="8">.*?>Other<.*?>21</s', $tenHtml) === 1, 'Other sums the ninth and tenth category (11 + 10)');
+
+$foldedTen = $widget->renderPieChart(array_merge($ten, [['label' => 'Tiny', 'value' => 1, 'accent' => 'category']]), 'empty');
+check(substr_count($foldedTen, '>Other<') === 1, 'overflow joins an existing Other row instead of adding a second one');
+
+$editor = $widget->renderPieChart([
+    ['label' => 'Classic Editor', 'value' => 70, 'accent' => 'series-2'],
+    ['label' => 'Block Editor', 'value' => 30, 'accent' => 'series-1'],
+], 'empty', ['aggregate_small_items' => false]);
+check(preg_match('/--rrze-msm-series:#eb6834;.*?--rrze-msm-series:#2a78d6;/s', $editor) === 1, 'series-N keeps its slot whatever the order (entity, not rank)');
+
+// Monitoring ring charts: batches as blue scale, individual aqua, none red;
+// every row its own colour, the same order in both widgets.
+foreach (['StorageAnalysisMonitoringWidget', 'ShortcodeBlockMonitoringWidget'] as $class) {
+    $monitoring = (new ReflectionClass('RRZE\\MultisiteManager\\Widgets\\' . $class))->newInstanceWithoutConstructor();
+    $rows = (new ReflectionMethod($monitoring, 'getAssignmentChartItems'))->invoke($monitoring, ['small-batch' => 4, 'medium-batch' => 9, 'large-batch' => 2, 'site' => 1, 'unassigned' => 3], 'None');
+    check(array_column($rows, 'value') === [4, 9, 2, 1, 3], $class . ': rows small, medium, large, individual, none');
+    check(count(array_unique(array_column($rows, 'color'))) === 5 && count(array_unique(array_column($rows, 'color_dark'))) === 5, $class . ': five distinct colours in light and dark');
+    check(array_column($rows, 'color') === array_column(array_values(Config::MONITORING_ASSIGNMENT_COLORS), 'light'), $class . ': colours from Config');
+}
 
 // Small parts (up to 5 %) become one visible grey "Other" row by default.
 $folded = $widget->renderPieChart([['label' => 'A', 'value' => 90, 'accent' => 'theme-1'], ['label' => 'B', 'value' => 6, 'accent' => 'theme-2'], ['label' => 'C', 'value' => 2, 'accent' => 'theme-3'], ['label' => 'D', 'value' => 2, 'accent' => 'theme-4']], 'empty');

@@ -35,9 +35,42 @@ class ThemeUsageWidget extends Widgets {
     }
 
     protected function getTemplateData(array $dashboardData): array {
+        $themes = is_array($dashboardData['themes'] ?? null) ? $dashboardData['themes'] : [];
+
         return [
-            'items' => $this->formatWebsiteUsageItems((array)($dashboardData['theme_usage'] ?? [])),
+            'items' => $this->formatWebsiteUsageItems($this->buildUsageItems($themes)),
             'empty_message' => __('No theme usage data available.', 'rrze-multisite-manager'),
         ];
+    }
+
+    /** One slice per theme in use, largest first; colours by position. */
+    protected function buildUsageItems(array $themes): array {
+        $items = [];
+        $theme = [];
+        $count = 0;
+
+        foreach ($themes as $theme) {
+            $count = is_array($theme) ? (int)($theme['site_count'] ?? 0) : 0;
+
+            if ($count > 0) {
+                $items[] = [
+                    'label' => (string)($theme['name'] ?? ''),
+                    'value' => $count,
+                    'accent' => 'category',
+                ];
+            }
+        }
+
+        usort($items, [self::class, 'compareUsageItems']);
+
+        return $items;
+    }
+
+    public static function compareUsageItems(array $left, array $right): int {
+        if ((int)$left['value'] === (int)$right['value']) {
+            return strcmp((string)$left['label'], (string)$right['label']);
+        }
+
+        return (int)$right['value'] <=> (int)$left['value'];
     }
 }

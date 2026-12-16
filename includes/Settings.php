@@ -52,7 +52,6 @@ use RRZE\MultisiteManager\Widgets\Widgets;
 
 class Settings {
     protected const DATABASE_USAGE_CACHE_KEY = 'rrze_msm_database_usage_aggregation_v1';
-    protected const DATABASE_USAGE_CACHE_TTL = 300;
     protected Plugin $plugin;
     protected string $optionName = '';
     public array $options = [];
@@ -3076,7 +3075,7 @@ class Settings {
             $this->mergeMsmOptionStorageUsage($usage, $siteRows);
         }
 
-        set_site_transient(self::DATABASE_USAGE_CACHE_KEY, $usage, self::DATABASE_USAGE_CACHE_TTL);
+        set_site_transient(self::DATABASE_USAGE_CACHE_KEY, $usage, Config::DATABASE_USAGE_CACHE_TTL);
 
         return $usage;
     }
@@ -4931,7 +4930,7 @@ class Settings {
         echo '<p>' . esc_html__('Deletes central shortcode, block, media-index and analysis-run data; current and historical dashboard metrics; and all MSM-owned website options and transient caches. Network-wide plugin settings and the cleanup status are retained. This cannot be undone.', 'rrze-multisite-manager') . '</p>';
 
         if ($showStatus && !empty($status)) {
-            echo '<p><strong>' . esc_html__('Status:', 'rrze-multisite-manager') . '</strong> <span data-full-cleanup-status>' . esc_html($statusMessage) . '</span></p>';
+            echo '<p role="status"><strong>' . esc_html__('Status:', 'rrze-multisite-manager') . '</strong> <span data-full-cleanup-status>' . esc_html($statusMessage) . '</span></p>';
             echo '<p data-full-cleanup-progress>' . esc_html(sprintf(
                 /* translators: 1: processed websites, 2: total websites. */
                 __('Websites processed: %1$s of %2$s', 'rrze-multisite-manager'),

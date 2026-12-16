@@ -49,33 +49,7 @@ class ShortcodeBlockMonitoringWidget extends Widgets {
         $counts = $this->scheduler->getActiveSiteAssignmentCounts();
 
         return [
-            'items' => [
-                [
-                    'label' => __('Individual schedule', 'rrze-multisite-manager'),
-                    'value' => $counts['site'],
-                    'accent' => 'warning',
-                ],
-                [
-                    'label' => __('Small shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['small-batch'],
-                    'accent' => 'info',
-                ],
-                [
-                    'label' => __('Medium shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['medium-batch'],
-                    'accent' => 'info',
-                ],
-                [
-                    'label' => __('Large shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['large-batch'],
-                    'accent' => 'info',
-                ],
-                [
-                    'label' => __('No scheduled shortcode or block analysis', 'rrze-multisite-manager'),
-                    'value' => $counts['unassigned'],
-                    'accent' => 'danger',
-                ],
-            ],
+            'items' => $this->getAssignmentChartItems($counts, __('No scheduled shortcode or block analysis', 'rrze-multisite-manager')),
             'empty_message' => __('No active websites available.', 'rrze-multisite-manager'),
             'center_title' => __('Active websites', 'rrze-multisite-manager'),
             'center_value' => (string)array_sum($counts),
