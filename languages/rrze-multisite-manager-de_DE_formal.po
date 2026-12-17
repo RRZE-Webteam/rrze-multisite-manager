@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-16T12:16:34+00:00\n"
+"POT-Creation-Date: 2026-12-17T11:03:22+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -1148,7 +1148,7 @@ msgstr "Es liegen noch keine Ergebnisse vor."
 
 #. translators: %s: most recently measured storage size.
 #: includes/ContentAnalysisListTable.php:88 includes/Dashboard.php:3995
-#: includes/Metrics/MediaMetadataAnalysisService.php:303
+#: includes/Metrics/MediaMetadataAnalysisService.php:314
 #: includes/Metrics/MetricsImplementationService.php:842
 #: includes/Metrics/MetricsImplementationService.php:3277
 #: includes/Metrics/MetricsImplementationService.php:3426
@@ -2061,16 +2061,16 @@ msgstr ""
 msgid "Invalid website."
 msgstr "Ungültige Website."
 
-#: includes/Metrics/MediaMetadataAnalysisService.php:113
+#: includes/Metrics/MediaMetadataAnalysisService.php:124
 msgid "Media metadata analysis is running."
 msgstr "Die Analyse der Medienmetadaten läuft."
 
-#: includes/Metrics/MediaMetadataAnalysisService.php:193
+#: includes/Metrics/MediaMetadataAnalysisService.php:204
 msgid "The media metadata analysis has been completed."
 msgstr "Die Analyse der Medienmetadaten ist abgeschlossen."
 
 #. translators: %s: processed media items.
-#: includes/Metrics/MediaMetadataAnalysisService.php:200
+#: includes/Metrics/MediaMetadataAnalysisService.php:211
 msgid "%s media items have already been checked."
 msgstr "%s Medieneinträge wurden bereits geprüft."
 
@@ -3900,30 +3900,30 @@ msgstr[1] ""
 "Die Kapazität für Speicheranalysen ist durch die Website-IDs %s belegt. Die "
 "Analyse wird erneut versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:132
+#: includes/Metrics/StorageAnalysisResourceService.php:141
 msgid "Background processes are busy. The analysis will be retried."
 msgstr ""
 "Die Kapazität für Hintergrundprozesse ist ausgelastet. Die Analyse wird "
 "später fortgesetzt."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:148
-#: includes/Metrics/StorageAnalysisResourceService.php:159
-#: includes/Metrics/StorageAnalysisResourceService.php:348
+#: includes/Metrics/StorageAnalysisResourceService.php:157
+#: includes/Metrics/StorageAnalysisResourceService.php:168
+#: includes/Metrics/StorageAnalysisResourceService.php:357
 msgid "Another request is already processing this website."
 msgstr "Ein anderer Request verarbeitet diese Website bereits."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:167
+#: includes/Metrics/StorageAnalysisResourceService.php:176
 msgid "Storage analysis workers are occupied. The analysis will be retried."
 msgstr ""
 "Die Worker für Speicheranalysen sind belegt. Die Analyse wird erneut "
 "versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:218
-#: includes/Metrics/StorageAnalysisResourceService.php:225
+#: includes/Metrics/StorageAnalysisResourceService.php:227
+#: includes/Metrics/StorageAnalysisResourceService.php:234
 msgid "Invalid media index reservation."
 msgstr "Ungültige Reservierung für den Medienindex."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:229
+#: includes/Metrics/StorageAnalysisResourceService.php:238
 msgid ""
 "The media index exceeded its segment limit. The analysis was stopped without "
 "classifying additional files as orphaned."
@@ -3931,7 +3931,7 @@ msgstr ""
 "Der Medienindex überschreitet seine Segmentgrenze. Die Analyse wurde "
 "gestoppt, ohne weitere Dateien als verwaist einzustufen."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:243
+#: includes/Metrics/StorageAnalysisResourceService.php:252
 msgid ""
 "The media index exceeded the temporary storage budget. The previous "
 "completed result is preserved."
@@ -3939,7 +3939,7 @@ msgstr ""
 "Der Medienindex überschreitet das temporäre Speicherbudget. Das bisherige "
 "abgeschlossene Ergebnis bleibt erhalten."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:252
+#: includes/Metrics/StorageAnalysisResourceService.php:261
 msgid ""
 "The temporary analysis reservation is unavailable. The analysis will be "
 "retried."
@@ -3947,7 +3947,7 @@ msgstr ""
 "Die temporäre Analysereservierung ist nicht verfügbar. Die Analyse wird "
 "erneut versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:271
+#: includes/Metrics/StorageAnalysisResourceService.php:280
 msgid ""
 "A media index segment is missing or expired. The analysis was stopped to "
 "avoid incorrect orphan classifications."
@@ -3955,7 +3955,7 @@ msgstr ""
 "Ein Segment des Medienindex fehlt oder ist abgelaufen. Die Analyse wurde "
 "gestoppt, um falsche Einstufungen als verwaiste Dateien zu vermeiden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:278
+#: includes/Metrics/StorageAnalysisResourceService.php:287
 msgid ""
 "The analysis working state exceeded its storage limit. The previous "
 "completed result is preserved."
@@ -3963,23 +3963,23 @@ msgstr ""
 "Der Arbeitszustand der Analyse überschreitet seine Speichergrenze. Das "
 "bisherige abgeschlossene Ergebnis bleibt erhalten."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:301
+#: includes/Metrics/StorageAnalysisResourceService.php:310
 msgid "The temporary storage reservation could not be saved."
 msgstr "Die temporäre Speicherreservierung konnte nicht gespeichert werden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:310
+#: includes/Metrics/StorageAnalysisResourceService.php:319
 msgid ""
 "The central storage-analysis lock is busy. The analysis will be retried."
 msgstr ""
 "Die zentrale Sperre der Speicheranalyse ist belegt. Die Analyse wird erneut "
 "versucht."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:377
+#: includes/Metrics/StorageAnalysisResourceService.php:386
 msgid "Temporary analysis data could not be removed from the database."
 msgstr ""
 "Temporäre Analysedaten konnten nicht aus der Datenbank entfernt werden."
 
-#: includes/Metrics/StorageAnalysisResourceService.php:411
+#: includes/Metrics/StorageAnalysisResourceService.php:420
 msgid ""
 "A stale storage worker cannot be verified as stopped. Its reservation "
 "remains occupied to prevent excess parallel work."

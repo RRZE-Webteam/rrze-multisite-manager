@@ -74,27 +74,7 @@ class MediaMetadataAnalysisService {
         switch_to_blog($siteId);
 
         try {
-            $state = (new StorageAnalysisResourceService())->run($siteId, function () use ($siteId, $restart): array {
-                $state = $this->getAnalysis($siteId);
-
-                if ($restart || empty($state)) {
-                    $state = $this->getDefaultState($siteId);
-                }
-
-                if (($state['status'] ?? '') === 'running') {
-                    $state = $this->processState($state);
-                }
-
-                $store = new \RRZE\MultisiteManager\Analysis\AnalysisStore();
-                if (($state['status'] ?? '') === 'complete') {
-                    $state = $this->results->saveCurrentMediaMetadataResult($state);
-                    $store->retire($siteId, 'storage_metadata');
-                } else {
-                    $state = \RRZE\MultisiteManager\Support\BoundedArray::compact($state, $store::CHECKPOINT_BYTES);
-                    $store->saveCheckpoint($siteId, 'storage_metadata', 'storage_metadata', $state);
-                }
-                return $state;
-            }, $assignmentMode);
+            $state = (new StorageAnalysisResourceService())->run($siteId, [$this, 'processBatchInWorker'], $assignmentMode, [$siteId, $restart]);
         } finally {
             restore_current_blog();
         }
@@ -104,6 +84,37 @@ class MediaMetadataAnalysisService {
             'message' => (string)($state['message'] ?? ''),
             'analysis' => $state,
         ];
+    }
+
+    /**
+     * Processes one batch inside the worker slot and stores the result or the checkpoint.
+     * Called by StorageAnalysisResourceService::run() from runBatch(); public only for that callback.
+     *
+     * @param int $siteId Website ID; the caller has switched to this website.
+     * @param bool $restart Whether to discard the current state and start over.
+     * @return array Analysis state after this batch.
+     */
+    public function processBatchInWorker(int $siteId, bool $restart): array {
+        $state = $this->getAnalysis($siteId);
+        $store = new \RRZE\MultisiteManager\Analysis\AnalysisStore();
+
+        if ($restart || empty($state)) {
+            $state = $this->getDefaultState($siteId);
+        }
+
+        if (($state['status'] ?? '') === 'running') {
+            $state = $this->processState($state);
+        }
+
+        if (($state['status'] ?? '') === 'complete') {
+            $state = $this->results->saveCurrentMediaMetadataResult($state);
+            $store->retire($siteId, 'storage_metadata');
+        } else {
+            $state = \RRZE\MultisiteManager\Support\BoundedArray::compact($state, Config::ANALYSIS_CHECKPOINT_MAX_BYTES);
+            $store->saveCheckpoint($siteId, 'storage_metadata', 'storage_metadata', $state);
+        }
+
+        return $state;
     }
 
     protected function getDefaultState(int $siteId): array {
@@ -235,7 +246,7 @@ class MediaMetadataAnalysisService {
         $attachmentId = (int)($row->ID ?? 0);
         $filePath = (new \RRZE\MultisiteManager\Filesystem\Path())->normalizeRelative((string)($row->attached_file ?? ''));
         $date = (string)($row->post_modified_gmt ?? '');
-        $missingCount = count(array_filter($fields, static fn(bool $isPresent): bool => !$isPresent));
+        $missingCount = count(array_keys($fields, false, true));
 
         return [
             'attachment_id' => $attachmentId,

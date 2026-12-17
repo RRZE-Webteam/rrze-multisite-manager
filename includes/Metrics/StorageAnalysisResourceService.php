@@ -125,20 +125,29 @@ class StorageAnalysisResourceService {
         $this->ensureMaintenance();
     }
 
-    public function run(int $siteId, callable $callback, string $assignmentMode = 'site'): mixed {
+    /**
+     * Runs a callback for one website inside the worker budget and a worker slot.
+     *
+     * @param int $siteId Website ID.
+     * @param callable $callback Work to run; receives $arguments.
+     * @param string $assignmentMode Slot assignment mode.
+     * @param array $arguments Arguments passed to $callback, so callers can use a named method instead of a closure.
+     * @return mixed Return value of $callback.
+     */
+    public function run(int $siteId, callable $callback, string $assignmentMode = 'site', array $arguments = []): mixed {
         $budget = new \RRZE\MultisiteManager\Support\WorkerBudget();
         if (!$budget->acquire($siteId)) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new StorageAnalysisBusyException(esc_html__('Background processes are busy. The analysis will be retried.', 'rrze-multisite-manager'));
         }
         try {
-            return $this->runAdmitted($siteId, $callback, $assignmentMode);
+            return $this->runAdmitted($siteId, $callback, $assignmentMode, $arguments);
         } finally {
             $budget->release();
         }
     }
 
-    private function runAdmitted(int $siteId, callable $callback, string $assignmentMode): mixed {
+    private function runAdmitted(int $siteId, callable $callback, string $assignmentMode, array $arguments = []): mixed {
         $token = wp_generate_uuid4();
         $selected = -1;
         $mode = $this->normalizeAssignmentMode($assignmentMode);
@@ -170,7 +179,7 @@ class StorageAnalysisResourceService {
         self::$liveWorkerTokens[$token] = true;
         try {
             $this->ensureMaintenance();
-            return $callback();
+            return $callback(...$arguments);
         } finally {
             unset(self::$liveWorkerTokens[$token]);
             $this->locked(function () use ($selected, $token, $mode): void {

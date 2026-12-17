@@ -1010,6 +1010,7 @@ try {
             }
         });
     });
+    check($resources->run(41, 'max', 'site', [3, 9]) === 9, 'run() must pass its arguments to a named callback.');
     $staleKey = 'rrze_msm_site_storage_attachment_index_bucket_resumable_v2_40_ab';
     $GLOBALS['test_transients'][$staleKey] = str_repeat('x', 3000000);
     $GLOBALS['test_forbidden_reads'][$staleKey] = true;
