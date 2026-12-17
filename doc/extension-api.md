@@ -1,0 +1,228 @@
+# Extension interface for subplugins
+
+Subplugins (first user: `rrze-msm-network`) extend the Multisite Manager only through the interface described here. Everything else in the plugin, including `MetricsImplementationService`, `Dashboard`, `Settings`, `LoggingService` and the classes under `Support/`, is internal and may change in any release.
+
+The interface consists of:
+
+* the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `Logger`, `Inventory`, `WorkerSlot`;
+* the action `rrze_msm_loaded`;
+* the filters `rrze_msm_extension_widgets`, `rrze_msm_extension_views`, `rrze_msm_extension_settings_tabs`, `rrze_msm_extension_pages` and `rrze_msm_extension_processes`.
+
+`Extension\Registry`, `Extension\SettingsTabHandler` and `Widgets\ExtensionWidget` are the internal side of the interface. Subplugins never call them.
+
+## Version
+
+`Api::VERSION` (from `Config::EXTENSION_API_VERSION`) follows semantic versioning:
+
+* **Major** changes may break subplugins (a method or hook is removed or changes its meaning).
+* **Minor** changes only add (new methods, new optional keys, new fields).
+* **Patch** changes fix behaviour without changing the interface.
+
+A subplugin declares the version it was written for and checks it with `Api::isCompatible()`. It is compatible if the major version is the same and the available version is at least the required one.
+
+| Version | MSM version | Change |
+| --- | --- | --- |
+| 1.0.0 | 1.4.22 | First version |
+
+Changes to the interface are recorded in this table and in the workbooks of both repositories.
+
+## Start: `rrze_msm_loaded`
+
+`Main::onLoaded()` fires `do_action('rrze_msm_loaded', Api $api)` on `init` (priority 5), after all MSM services are registered. The action is **not** fired if the analysis storage could not be initialised; the MSM then shows an admin notice and the subplugin stays inactive as well.
+
+A subplugin registers its callback when its main file is loaded (or on `plugins_loaded`), so it is in place before `init`:
+
+```php
+add_action('rrze_msm_loaded', [MsmNetwork\Main::class, 'start']);
+
+final class Main {
+    public static function start(\RRZE\MultisiteManager\Extension\Api $api): void {
+        if (!$api->isCompatible('1.0.0')) {
+            return; // show an admin notice of the subplugin
+        }
+        (new self($api))->register();
+    }
+}
+```
+
+If the MSM is not active, the action never fires. Check `class_exists('RRZE\MultisiteManager\Extension\Api')` if the subplugin needs to explain that in a notice.
+
+## `Api`
+
+| Method | Returns |
+| --- | --- |
+| `getVersion(): string` | `Api::VERSION` |
+| `isCompatible(string $requiredVersion): bool` | Same major version and at least the required version |
+| `getCapability(): string` | Capability of the MSM pages (`rrze_multisite_manager_access` by default) |
+| `getMenuSlug(): string` | Slug of the MSM main menu |
+| `getLogger(string $pluginSlug): Logger` | Logger that marks entries with the plugin |
+| `getInventory(): Inventory` | Read access to the inventory |
+| `acquireWorker(int $siteId = 0): ?WorkerSlot` | Slot of the shared worker budget, `null` if all are busy |
+| `acquireLock(string $key): string` | Token of a network-wide lock, `""` if held or the key is invalid |
+| `releaseLock(string $key, string $token): bool` | Releases the lock |
+| `isLocked(string $key): bool` | Whether any request holds the lock |
+
+## Widgets: `rrze_msm_extension_widgets`
+
+The filter receives an array and returns it with additional `Extension\WidgetInterface` objects:
+
+```php
+add_filter('rrze_msm_extension_widgets', [$this, 'addWidgets']);
+
+public function addWidgets(array $widgets): array {
+    $widgets[] = new ConnectionsWidget($this->api);
+    return $widgets;
+}
+```
+
+`WidgetInterface` methods:
+
+* `getId()`: unique ID matching `Config::EXTENSION_ID_PATTERN` (lower case letters, digits, `_` and `-`, 3 to 64 characters, starting with a letter). Use the plugin prefix, e.g. `msm_network_connections`.
+* `getTitle()`, `getDescription()`: translated texts. The description is shown in the info panel; `""` hides it.
+* `getAvailableWidths()`: widths, widest first, out of `full`, `half`, `third`, `quarter`. Unknown values are ignored; without a valid width the widget is shown at `full`. Follow workbook rule 12 for the default width (charts `third`, trend charts `half`, tables with more than three columns `full`, otherwise `half`).
+* `getDefaultWidth()`: width without a choice of the view or the user.
+* `render()`: content as HTML. The widget escapes every value itself (`esc_html()`, `esc_url()`, `esc_attr()`); the MSM inserts the markup unchanged inside its widget frame (title, info panel, width and move controls).
+
+Both widget lists use the filter: the dashboard (`Dashboard::getWidgetInstances()`) and the view management (`Settings::getWidgetInstances()`). A new widget therefore appears in the view management and in *All widgets*. It is not added to the views of the MSM; to preset it, bring a view of your own (next section).
+
+Rejected (with a warning `RRZE-MSM: Extension entry ignored` in the log): objects that do not implement the interface, invalid IDs, IDs of MSM widgets and duplicates. MSM widgets always take precedence. If `render()` throws, the widget shows an error notice and the exception is logged; the rest of the dashboard is not affected.
+
+Widgets are rendered on every dashboard request. `render()` reads only prepared data (options, own tables, `Inventory`) and never starts network-wide work.
+
+## Dashboard views: `rrze_msm_extension_views`
+
+A subplugin may bring one or more dashboard views and preset its widgets there. The filter returns an array of view definitions:
+
+```php
+add_filter('rrze_msm_extension_views', [$this, 'addViews']);
+
+public function addViews(array $views): array {
+    $views[] = [
+        'slug' => 'msm-network',
+        'label' => __('Network', 'rrze-msm-network'),
+        'widgets' => ['msm_network_connections', 'msm_network_queue', 'summary'],
+        'widths' => ['msm_network_connections' => 'full'],
+    ];
+    return $views;
+}
+```
+
+* `slug`: `Config::EXTENSION_ID_PATTERN`, with the plugin prefix. Slugs of the MSM views (`default`, `plugins`, `themes`, `websites`, `monitoring`, `system_environment`, `all_widgets`), slugs of views created by administrators and duplicates are rejected.
+* `label`: view name, translated.
+* `widgets`: widget IDs in display order. Widgets of the subplugin and of the MSM may be mixed; IDs that are not available are skipped.
+* `widths` (optional): widget ID => width (`full`, `half`, `third`, `quarter`) where the view differs from the widget's default width.
+
+Such a view behaves like a system view of the MSM: it appears after the MSM views and before *All widgets*, its name is fixed and it cannot be deleted. Super admins can change its widgets and widths in *Settings → Views*; that choice is kept. Widgets the subplugin adds to the definition later are added to a saved view once (the MSM stores the widget list of the definition at saving time); widgets the administrator removed stay removed. While the subplugin is inactive its view is hidden; the saved choice stays in the option and applies again after reactivation.
+
+## Pages: `rrze_msm_extension_pages`
+
+The filter returns an array of page definitions:
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `slug` | yes | Page slug, `Config::EXTENSION_ID_PATTERN`; slugs starting with `rrze-multisite-manager` belong to the MSM and are rejected |
+| `menu_title` | yes | Menu title, translated |
+| `page_title` | no | Page title; defaults to `menu_title` |
+| `callback` | yes | Callable that renders the page |
+| `super_admin_only` | no | Default `true`: only super admins see the page |
+
+`Dashboard::registerMenu()` registers the pages as submenu pages of the MSM menu on the main site with the MSM capability: for super admins directly before *Settings*, for other authorised users (only pages with `super_admin_only => false`) at the end of the menu. The pages get the MSM admin styles and scripts.
+
+The callback is responsible for everything on the page: capability check, nonces for forms, escaping. Settings of a subplugin do **not** get a page of their own; they are tabs on the MSM settings page (next section), so that all settings stay in one place (decision of the user, 17.12.2026).
+
+## Settings tabs: `rrze_msm_extension_settings_tabs`
+
+A subplugin adds one or more tabs to the MSM settings page (*Multisite Manager → Settings*, super admins only). The filter returns an array of `Extension\SettingsTabInterface` objects:
+
+```php
+add_filter('rrze_msm_extension_settings_tabs', [$this, 'addSettingsTabs']);
+
+public function addSettingsTabs(array $tabs): array {
+    $tabs[] = new ConnectionsSettingsTab();
+    return $tabs;
+}
+```
+
+`SettingsTabInterface` methods:
+
+* `getSlug()`: tab slug, `Config::EXTENSION_ID_PATTERN`, with the plugin prefix (`msm-network`). The slugs of the MSM tabs (`Config::EXTENSION_RESERVED_SETTINGS_TABS`: `general`, `monitoring`, `reporting`, `views`) and duplicates are rejected.
+* `getTitle()`: tab title, translated.
+* `renderFields()`: form fields as HTML, escaped by the subplugin. Every field name starts with the slug, e.g. `msm-network[timeout]`. Return `""` for a tab without settings form.
+* `save(array $input): bool`: stores the submitted values. `$input` is the unslashed array `$_POST[<slug>]`; it is **not** sanitized: sanitize every value. Store the values in options of the subplugin (e.g. `update_site_option('rrze_msm_network_settings', …)`), never in the MSM option. Return `false` to reject the input; the MSM then shows an error notice.
+* `renderAdditional()`: content below the form, e.g. a list of connection requests with *Confirm* and *Reject* buttons. Forms cannot be nested, so such buttons need forms of their own here, with their own nonce and capability check in their handler.
+
+The MSM adds the tabs after its own tabs and draws the form: `admin-post.php` with the action `rrze_msm_extension_settings` (`SettingsTabHandler::SAVE_ACTION`), the hidden field `extension_tab`, a nonce per tab (`rrze_msm_extension_settings_<slug>`) and the save button. On saving it checks super admin rights and the nonce before it calls `save()`, then returns to the tab with the usual success notice or the error notice. If `renderFields()`, `renderAdditional()` or `save()` throw, the tab shows an error notice and the exception is logged; the other tabs are not affected.
+
+## Processes in the monitoring: `rrze_msm_extension_processes`
+
+The filter returns rows for the tables of running and waiting processes (widgets *Running processes* and *Waiting processes*):
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `kind` | yes | Name of the process, translated, e.g. "Website clone" |
+| `state` | yes | `running` or `waiting` (`Config::EXTENSION_PROCESS_STATES`) |
+| `target` | no | What the process works on, e.g. the website name; default "Network-wide" |
+| `target_url` | no | Link of the target |
+| `kind_url` | no | Link of the process, e.g. the subplugin page |
+| `detail` | no | Additional text |
+
+URLs are passed through `esc_url_raw()`; rows without `kind` or with another state are rejected. The rows get the group `extension`; they are not counted in the capacity rows of the MSM analyses. The filter runs on every display of these widgets and must answer from stored state only.
+
+## Logging: `Logger`
+
+Subplugins log only through the MSM logger (workbook rule 13 of the MSM; logging decision of 17.12.2026). `Api::getLogger('rrze-msm-network')` returns a logger whose entries go to the rrze-log actions like those of the MSM:
+
+| Method | Channel | Written |
+| --- | --- | --- |
+| `info()` | info | only if *info logging* is enabled in the MSM settings |
+| `debug()` | info | only if info logging and *fine-grained debugging* are enabled |
+| `warning()` | warning | always |
+| `error()` | error | always |
+| `audit()` | info | always (events that must be traceable, e.g. a completed clone) |
+
+Every entry gets the context field `plugin` with the slug given to `getLogger()` (after `sanitize_key()`); a `plugin` key passed by the caller is overwritten. Start messages with the plugin prefix (`RRZE-MSM-Network: …`) so that the origin is also visible in the message itself.
+
+## Inventory: `Inventory`
+
+Read-only access to data the MSM has already collected. Nothing is computed on request; the data is as current as the last dashboard run and the last plugin/theme usage run. If the data cannot be read, the methods return empty values and log an error.
+
+| Method | Returns |
+| --- | --- |
+| `getSites(): array` | Current snapshot of every website, keyed by site ID: `site_id` plus the fields of `Config::EXTENSION_SITE_FIELDS` (`site_status`, `recorded_at`, `media_bytes`, `space_used_bytes`, `database_bytes`, `plugin_count`, `theme_count`, `user_count`, `page_count`, `post_count`, `media_count`, `custom_post_type_count`). Sizes in bytes, `null` if not measured |
+| `getNetworkSnapshot(): ?array` | Current network totals (`websites_*`, bytes, plugin and theme count), `null` before the first dashboard run |
+| `getNetworkHistory(int $limit): array` | Statistic rows of the network, oldest first, at most `Config::EXTENSION_HISTORY_MAX_ROWS` |
+| `getPluginUsage(): array` | Plugin file => number of websites using it; empty until the first complete usage run |
+| `getThemeUsage(): array` | Stylesheet => number of websites |
+| `getPluginSiteIds(string $pluginFile): array` | IDs of the websites that use the plugin |
+| `getThemeSiteIds(string $stylesheet): array` | IDs of the websites that use the theme |
+
+Names, URLs and other site properties come from WordPress (`get_site()`, `get_blog_details()`). New fields are added in minor versions; existing fields keep their name and meaning within a major version.
+
+## Shared worker budget: `WorkerSlot`
+
+Heavy background work of a subplugin (e.g. a clone job) counts towards the same limit of executing background requests as the MSM analyses (*Maximum concurrent workers* in the MSM settings). Take a slot before the work and release it in a `finally` block:
+
+```php
+$slot = $this->api->acquireWorker($siteId);
+if ($slot === null) {
+    // All slots are busy: schedule the next attempt, e.g. with the next Cron run.
+    return;
+}
+try {
+    // bounded part of the job
+} finally {
+    $slot->release();
+}
+```
+
+While the slot is held, the worker appears in the table *Live MSM workers* on the page *System load* (section *MSM storage usage*; Cron hook or request type, website) and counts in the capacity row *Executing background requests*. To show the job with its own name in the tables of running and waiting processes, report it with `rrze_msm_extension_processes`. `WorkerSlot::setSite()` names the website when a job moves on to another one. A slot is released at the end of the request at the latest, because the underlying lock belongs to the database connection.
+
+The budget limits parallelism, not the size of a single operation. Keep each step bounded and resumable, like the MSM analyses (see [Runtime state and scheduler](runtime-state.md)).
+
+## Locks
+
+`acquireLock()` uses the same connection-owned locks (`GET_LOCK`) as the MSM. Keys must match `Config::EXTENSION_ID_PATTERN`; the MSM adds `Config::EXTENSION_LOCK_PREFIX`, so extension locks never collide with MSM locks. Use the plugin prefix in the key (`msm_network_import_4`). A lock cannot be taken twice in the same request; it is released with `releaseLock()` or at the end of the request.
+
+## Tests
+
+`tests/Standalone/extension-api.php` checks every extension point promised here: version and compatibility, the action in `Main`, both widget lists, ID checks and error isolation of widgets, dashboard views (reserved slugs, order, preset, administrator changes, later added widgets, hidden but kept while inactive), settings tabs (reserved slugs, form with nonce, error isolation, permission and nonce check on saving), pages and their access, process rows, the logger (origin field and logging options), lock key checks and the fields of `Inventory::getSites()`. A change to the interface needs a matching change of this test and of this document.

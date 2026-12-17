@@ -6,7 +6,7 @@ The shared reference for persistence, Cron hooks, batches, locks, and the centra
 
 General requirements for development, builds, tests, and translations are in [Development](development.md).
 
-[Integrations and external services](integrations.md) documents optional plugin support and third-party browser links. [WordPress core hooks](wordpress-core-hooks.md) lists every core action and filter the plugin hooks into.
+[Integrations and external services](integrations.md) documents optional plugin support and third-party browser links. [Extension interface for subplugins](extension-api.md) describes the versioned hooks and classes that subplugins such as `rrze-msm-network` use instead of internal classes. [WordPress core hooks](wordpress-core-hooks.md) lists every core action and filter the plugin hooks into.
 
 ## Access model
 

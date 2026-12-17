@@ -22,6 +22,7 @@ if (!defined('ABSPATH')) {
 define('ABSPATH', __DIR__ . '/');
 require_once dirname(__DIR__, 2) . '/includes/Config.php';
 require_once dirname(__DIR__, 2) . '/includes/ViewManager.php';
+require_once dirname(__DIR__, 2) . '/includes/Extension/Registry.php';
 
 $GLOBALS['site_options'] = [];
 
@@ -33,6 +34,11 @@ function update_site_option($name, $value) {
     $GLOBALS['site_options'][$name] = $value;
 
     return true;
+}
+
+// No subplugin views in this test (Extension\Registry::getViews()).
+function apply_filters($hook, $value) {
+    return $value;
 }
 
 function __($text, $domain = '') {

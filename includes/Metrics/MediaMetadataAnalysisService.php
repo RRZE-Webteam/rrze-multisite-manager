@@ -145,6 +145,9 @@ class MediaMetadataAnalysisService {
         global $wpdb;
 
         $lastAttachmentId = (int)($state['last_attachment_id'] ?? 0);
+        // One row per attachment: a meta key stored more than once (import,
+        // migration, plugins with add_post_meta()) would otherwise multiply the
+        // row. Like get_post_meta($id, $key, true), the oldest value counts.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A bounded, site-local batch query is required for the scheduled analysis; its result is persisted with the analysis state.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -157,10 +160,15 @@ class MediaMetadataAnalysisService {
                     CASE WHEN OCTET_LENGTH(pm_metadata.meta_value) <= 262144 THEN pm_metadata.meta_value ELSE NULL END AS attachment_metadata,
                     (OCTET_LENGTH(p.post_title) > 2048 OR OCTET_LENGTH(pm_file.meta_value) > 1024 OR OCTET_LENGTH(pm_metadata.meta_value) > 262144) AS input_truncated
                 FROM {$wpdb->posts} p
-                LEFT JOIN {$wpdb->postmeta} pm_alt
-                    ON pm_alt.post_id = p.ID AND pm_alt.meta_key = '_wp_attachment_image_alt'
-                LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.post_id = p.ID AND pm_file.meta_key = '_wp_attached_file'
-                LEFT JOIN {$wpdb->postmeta} pm_metadata ON pm_metadata.post_id = p.ID AND pm_metadata.meta_key = '_wp_attachment_metadata'
+                LEFT JOIN {$wpdb->postmeta} pm_alt ON pm_alt.meta_id = (
+                    SELECT MIN(m.meta_id) FROM {$wpdb->postmeta} m WHERE m.post_id = p.ID AND m.meta_key = '_wp_attachment_image_alt'
+                )
+                LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.meta_id = (
+                    SELECT MIN(m.meta_id) FROM {$wpdb->postmeta} m WHERE m.post_id = p.ID AND m.meta_key = '_wp_attached_file'
+                )
+                LEFT JOIN {$wpdb->postmeta} pm_metadata ON pm_metadata.meta_id = (
+                    SELECT MIN(m.meta_id) FROM {$wpdb->postmeta} m WHERE m.post_id = p.ID AND m.meta_key = '_wp_attachment_metadata'
+                )
                 WHERE p.post_type = 'attachment' AND p.ID > %d
                 ORDER BY p.ID ASC
                 LIMIT %d",

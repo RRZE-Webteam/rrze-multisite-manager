@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-17T12:26:31+00:00\n"
+"POT-Creation-Date: 2026-12-17T16:26:54+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -15,9 +15,9 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. Plugin Name of the plugin
-#: rrze-multisite-manager.php includes/Config.php:506 includes/Config.php:564
-#: includes/Dashboard.php:333 includes/Dashboard.php:550
-#: includes/Settings.php:402 templates/dashboard-page.php:9
+#: rrze-multisite-manager.php includes/Config.php:539 includes/Config.php:597
+#: includes/Dashboard.php:333 includes/Dashboard.php:555
+#: includes/Settings.php:404 templates/dashboard-page.php:9
 msgid "RRZE Multisite Manager"
 msgstr "RRZE Multisite Manager"
 
@@ -88,88 +88,88 @@ msgstr ""
 "Der Zwischenstand der Analyse ist abgelaufen. Bitte eine neue Analyse "
 "starten."
 
-#: includes/Config.php:492
+#: includes/Config.php:525
 msgid "Once weekly"
 msgstr "Einmal wöchentlich"
 
-#: includes/Config.php:493
+#: includes/Config.php:526
 msgid "Twice weekly"
 msgstr "Zweimal wöchentlich"
 
-#: includes/Config.php:494
+#: includes/Config.php:527
 msgid "Once daily"
 msgstr "Einmal täglich"
 
-#: includes/Config.php:495
+#: includes/Config.php:528
 msgid "Twice daily"
 msgstr "Zweimal täglich"
 
-#: includes/Config.php:496
+#: includes/Config.php:529
 msgid "Four times daily"
 msgstr "Viermal täglich"
 
-#: includes/Config.php:565 includes/Dashboard.php:334
-#: includes/Dashboard.php:551 includes/Dashboard.php:572
+#: includes/Config.php:598 includes/Dashboard.php:334
+#: includes/Dashboard.php:556 includes/Dashboard.php:577
 msgid "Multisite Manager"
 msgstr "Multisite Manager"
 
-#: includes/Config.php:598 includes/Dashboard.php:408
-#: includes/Dashboard.php:409 includes/Settings.php:3528
+#: includes/Config.php:631 includes/Dashboard.php:408
+#: includes/Dashboard.php:409 includes/Settings.php:3543
 #: includes/WebsiteStatusReportService.php:544
 #: includes/WebsiteStatusReportService.php:562
 #: includes/Widgets/Widgets.php:1396 includes/Widgets/Widgets.php:1482
 msgid "Dashboard"
 msgstr "Dashboard"
 
-#: includes/Config.php:599
+#: includes/Config.php:632
 msgid "Settings for dashboard widgets and activity metrics."
 msgstr "Einstellungen für Dashboard-Widgets und Aktivitätsauswertungen."
 
-#: includes/Config.php:603 includes/Dashboard.php:499
-#: includes/Dashboard.php:500 includes/Dashboard.php:876
+#: includes/Config.php:636 includes/Dashboard.php:499
+#: includes/Dashboard.php:500 includes/Dashboard.php:881
 #: includes/Widgets/SiteOverviewWidget.php:141
 #: includes/Widgets/SummaryWidget.php:48 templates/site-details-page.php:105
 #: templates/site-details-page.php:246
 msgid "Users"
 msgstr "Benutzer"
 
-#: includes/Config.php:604
+#: includes/Config.php:637
 msgid "Default display settings for the network-wide user list."
 msgstr "Standard-Anzeigeeinstellungen für die netzwerkweite Benutzerliste."
 
-#: includes/Config.php:608 includes/Dashboard.php:518
-#: includes/Dashboard.php:519 includes/Settings.php:1798
-#: includes/Settings.php:2246 includes/Settings.php:2285
-#: includes/ViewManager.php:343
+#: includes/Config.php:641 includes/Dashboard.php:518
+#: includes/Dashboard.php:519 includes/Settings.php:1808
+#: includes/Settings.php:2261 includes/Settings.php:2300
+#: includes/ViewManager.php:435
 msgid "Monitoring"
 msgstr "Monitoring"
 
-#: includes/Config.php:609
+#: includes/Config.php:642
 msgid "Settings for technical reachability and availability checks."
 msgstr ""
 "Einstellungen für technische Erreichbarkeits- und Verfügbarkeitsprüfungen."
 
-#: includes/Config.php:613
+#: includes/Config.php:646
 msgid "Website Status Report"
 msgstr "Website-Statusbericht"
 
-#: includes/Config.php:614
+#: includes/Config.php:647
 msgid "Settings for the central website status report."
 msgstr "Einstellungen für den zentralen Website-Statusbericht."
 
-#: includes/Config.php:618
+#: includes/Config.php:651
 msgid "Debugging"
 msgstr "Fehlerdiagnose"
 
-#: includes/Config.php:619
+#: includes/Config.php:652
 msgid "Optional logging for background processes."
 msgstr "Optionale Protokollierung für Hintergrundprozesse."
 
-#: includes/Config.php:626
+#: includes/Config.php:659
 msgid "Default number of rows in output tables"
 msgstr "Standardanzahl Zeilen von Ausgabetabellen"
 
-#: includes/Config.php:627
+#: includes/Config.php:660
 msgid ""
 "Default value N for site tables in the dashboard. This value also appears in "
 "the selector above the table."
@@ -177,11 +177,11 @@ msgstr ""
 "Standardwert N für Site-Tabellen im Dashboard. Dieser Wert erscheint auch in "
 "der Auswahl über der Tabelle."
 
-#: includes/Config.php:634
+#: includes/Config.php:667
 msgid "Months until inactivity highlight"
 msgstr "Monate bis Inaktiv-Hervorhebung"
 
-#: includes/Config.php:635
+#: includes/Config.php:668
 msgid ""
 "After how many months without new posts, pages, or media a site is "
 "highlighted in the long inactivity widget."
@@ -189,11 +189,11 @@ msgstr ""
 "Ab wie vielen Monaten ohne neue Posts, Pages oder Medien eine Site im Widget "
 "für lange Nichtnutzung hervorgehoben wird."
 
-#: includes/Config.php:644
+#: includes/Config.php:677
 msgid "Orphaned accounts: minimum account age (months)"
 msgstr "Verwaiste Accounts: Mindestalter des Kontos (Monate)"
 
-#: includes/Config.php:645
+#: includes/Config.php:678
 msgid ""
 "Only users without website assignment who registered at least this many "
 "months ago count as orphaned. The filter is offered while Wordfence is "
@@ -204,11 +204,11 @@ msgstr ""
 "solange Wordfence aktiv ist oder Aktivitätsdaten des früheren Plugins rrze-"
 "netzwerk-audit vorhanden sind."
 
-#: includes/Config.php:653
+#: includes/Config.php:686
 msgid "Orphaned accounts: months since last login"
 msgstr "Verwaiste Accounts: Monate seit der letzten Anmeldung"
 
-#: includes/Config.php:654
+#: includes/Config.php:687
 msgid ""
 "Users whose last login recorded by Wordfence and whose last activity "
 "recorded by the former rrze-netzwerk-audit plugin are longer ago than this, "
@@ -218,20 +218,20 @@ msgstr ""
 "früheren Plugin rrze-netzwerk-audit erfasste letzte Aktivität länger "
 "zurückliegen oder nie erfasst wurden, gelten als verwaist."
 
-#: includes/Config.php:664
+#: includes/Config.php:697
 msgid "Enable reporting"
 msgstr "Berichterstellung aktivieren"
 
-#: includes/Config.php:665
+#: includes/Config.php:698
 msgid "Creates a centrally scheduled email report for website statuses."
 msgstr "Erstellt einen zentral geplanten E-Mail-Bericht zu Website-Status."
 
-#: includes/Config.php:671 includes/Settings.php:1975
-#: includes/Settings.php:2023
+#: includes/Config.php:704 includes/Settings.php:1990
+#: includes/Settings.php:2038
 msgid "Cycle"
 msgstr "Zyklus"
 
-#: includes/Config.php:672
+#: includes/Config.php:705
 msgid ""
 "For monthly reports, the report is sent on the first selected weekday of "
 "each month."
@@ -239,57 +239,57 @@ msgstr ""
 "Bei monatlichen Berichten wird der Bericht am ersten ausgewählten Wochentag "
 "jedes Monats versendet."
 
-#: includes/Config.php:676 includes/Config.php:736
+#: includes/Config.php:709 includes/Config.php:769
 #: includes/Widgets/HistoryChartWidget.php:250
 msgid "Weekly"
 msgstr "Wöchentlich"
 
-#: includes/Config.php:677
+#: includes/Config.php:710
 msgid "Every two weeks"
 msgstr "Alle zwei Wochen"
 
-#: includes/Config.php:678 includes/Config.php:737
+#: includes/Config.php:711 includes/Config.php:770
 #: includes/Widgets/HistoryChartWidget.php:251
 msgid "Monthly"
 msgstr "Monatlich"
 
-#: includes/Config.php:683
+#: includes/Config.php:716
 msgid "Weekday"
 msgstr "Wochentag"
 
-#: includes/Config.php:687
+#: includes/Config.php:720
 msgid "Sunday"
 msgstr "Sonntag"
 
-#: includes/Config.php:688
+#: includes/Config.php:721
 msgid "Monday"
 msgstr "Montag"
 
-#: includes/Config.php:689
+#: includes/Config.php:722
 msgid "Tuesday"
 msgstr "Dienstag"
 
-#: includes/Config.php:690
+#: includes/Config.php:723
 msgid "Wednesday"
 msgstr "Mittwoch"
 
-#: includes/Config.php:691
+#: includes/Config.php:724
 msgid "Thursday"
 msgstr "Donnerstag"
 
-#: includes/Config.php:692
+#: includes/Config.php:725
 msgid "Friday"
 msgstr "Freitag"
 
-#: includes/Config.php:693
+#: includes/Config.php:726
 msgid "Saturday"
 msgstr "Samstag"
 
-#: includes/Config.php:698
+#: includes/Config.php:731
 msgid "Earliest sending time"
 msgstr "Früheste Sendezeit"
 
-#: includes/Config.php:699
+#: includes/Config.php:732
 msgid ""
 "The report is sent by the next WordPress Cron run at or after this local "
 "time."
@@ -297,30 +297,30 @@ msgstr ""
 "Der Bericht wird beim nächsten WordPress-Cron-Lauf ab dieser lokalen Uhrzeit "
 "versendet."
 
-#: includes/Config.php:705
+#: includes/Config.php:738
 msgid "Recipient email address"
 msgstr "Empfänger-E-Mail-Adresse"
 
-#: includes/Config.php:706
+#: includes/Config.php:739
 msgid "Defaults to the network administrator email address."
 msgstr ""
 "Standardmäßig wird die E-Mail-Adresse der Netzwerkadministration verwendet."
 
-#: includes/Config.php:712
+#: includes/Config.php:745
 msgid "Mail subject"
 msgstr "E-Mail-Betreff"
 
-#: includes/Config.php:713
+#: includes/Config.php:746
 msgid "Defaults to the network domain. You can adjust the subject as needed."
 msgstr ""
 "Standardmäßig wird die Netzwerk-Domain verwendet. Der Betreff kann bei "
 "Bedarf angepasst werden."
 
-#: includes/Config.php:721
+#: includes/Config.php:754
 msgid "Metrics cycle"
 msgstr "Metriken-Zyklus"
 
-#: includes/Config.php:722
+#: includes/Config.php:755
 msgid ""
 "How often the centrally scheduled metrics collection starts. Internal batch "
 "continuations are not affected."
@@ -328,11 +328,11 @@ msgstr ""
 "Wie oft die zentral geplante Metrik-Erfassung startet. Interne Batch-"
 "Fortsetzungen sind davon nicht betroffen."
 
-#: includes/Config.php:729
+#: includes/Config.php:762
 msgid "Dashboard metrics history cycle"
 msgstr "Zyklus der Dashboard-Metrikstatistik"
 
-#: includes/Config.php:730
+#: includes/Config.php:763
 msgid ""
 "How often current dashboard metric snapshots are retained as historical "
 "statistics. Current snapshots are always kept separately."
@@ -340,19 +340,19 @@ msgstr ""
 "Wie häufig aktuelle Dashboard-Metrik-Snapshots als historische Statistik "
 "aufbewahrt werden. Aktuelle Snapshots werden immer getrennt gespeichert."
 
-#: includes/Config.php:734
+#: includes/Config.php:767
 msgid "Disabled (keep existing statistics)"
 msgstr "Deaktiviert (vorhandene Statistiken behalten)"
 
-#: includes/Config.php:735 includes/Widgets/HistoryChartWidget.php:249
+#: includes/Config.php:768 includes/Widgets/HistoryChartWidget.php:249
 msgid "Daily"
 msgstr "Täglich"
 
-#: includes/Config.php:742
+#: includes/Config.php:775
 msgid "Keep dashboard metric statistics"
 msgstr "Dashboard-Metrikstatistik aufbewahren"
 
-#: includes/Config.php:743
+#: includes/Config.php:776
 msgid ""
 "Historical statistics older than this are deleted in small steps by the "
 "statistics run. Current snapshots of deleted websites are removed by the "
@@ -362,35 +362,35 @@ msgstr ""
 "Schritten. Derselbe Lauf entfernt die aktuellen Momentaufnahmen gelöschter "
 "Websites. Ohne Statistikzyklus wird nichts gelöscht."
 
-#: includes/Config.php:747
+#: includes/Config.php:780
 msgid "6 months"
 msgstr "6 Monate"
 
-#: includes/Config.php:748
+#: includes/Config.php:781
 msgid "12 months"
 msgstr "12 Monate"
 
-#: includes/Config.php:749
+#: includes/Config.php:782
 msgid "24 months"
 msgstr "24 Monate"
 
-#: includes/Config.php:750
+#: includes/Config.php:783
 msgid "36 months"
 msgstr "36 Monate"
 
-#: includes/Config.php:751
+#: includes/Config.php:784
 msgid "60 months"
 msgstr "60 Monate"
 
-#: includes/Config.php:752
+#: includes/Config.php:785
 msgid "Unlimited"
 msgstr "Unbegrenzt"
 
-#: includes/Config.php:757
+#: includes/Config.php:790
 msgid "Plugin and theme usage cycle"
 msgstr "Nutzungsrhythmus für Plugins und Themes"
 
-#: includes/Config.php:758
+#: includes/Config.php:791
 msgid ""
 "How often the central index records which websites use each plugin and "
 "theme. Detail pages read this index instead of checking every website live."
@@ -399,11 +399,11 @@ msgstr ""
 "verwenden. Detailseiten lesen diesen Index, statt jede Website live zu "
 "prüfen."
 
-#: includes/Config.php:765
+#: includes/Config.php:798
 msgid "Websites per step (dashboard metrics and usage index)"
 msgstr "Websites pro Schritt (Dashboard-Metriken und Nutzungsindex)"
 
-#: includes/Config.php:766
+#: includes/Config.php:799
 msgid ""
 "Number of websites processed in each step of the dashboard metrics and of "
 "the plugin and theme usage index. Larger values complete a network pass "
@@ -413,45 +413,45 @@ msgstr ""
 "Theme-Nutzungsindex verarbeitet werden. Größere Werte schließen einen "
 "Netzwerkdurchlauf schneller ab, erhöhen aber die Last je Cron-Anfrage."
 
-#: includes/Config.php:774
+#: includes/Config.php:807
 msgid "Small storage-analysis batch cycle"
 msgstr "Zyklus des kleinen Speicheranalyse-Sammelbatches"
 
-#: includes/Config.php:775
+#: includes/Config.php:808
 msgid "How often the central small storage-analysis batch is run."
 msgstr ""
 "Wie häufig der zentrale kleine Speicheranalyse-Sammelbatch ausgeführt wird."
 
-#: includes/Config.php:782
+#: includes/Config.php:815
 msgid "Medium storage-analysis batch cycle"
 msgstr "Zyklus des mittleren Speicheranalyse-Sammelbatches"
 
-#: includes/Config.php:783
+#: includes/Config.php:816
 msgid "How often the central medium storage-analysis batch is run."
 msgstr ""
 "Wie häufig der zentrale mittlere Speicheranalyse-Sammelbatch ausgeführt wird."
 
-#: includes/Config.php:790
+#: includes/Config.php:823
 msgid "Large storage-analysis batch cycle"
 msgstr "Zyklus des großen Speicheranalyse-Batchs"
 
-#: includes/Config.php:791
+#: includes/Config.php:824
 msgid "How often the central large storage-analysis batch is run."
 msgstr "Wie häufig der zentrale große Speicheranalyse-Batch ausgeführt wird."
 
-#: includes/Config.php:798
+#: includes/Config.php:831
 msgid "Individual storage-analysis cycle"
 msgstr "Zyklus der einzelnen Speicheranalyse"
 
-#: includes/Config.php:799
+#: includes/Config.php:832
 msgid "How often individually scheduled storage analyses are run."
 msgstr "Wie häufig einzeln geplante Speicheranalysen ausgeführt werden."
 
-#: includes/Config.php:806
+#: includes/Config.php:839
 msgid "Media threshold for small storage-analysis batches"
 msgstr "Medienschwelle für kleine Speicheranalyse-Sammelbatches"
 
-#: includes/Config.php:807
+#: includes/Config.php:840
 msgid ""
 "Websites at or below this number of media attachments are assigned to the "
 "small shared batch, unless their last successful active runtime exceeds its "
@@ -461,11 +461,11 @@ msgstr ""
 "Sammelbatch zugeordnet, sofern ihre letzte erfolgreiche aktive Laufzeit die "
 "Schwelle nicht überschreitet."
 
-#: includes/Config.php:815
+#: includes/Config.php:848
 msgid "Media threshold for medium storage-analysis batches"
 msgstr "Medienschwelle für mittlere Speicheranalyse-Sammelbatches"
 
-#: includes/Config.php:816
+#: includes/Config.php:849
 msgid ""
 "Websites above the small-batch threshold and at or below this value are "
 "assigned to the medium shared batch, unless their last successful active "
@@ -475,11 +475,11 @@ msgstr ""
 "werden dem mittleren Sammelbatch zugeordnet, sofern ihre letzte erfolgreiche "
 "aktive Laufzeit die Schwelle nicht überschreitet."
 
-#: includes/Config.php:824
+#: includes/Config.php:857
 msgid "Media threshold for large storage-analysis batches"
 msgstr "Medienschwelle für große Speicheranalyse-Batches"
 
-#: includes/Config.php:825
+#: includes/Config.php:858
 msgid ""
 "Websites above the medium-batch threshold and at or below this value are "
 "assigned to the large shared batch, unless their last successful active "
@@ -489,13 +489,13 @@ msgstr ""
 "diesem Wert werden dem großen Sammelbatch zugeordnet, sofern ihre letzte "
 "erfolgreiche aktive Laufzeit dessen Schwelle nicht überschreitet."
 
-#: includes/Config.php:833
+#: includes/Config.php:866
 msgid "Active runtime threshold for small storage-analysis batches in seconds"
 msgstr ""
 "Schwelle der aktiven Laufzeit für kleine Speicheranalyse-Sammelbatches in "
 "Sekunden"
 
-#: includes/Config.php:834
+#: includes/Config.php:867
 msgid ""
 "A website above this active runtime is moved from the small to the medium "
 "shared batch after a successful complete run."
@@ -503,13 +503,13 @@ msgstr ""
 "Eine Website oberhalb dieser aktiven Laufzeit wird nach einem erfolgreichen "
 "vollständigen Lauf vom kleinen in den mittleren Sammelbatch verschoben."
 
-#: includes/Config.php:842
+#: includes/Config.php:875
 msgid "Active runtime threshold for medium storage-analysis batches in seconds"
 msgstr ""
 "Schwelle der aktiven Laufzeit für mittlere Speicheranalyse-Sammelbatches in "
 "Sekunden"
 
-#: includes/Config.php:843
+#: includes/Config.php:876
 msgid ""
 "A website above this active runtime is moved from the medium to the large "
 "shared batch after a successful complete run."
@@ -517,12 +517,12 @@ msgstr ""
 "Eine Website oberhalb dieser aktiven Laufzeit wird nach einem erfolgreichen "
 "vollständigen Lauf vom mittleren in den großen Sammelbatch verschoben."
 
-#: includes/Config.php:851
+#: includes/Config.php:884
 msgid "Active runtime threshold for large storage-analysis batches in seconds"
 msgstr ""
 "Schwelle der aktiven Laufzeit für große Speicheranalyse-Batches in Sekunden"
 
-#: includes/Config.php:852
+#: includes/Config.php:885
 msgid ""
 "A website above this active runtime is moved from the large shared batch to "
 "an individual task after a successful complete run."
@@ -530,11 +530,11 @@ msgstr ""
 "Eine Website oberhalb dieser aktiven Laufzeit wird nach einem erfolgreichen "
 "vollständigen Lauf vom großen Sammelbatch zu einem Einzelauftrag verschoben."
 
-#: includes/Config.php:860
+#: includes/Config.php:893
 msgid "Media attachments per index step in medium storage analyses"
 msgstr "Medienanhänge pro Indexschritt in mittleren Speicheranalysen"
 
-#: includes/Config.php:861
+#: includes/Config.php:894
 msgid ""
 "Allowed values: 10 to 300. The default of 150 reduces Cron continuations "
 "where processing remains fast."
@@ -542,11 +542,11 @@ msgstr ""
 "Zulässige Werte: 10 bis 300. Der Standardwert 150 verringert Cron-"
 "Fortsetzungen, wenn die Verarbeitung schnell bleibt."
 
-#: includes/Config.php:869
+#: includes/Config.php:902
 msgid "Index segments written per step in medium storage analyses"
 msgstr "Indexsegmente pro Schritt in mittleren Speicheranalysen"
 
-#: includes/Config.php:870
+#: includes/Config.php:903
 msgid ""
 "Allowed values: 8 to 192. The default of 96 reduces Cron continuations where "
 "database writes remain fast."
@@ -554,11 +554,11 @@ msgstr ""
 "Zulässige Werte: 8 bis 192. Der Standardwert 96 verringert Cron-"
 "Fortsetzungen, wenn Datenbankschreibvorgänge schnell bleiben."
 
-#: includes/Config.php:878
+#: includes/Config.php:911
 msgid "Media attachments per index step in shared storage analyses"
 msgstr "Medienanhänge pro Indexschritt in Sammelbatch-Speicheranalysen"
 
-#: includes/Config.php:879
+#: includes/Config.php:912
 msgid ""
 "Allowed values: 5 to 150. The default of 75 reduces Cron continuations for "
 "small shared batches."
@@ -566,11 +566,11 @@ msgstr ""
 "Zulässige Werte: 5 bis 150. Der Standardwert 75 verringert Cron-"
 "Fortsetzungen für kleine Sammelbatches."
 
-#: includes/Config.php:887
+#: includes/Config.php:920
 msgid "Index segments written per step in shared storage analyses"
 msgstr "Indexsegmente pro Schritt in Sammelbatch-Speicheranalysen"
 
-#: includes/Config.php:888
+#: includes/Config.php:921
 msgid ""
 "Allowed values: 4 to 128. The default of 64 reduces Cron continuations for "
 "small shared batches."
@@ -578,11 +578,11 @@ msgstr ""
 "Zulässige Werte: 4 bis 128. Der Standardwert 64 verringert Cron-"
 "Fortsetzungen für kleine Sammelbatches."
 
-#: includes/Config.php:896
+#: includes/Config.php:929
 msgid "Media attachments per index step in individual storage analyses"
 msgstr "Medienanhänge pro Indexschritt in Einzelauftrags-Speicheranalysen"
 
-#: includes/Config.php:897
+#: includes/Config.php:930
 msgid ""
 "Allowed values: 25 to 1000. The default of 500 reduces Cron continuations "
 "for individual tasks."
@@ -590,11 +590,11 @@ msgstr ""
 "Zulässige Werte: 25 bis 1000. Der Standardwert 500 verringert Cron-"
 "Fortsetzungen für Einzelaufträge."
 
-#: includes/Config.php:905
+#: includes/Config.php:938
 msgid "Media attachments per index step in large storage analyses"
 msgstr "Medienanhänge je Indexschritt in großen Speicheranalysen"
 
-#: includes/Config.php:906
+#: includes/Config.php:939
 msgid ""
 "Allowed values: 25 to 600. The default of 300 reduces Cron continuations for "
 "large shared batches."
@@ -602,11 +602,11 @@ msgstr ""
 "Zulässige Werte: 25 bis 600. Der Standardwert 300 verringert Cron-"
 "Fortsetzungen für große Sammelbatches."
 
-#: includes/Config.php:914
+#: includes/Config.php:947
 msgid "Index segments written per step in large storage analyses"
 msgstr "Je Schritt geschriebene Indexsegmente in großen Speicheranalysen"
 
-#: includes/Config.php:915
+#: includes/Config.php:948
 msgid ""
 "Allowed values: 8 to 256. The default of 128 reduces continuation requests "
 "for large shared batches."
@@ -614,11 +614,11 @@ msgstr ""
 "Zulässige Werte: 8 bis 256. Der Standardwert 128 verringert Fortsetzungs-"
 "Anfragen für große Sammelbatches."
 
-#: includes/Config.php:923
+#: includes/Config.php:956
 msgid "Index segments written per step in individual storage analyses"
 msgstr "Indexsegmente pro Schritt in Einzelauftrags-Speicheranalysen"
 
-#: includes/Config.php:924
+#: includes/Config.php:957
 msgid ""
 "Allowed values: 8 to 256. The default of 128 reduces Cron continuations for "
 "individual tasks."
@@ -626,11 +626,11 @@ msgstr ""
 "Zulässige Werte: 8 bis 256. Der Standardwert 128 verringert Cron-"
 "Fortsetzungen für Einzelaufträge."
 
-#: includes/Config.php:932
+#: includes/Config.php:965
 msgid "Maximum concurrent background processes"
 msgstr "Maximale Anzahl gleichzeitiger Hintergrundprozesse"
 
-#: includes/Config.php:933
+#: includes/Config.php:966
 msgid ""
 "Shared network-wide limit for storage analyses, shortcode and block "
 "analyses, plugin and theme usage collection and dashboard metrics. "
@@ -644,47 +644,47 @@ msgstr ""
 "einen PHP-Worker und eine Datenbankverbindung. Standard: 3. Erlaubte Werte: "
 "1 bis 16. Wartende Aufgaben werden automatisch fortgesetzt."
 
-#: includes/Config.php:941
+#: includes/Config.php:974
 msgid "Small shortcode and block analysis batch cycle"
 msgstr "Intervall des kleinen Shortcode- und Blockanalyse-Batches"
 
-#: includes/Config.php:942
+#: includes/Config.php:975
 msgid "How often the central batch for small content inventories is run."
 msgstr ""
 "Wie häufig der zentrale Batch für kleine Inhaltsbestände ausgeführt wird."
 
-#: includes/Config.php:949
+#: includes/Config.php:982
 msgid "Medium shortcode and block analysis batch cycle"
 msgstr "Intervall des mittleren Shortcode- und Blockanalyse-Batches"
 
-#: includes/Config.php:950
+#: includes/Config.php:983
 msgid "How often the central batch for medium content inventories is run."
 msgstr ""
 "Wie häufig der zentrale Batch für mittlere Inhaltsbestände ausgeführt wird."
 
-#: includes/Config.php:957
+#: includes/Config.php:990
 msgid "Large shortcode and block analysis batch cycle"
 msgstr "Intervall des großen Shortcode- und Blockanalyse-Batches"
 
-#: includes/Config.php:958
+#: includes/Config.php:991
 msgid "How often the central batch for large content inventories is run."
 msgstr ""
 "Wie häufig der zentrale Batch für große Inhaltsbestände ausgeführt wird."
 
-#: includes/Config.php:965
+#: includes/Config.php:998
 msgid "Individual shortcode and block analysis cycle"
 msgstr "Intervall einzelner Shortcode- und Blockanalysen"
 
-#: includes/Config.php:966
+#: includes/Config.php:999
 msgid "How often individually scheduled shortcode and block analyses are run."
 msgstr ""
 "Wie häufig einzeln geplante Shortcode- und Blockanalysen ausgeführt werden."
 
-#: includes/Config.php:973
+#: includes/Config.php:1006
 msgid "Post and page threshold for the small content-analysis batch"
 msgstr "Beitrags- und Seitengrenze für den kleinen Inhaltsanalyse-Batch"
 
-#: includes/Config.php:974
+#: includes/Config.php:1007
 msgid ""
 "Websites at or below this combined number of posts and pages initially enter "
 "the small shared batch."
@@ -692,11 +692,11 @@ msgstr ""
 "Websites mit höchstens dieser Gesamtzahl an Beiträgen und Seiten werden "
 "zunächst dem kleinen gemeinsamen Batch zugeordnet."
 
-#: includes/Config.php:982
+#: includes/Config.php:1015
 msgid "Post and page threshold for the medium content-analysis batch"
 msgstr "Beitrags- und Seitengrenze für den mittleren Inhaltsanalyse-Batch"
 
-#: includes/Config.php:983
+#: includes/Config.php:1016
 msgid ""
 "Websites above the small threshold and at or below this combined number of "
 "posts and pages initially enter the medium shared batch. Larger websites "
@@ -706,11 +706,11 @@ msgstr ""
 "Beiträgen und Seiten werden zunächst dem mittleren gemeinsamen Batch "
 "zugeordnet. Größere Websites kommen in den großen Batch."
 
-#: includes/Config.php:991
+#: includes/Config.php:1024
 msgid "Post and page threshold for the large content-analysis batch"
 msgstr "Beitrags- und Seitengrenze für den großen Inhaltsanalyse-Batch"
 
-#: includes/Config.php:992
+#: includes/Config.php:1025
 msgid ""
 "Websites above the medium threshold and at or below this combined number of "
 "posts and pages initially enter the large shared batch. Larger websites use "
@@ -720,13 +720,13 @@ msgstr ""
 "an Beiträgen und Seiten werden zunächst dem großen gemeinsamen Batch "
 "zugeordnet. Größere Websites erhalten einen Einzelauftrag."
 
-#: includes/Config.php:1000
+#: includes/Config.php:1033
 msgid ""
 "Active runtime threshold for the small content-analysis batch in seconds"
 msgstr ""
 "Grenze der aktiven Laufzeit für den kleinen Inhaltsanalyse-Batch in Sekunden"
 
-#: includes/Config.php:1001
+#: includes/Config.php:1034
 msgid ""
 "After a successful run, a website above this active runtime is assigned at "
 "least to the medium batch."
@@ -734,14 +734,14 @@ msgstr ""
 "Nach einem erfolgreichen Lauf wird eine Website oberhalb dieser aktiven "
 "Laufzeit mindestens dem mittleren Batch zugeordnet."
 
-#: includes/Config.php:1009
+#: includes/Config.php:1042
 msgid ""
 "Active runtime threshold for the medium content-analysis batch in seconds"
 msgstr ""
 "Grenze der aktiven Laufzeit für den mittleren Inhaltsanalyse-Batch in "
 "Sekunden"
 
-#: includes/Config.php:1010
+#: includes/Config.php:1043
 msgid ""
 "After a successful run, a website above this active runtime is assigned to "
 "the large batch."
@@ -749,13 +749,13 @@ msgstr ""
 "Nach einem erfolgreichen Lauf wird eine Website oberhalb dieser aktiven "
 "Laufzeit dem großen Batch zugeordnet."
 
-#: includes/Config.php:1018
+#: includes/Config.php:1051
 msgid ""
 "Active runtime threshold for the large content-analysis batch in seconds"
 msgstr ""
 "Grenze der aktiven Laufzeit für den großen Inhaltsanalyse-Batch in Sekunden"
 
-#: includes/Config.php:1019
+#: includes/Config.php:1052
 msgid ""
 "After a successful run, a website above this active runtime is assigned to "
 "an individual schedule."
@@ -763,11 +763,11 @@ msgstr ""
 "Nach einem erfolgreichen Lauf erhält eine Website oberhalb dieser aktiven "
 "Laufzeit einen Einzelauftrag."
 
-#: includes/Config.php:1027
+#: includes/Config.php:1060
 msgid "Editor access to the analyses of their website"
 msgstr "Zugang für Redakteure zu den Analysen ihrer Website"
 
-#: includes/Config.php:1028
+#: includes/Config.php:1061
 msgid ""
 "Editors see the storage analysis and the shortcode and block analysis of "
 "their website under Tools. In the storage analysis they see only media "
@@ -781,11 +781,11 @@ msgstr ""
 "Recht dazu haben; die Shortcode- und Blockanalyse können sie nur ansehen. "
 "Autoren erhalten keinen Zugang."
 
-#: includes/Config.php:1034
+#: includes/Config.php:1067
 msgid "Show analysis request notice on the websites"
 msgstr "Hinweis zur Analyseanfrage auf den Websites anzeigen"
 
-#: includes/Config.php:1035
+#: includes/Config.php:1068
 msgid ""
 "When a website has neither a saved result nor a planned storage or shortcode-"
 "and-block analysis, show local administrators and editors (with editor "
@@ -799,11 +799,11 @@ msgstr ""
 "die Analyse per E-Mail anfragen können. Der Hinweis löst nichts aus. Ist die "
 "Option aus, wird die betreffende Werkzeuge-Seite stattdessen ausgeblendet."
 
-#: includes/Config.php:1041
+#: includes/Config.php:1074
 msgid "Email address for analysis requests"
 msgstr "E-Mail-Adresse für Analyseanfragen"
 
-#: includes/Config.php:1042
+#: includes/Config.php:1075
 msgid ""
 "Shown in the request notice on the websites. Defaults to the network "
 "administrator email address."
@@ -811,12 +811,12 @@ msgstr ""
 "Wird im Hinweis zur Analyseanfrage auf den Websites angezeigt. Standard ist "
 "die E-Mail-Adresse des Netzwerk-Administrators."
 
-#: includes/Config.php:1048
+#: includes/Config.php:1081
 msgid "Maximum active runtime for small storage-analysis batches in minutes"
 msgstr ""
 "Maximale aktive Laufzeit für kleine Speicheranalyse-Sammelbatches in Minuten"
 
-#: includes/Config.php:1049
+#: includes/Config.php:1082
 msgid ""
 "Limits active processing time across short scheduled steps for each "
 "individual website in the small batch, not for the entire batch. Waiting for "
@@ -826,13 +826,13 @@ msgstr ""
 "einzelne Website im kleinen Sammelbatch, nicht für den gesamten Batch. "
 "Wartezeit auf Cron oder Analysekapazität zählt nicht."
 
-#: includes/Config.php:1057
+#: includes/Config.php:1090
 msgid "Maximum active runtime for medium storage-analysis batches in minutes"
 msgstr ""
 "Maximale aktive Laufzeit für mittlere Speicheranalyse-Sammelbatches in "
 "Minuten"
 
-#: includes/Config.php:1058
+#: includes/Config.php:1091
 msgid ""
 "Limits active processing time across short scheduled steps for each "
 "individual website in the medium batch, not for the entire batch. Waiting "
@@ -842,11 +842,11 @@ msgstr ""
 "einzelne Website im mittleren Sammelbatch, nicht für den gesamten Batch. "
 "Wartezeit auf Cron oder Analysekapazität zählt nicht."
 
-#: includes/Config.php:1066
+#: includes/Config.php:1099
 msgid "Maximum active runtime for individual storage analyses in minutes"
 msgstr "Maximale aktive Laufzeit für einzelne Speicheranalysen in Minuten"
 
-#: includes/Config.php:1067
+#: includes/Config.php:1100
 msgid ""
 "Limits active processing time across short scheduled steps for individual "
 "websites. Waiting for Cron or analysis capacity does not count. Values up to "
@@ -856,11 +856,11 @@ msgstr ""
 "einzelne Websites. Wartezeit auf Cron oder Analysekapazität zählt nicht. "
 "Werte bis zu zwölf Stunden sind zulässig."
 
-#: includes/Config.php:1075
+#: includes/Config.php:1108
 msgid "Maximum active runtime for large storage-analysis batches in minutes"
 msgstr "Maximale aktive Laufzeit für große Speicheranalyse-Batches in Minuten"
 
-#: includes/Config.php:1076
+#: includes/Config.php:1109
 msgid ""
 "Limits active processing time across short scheduled steps for each "
 "individual website in the large batch. Waiting for Cron does not count."
@@ -868,11 +868,11 @@ msgstr ""
 "Begrenzt die aktive Verarbeitungszeit über kurze geplante Schritte für jede "
 "einzelne Website im großen Batch. Wartezeiten auf Cron zählen nicht."
 
-#: includes/Config.php:1084
+#: includes/Config.php:1117
 msgid "Plugin folders in the uploads directory"
 msgstr "Plugin-Ordner im Upload-Verzeichnis"
 
-#: includes/Config.php:1085
+#: includes/Config.php:1118
 msgid ""
 "Folders that plugins create in the uploads directory of a website for their "
 "own files. The storage analysis assigns their files to the plugin instead of "
@@ -886,11 +886,11 @@ msgstr ""
 "Plugin auf der Website nicht aktiv ist; Editionen wie „-pro“ oder „-lite“ "
 "zählen als das Plugin. Ein Plugin je Ordner; leere Zeilen werden ignoriert."
 
-#: includes/Config.php:1091
+#: includes/Config.php:1124
 msgid "Maximum number of files for the orphan check"
 msgstr "Maximale Dateianzahl für die Verwaist-Prüfung"
 
-#: includes/Config.php:1092
+#: includes/Config.php:1125
 msgid ""
 "Only the largest potentially orphaned files up to this limit are checked for "
 "references in post and page content. The total number of detected files "
@@ -900,11 +900,11 @@ msgstr ""
 "Verweise in Beitrags- und Seiteninhalten geprüft. Die Gesamtzahl erkannter "
 "Dateien bleibt sichtbar."
 
-#: includes/Config.php:1100
+#: includes/Config.php:1133
 msgid "Maximum shortcode and block analysis runtime in minutes"
 msgstr "Maximale Laufzeit der Shortcode- und Blockanalyse in Minuten"
 
-#: includes/Config.php:1101
+#: includes/Config.php:1134
 msgid ""
 "This limit applies to active PHP processing across resumable shortcode and "
 "block analysis steps. Waiting for the next Cron request does not count."
@@ -913,11 +913,11 @@ msgstr ""
 "fortsetzbaren Schritte der Shortcode- und Blockanalyse hinweg. Wartezeiten "
 "auf die nächste Cron-Anfrage werden nicht gezählt."
 
-#: includes/Config.php:1109
+#: includes/Config.php:1142
 msgid "Maximum input size per post content (KiB)"
 msgstr "Maximale Eingabegröße je Beitragsinhalt (KiB)"
 
-#: includes/Config.php:1110
+#: includes/Config.php:1143
 msgid ""
 "This limit applies separately to the content of each post or page. It is not "
 "a cumulative limit for an entire website analysis."
@@ -925,11 +925,11 @@ msgstr ""
 "Dieses Limit gilt einzeln für den Inhalt jedes Beitrags und jeder Seite. Es "
 "ist kein kumulatives Limit für die gesamte Analyse einer Website."
 
-#: includes/Config.php:1118
+#: includes/Config.php:1151
 msgid "Maximum stored findings per website and type"
 msgstr "Maximal gespeicherte Funde pro Website und Art"
 
-#: includes/Config.php:1119
+#: includes/Config.php:1152
 msgid ""
 "Cumulative limit for one website analysis, applied separately to shortcodes "
 "and blocks. A shortcode finding is one occurrence; a block finding is one "
@@ -943,11 +943,11 @@ msgstr ""
 "Weitere Funde werden gezählt, aber nicht gespeichert. Standard: 1000. "
 "Erlaubte Werte: 100 bis 5000."
 
-#: includes/Config.php:1127
+#: includes/Config.php:1160
 msgid "Availability check cycle"
 msgstr "Zyklus der Verfügbarkeitsprüfung"
 
-#: includes/Config.php:1128
+#: includes/Config.php:1161
 msgid ""
 "How often the centrally scheduled availability check starts. Internal batch "
 "continuations are not affected."
@@ -955,11 +955,11 @@ msgstr ""
 "Wie oft die zentral geplante Verfügbarkeitsprüfung startet. Interne Batch-"
 "Fortsetzungen sind davon nicht betroffen."
 
-#: includes/Config.php:1135
+#: includes/Config.php:1168
 msgid "Websites per availability-check batch"
 msgstr "Websites je Erreichbarkeitsprüfungs-Batch"
 
-#: includes/Config.php:1136
+#: includes/Config.php:1169
 msgid ""
 "Number of websites checked in one availability-monitoring Cron request. The "
 "default of 10 keeps failed DNS or HTTP requests within the request budget; "
@@ -971,17 +971,17 @@ msgstr ""
 "Anfragen innerhalb des Zeitbudgets; größere Werte können intakte Netzwerke "
 "beschleunigen, bei Zeitüberschreitungen aber mehr Fortsetzungen erfordern."
 
-#: includes/Config.php:1144
+#: includes/Config.php:1177
 msgid "Ignore websites"
 msgstr "Websites ignorieren"
 
-#: includes/Config.php:1145
+#: includes/Config.php:1178
 msgid ""
 "Exclude websites with the following statuses from the availability check."
 msgstr ""
 "Websites mit folgenden Stati von der Verfügbarkeitsprüfung ausschließen."
 
-#: includes/Config.php:1149 includes/Dashboard.php:1552
+#: includes/Config.php:1182 includes/Dashboard.php:1557
 #: includes/Metrics/MetricsImplementationService.php:940
 #: includes/Metrics/MetricsImplementationService.php:1154
 #: includes/Metrics/MetricsImplementationService.php:9533
@@ -993,7 +993,7 @@ msgstr ""
 msgid "Archived"
 msgstr "Archiviert"
 
-#: includes/Config.php:1150 includes/Dashboard.php:1563
+#: includes/Config.php:1183 includes/Dashboard.php:1568
 #: includes/Metrics/MetricsImplementationService.php:941
 #: includes/Metrics/MetricsImplementationService.php:1155
 #: includes/Metrics/MetricsImplementationService.php:9541
@@ -1004,7 +1004,7 @@ msgstr "Archiviert"
 msgid "Blocked"
 msgstr "Gesperrt"
 
-#: includes/Config.php:1151
+#: includes/Config.php:1184
 #: includes/Metrics/MetricsImplementationService.php:942
 #: includes/Metrics/MetricsImplementationService.php:1156
 #: includes/Metrics/MetricsServiceSiteTrait.php:216
@@ -1014,11 +1014,11 @@ msgstr "Gesperrt"
 msgid "Marked for deletion"
 msgstr "Zum Löschen markiert"
 
-#: includes/Config.php:1156
+#: includes/Config.php:1189
 msgid "Provisioning grace period in hours"
 msgstr "Karenzzeit für Einrichtung in Stunden"
 
-#: includes/Config.php:1157
+#: includes/Config.php:1190
 msgid ""
 "As long as a new site is younger than this grace period, it remains in "
 "status \"Provisioning in progress\" during technical problems instead of "
@@ -1029,11 +1029,11 @@ msgstr ""
 "technischen Problemen im Status „Einrichtung läuft“ statt sofort als "
 "Problemfall zu gelten."
 
-#: includes/Config.php:1165
+#: includes/Config.php:1198
 msgid "Threshold for DNS failure runs"
 msgstr "Schwelle für DNS-Fehlerläufe"
 
-#: includes/Config.php:1166
+#: includes/Config.php:1199
 msgid ""
 "Only after this number of consecutive DNS failures is the operational status "
 "set to \"DNS missing\"."
@@ -1041,11 +1041,11 @@ msgstr ""
 "Erst ab dieser Zahl aufeinanderfolgender DNS-Fehlläufe wird der "
 "Betriebsstatus auf „DNS fehlt“ gesetzt."
 
-#: includes/Config.php:1174
+#: includes/Config.php:1207
 msgid "Threshold for HTTP failure runs"
 msgstr "Schwelle für HTTP-Fehlerläufe"
 
-#: includes/Config.php:1175
+#: includes/Config.php:1208
 msgid ""
 "Only after this number of consecutive HTTP failures is the operational "
 "status set to \"Technically unreachable\"."
@@ -1053,20 +1053,20 @@ msgstr ""
 "Erst ab dieser Zahl aufeinanderfolgender HTTP-Fehlläufe wird der "
 "Betriebsstatus auf „Technisch nicht erreichbar“ gesetzt."
 
-#: includes/Config.php:1183
+#: includes/Config.php:1216
 msgid "Retained monitoring runs"
 msgstr "Behaltene Monitoring-Läufe"
 
-#: includes/Config.php:1184
+#: includes/Config.php:1217
 msgid "How many completed monitoring runs remain stored in the log."
 msgstr ""
 "Wie viele abgeschlossene Monitoring-Läufe im Protokoll gespeichert bleiben."
 
-#: includes/Config.php:1192
+#: includes/Config.php:1225
 msgid "Visible issues"
 msgstr "Sichtbare Auffälligkeiten"
 
-#: includes/Config.php:1193
+#: includes/Config.php:1226
 msgid ""
 "How many entries are shown at most in the \"Recently detected anomalies\" "
 "table."
@@ -1074,19 +1074,19 @@ msgstr ""
 "Wie viele Einträge in der Tabelle „Zuletzt erkannte Auffälligkeiten“ maximal "
 "angezeigt werden."
 
-#: includes/Config.php:1203
+#: includes/Config.php:1236
 msgid "Logging"
 msgstr "Protokollierung"
 
-#: includes/Config.php:1204
+#: includes/Config.php:1237
 msgid "Send informational messages to the info channel."
 msgstr "Informative Meldungen an den Info-Kanal senden."
 
-#: includes/Config.php:1210
+#: includes/Config.php:1243
 msgid "Fine-grained debugging"
 msgstr "Feingranulares Debugging"
 
-#: includes/Config.php:1211
+#: includes/Config.php:1244
 msgid ""
 "Also send intermediate steps of background runs to the info channel, such as "
 "analysis phases, Cron slices and batch queue handling. Without this option, "
@@ -1108,7 +1108,7 @@ msgstr "Block"
 msgid "Category"
 msgstr "Kategorie"
 
-#: includes/ContentAnalysisListTable.php:36 includes/Settings.php:3848
+#: includes/ContentAnalysisListTable.php:36 includes/Settings.php:3863
 #: includes/StorageAnalysisPage/FileDetailsTable.php:37
 #: includes/StorageAnalysisPage/FileDetailsTable.php:40
 #: includes/StorageAnalysisPage/MetadataTab.php:67
@@ -1128,8 +1128,8 @@ msgstr "Fundstelle(n)"
 msgid "Shortcode"
 msgstr "Shortcode"
 
-#: includes/ContentAnalysisListTable.php:46 includes/Settings.php:1530
-#: includes/Settings.php:1560
+#: includes/ContentAnalysisListTable.php:46 includes/Settings.php:1538
+#: includes/Settings.php:1568
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1878
 #: includes/StorageAnalysisPage/PluginFolderTable.php:38
 #: includes/Widgets/PluginUsageWidget.php:213
@@ -1147,8 +1147,8 @@ msgid "No results are available yet."
 msgstr "Es liegen noch keine Ergebnisse vor."
 
 #. translators: %s: most recently measured storage size.
-#: includes/ContentAnalysisListTable.php:88 includes/Dashboard.php:3995
-#: includes/Metrics/MediaMetadataAnalysisService.php:314
+#: includes/ContentAnalysisListTable.php:88 includes/Dashboard.php:4003
+#: includes/Metrics/MediaMetadataAnalysisService.php:322
 #: includes/Metrics/MetricsImplementationService.php:842
 #: includes/Metrics/MetricsImplementationService.php:3277
 #: includes/Metrics/MetricsImplementationService.php:3426
@@ -1194,13 +1194,13 @@ msgstr "Metafelder: %s"
 
 #: includes/Dashboard.php:366 includes/Dashboard.php:367
 #: includes/Dashboard.php:480 includes/Dashboard.php:481
-#: includes/Settings.php:3107 includes/StorageAnalysisPage/PageHeader.php:64
+#: includes/Settings.php:3122 includes/StorageAnalysisPage/PageHeader.php:64
 msgid "Storage Analysis"
 msgstr "Speicheranalyse"
 
 #: includes/Dashboard.php:376 includes/Dashboard.php:377
 #: includes/Dashboard.php:490 includes/Dashboard.php:491
-#: includes/Settings.php:2297 includes/Settings.php:3369
+#: includes/Settings.php:2312 includes/Settings.php:3384
 #: templates/shortcode-block-analysis-page.php:150
 msgid "Shortcodes and Blocks"
 msgstr "Shortcodes und Blöcke"
@@ -1248,110 +1248,110 @@ msgstr "Benutzer löschen"
 msgid "System load"
 msgstr "Systemlast"
 
-#: includes/Dashboard.php:536 includes/Dashboard.php:537
-#: includes/Dashboard.php:3797 includes/Widgets/PluginUsageWidget.php:285
+#: includes/Dashboard.php:539 includes/Dashboard.php:540
+#: includes/Dashboard.php:3805 includes/Widgets/PluginUsageWidget.php:285
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: includes/Dashboard.php:629 includes/Dashboard.php:3418
-#: includes/Settings.php:407 includes/Settings.php:2289
+#: includes/Dashboard.php:634 includes/Dashboard.php:3423
+#: includes/Settings.php:409 includes/Settings.php:2304
 msgid "Light Mode"
 msgstr "Light Mode"
 
-#: includes/Dashboard.php:630 includes/Dashboard.php:3419
-#: includes/Settings.php:407 includes/Settings.php:2289
+#: includes/Dashboard.php:635 includes/Dashboard.php:3424
+#: includes/Settings.php:409 includes/Settings.php:2304
 msgid "Dark Mode"
 msgstr "Dark Mode"
 
-#: includes/Dashboard.php:636
+#: includes/Dashboard.php:641
 msgid "No websites found."
 msgstr "Keine Websites gefunden."
 
-#: includes/Dashboard.php:638
+#: includes/Dashboard.php:643
 msgid "No plugins found."
 msgstr "Keine Plugins gefunden."
 
-#: includes/Dashboard.php:641
+#: includes/Dashboard.php:646
 msgid "No themes found."
 msgstr "Keine Themes gefunden."
 
-#: includes/Dashboard.php:643
+#: includes/Dashboard.php:648
 msgid "1 result found."
 msgstr "1 Treffer gefunden."
 
 #. translators: %s: number of results.
-#: includes/Dashboard.php:645
+#: includes/Dashboard.php:650
 msgid "%s results found."
 msgstr "%s Treffer gefunden."
 
-#: includes/Dashboard.php:646
+#: includes/Dashboard.php:651
 msgid "1 entry matches the filter."
 msgstr "1 Eintrag entspricht dem Filter."
 
 #. translators: %s: number of table rows.
-#: includes/Dashboard.php:648
+#: includes/Dashboard.php:653
 msgid "%s entries match the filter."
 msgstr "%s Einträge entsprechen dem Filter."
 
-#: includes/Dashboard.php:649
+#: includes/Dashboard.php:654
 msgid "No entries match the filter."
 msgstr "Keine Einträge entsprechen dem Filter."
 
-#: includes/Dashboard.php:650 includes/Settings.php:2683
+#: includes/Dashboard.php:655 includes/Settings.php:2698
 #: includes/Widgets/Widgets.php:1160
 msgid "First page"
 msgstr "Erste Seite"
 
-#: includes/Dashboard.php:651 includes/Settings.php:2684
+#: includes/Dashboard.php:656 includes/Settings.php:2699
 #: includes/Widgets/PluginUsageWidget.php:700 includes/Widgets/Widgets.php:1161
 #: includes/Widgets/Widgets.php:1957
 #: templates/shortcode-block-analysis-page.php:343
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
-#: includes/Dashboard.php:652 includes/Settings.php:2694
+#: includes/Dashboard.php:657 includes/Settings.php:2709
 #: includes/Widgets/PluginUsageWidget.php:709 includes/Widgets/Widgets.php:1171
 #: includes/Widgets/Widgets.php:1959
 #: templates/shortcode-block-analysis-page.php:347
 msgid "Next page"
 msgstr "Nächste Seite"
 
-#: includes/Dashboard.php:653 includes/Settings.php:2695
+#: includes/Dashboard.php:658 includes/Settings.php:2710
 #: includes/Widgets/Widgets.php:1172
 msgid "Last page"
 msgstr "Letzte Seite"
 
-#: includes/Dashboard.php:656
+#: includes/Dashboard.php:661
 msgid "No media files found."
 msgstr "Keine Mediendateien gefunden."
 
-#: includes/Dashboard.php:657
+#: includes/Dashboard.php:662
 msgid "media files found."
 msgstr "Mediendateien gefunden."
 
-#: includes/Dashboard.php:658
+#: includes/Dashboard.php:663
 msgid "Searching media library ..."
 msgstr "Mediathek wird durchsucht ..."
 
-#: includes/Dashboard.php:659
+#: includes/Dashboard.php:664
 msgid "The media library could not be searched."
 msgstr "Die Mediathek konnte nicht durchsucht werden."
 
-#: includes/Dashboard.php:661
+#: includes/Dashboard.php:666
 msgid "Please select at least one file first."
 msgstr "Bitte zuerst mindestens eine Datei auswählen."
 
-#: includes/Dashboard.php:662
+#: includes/Dashboard.php:667
 msgid "selected files"
 msgstr "ausgewählte Dateien"
 
 #. translators: 1: processed websites, 2: total websites.
-#: includes/Dashboard.php:663 includes/Settings.php:4869
+#: includes/Dashboard.php:668 includes/Settings.php:4889
 msgid "Websites processed: %1$s of %2$s"
 msgstr "Verarbeitete Websites: %1$s von %2$s"
 
 #. translators: 1: transient value rows, 2: timeout rows, 3: website options.
-#: includes/Dashboard.php:664 includes/Settings.php:4881
+#: includes/Dashboard.php:669 includes/Settings.php:4901
 msgid ""
 "Deleted so far: %1$s transient values, %2$s timeout rows, %3$s website "
 "options."
@@ -1359,11 +1359,11 @@ msgstr ""
 "Bisher gelöscht: %1$s Transient-Werte, %2$s Timeout-Zeilen, %3$s Website-"
 "Optionen."
 
-#: includes/Dashboard.php:665
+#: includes/Dashboard.php:670
 msgid "The cleanup request failed. Retrying shortly."
 msgstr "Die Bereinigungsanfrage ist fehlgeschlagen. Neuer Versuch in Kürze."
 
-#: includes/Dashboard.php:666
+#: includes/Dashboard.php:671
 msgid ""
 "Fertig: Die Bereinigung ist abgeschlossen. Speicheranalysen und Dashboard-"
 "Metriken können nun wieder manuell gestartet werden."
@@ -1371,79 +1371,79 @@ msgstr ""
 "Fertig: Die Bereinigung ist abgeschlossen. Speicheranalysen und Dashboard-"
 "Metriken können nun wieder manuell gestartet werden."
 
-#: includes/Dashboard.php:716 includes/Dashboard.php:780
-#: includes/Dashboard.php:802 includes/Dashboard.php:1090
-#: includes/Dashboard.php:1339 includes/Dashboard.php:1375
-#: includes/Dashboard.php:1402 includes/Dashboard.php:1429
-#: includes/Dashboard.php:1496 includes/Dashboard.php:1745
-#: includes/Dashboard.php:1749 includes/Dashboard.php:1842
-#: includes/Dashboard.php:1846 includes/Dashboard.php:1948
-#: includes/Dashboard.php:2145 includes/Dashboard.php:2278
-#: includes/Dashboard.php:2307 includes/Dashboard.php:2351
+#: includes/Dashboard.php:721 includes/Dashboard.php:785
+#: includes/Dashboard.php:807 includes/Dashboard.php:1095
+#: includes/Dashboard.php:1344 includes/Dashboard.php:1380
+#: includes/Dashboard.php:1407 includes/Dashboard.php:1434
+#: includes/Dashboard.php:1501 includes/Dashboard.php:1750
+#: includes/Dashboard.php:1754 includes/Dashboard.php:1847
+#: includes/Dashboard.php:1851 includes/Dashboard.php:1953
+#: includes/Dashboard.php:2150 includes/Dashboard.php:2283
+#: includes/Dashboard.php:2312 includes/Dashboard.php:2356
 msgid "You are not allowed to view this page."
 msgstr "Sie dürfen diese Seite nicht anzeigen."
 
-#: includes/Dashboard.php:724
+#: includes/Dashboard.php:729
 msgid "No metrics run yet"
 msgstr "Noch nicht gelaufen"
 
-#: includes/Dashboard.php:731
+#: includes/Dashboard.php:736
 msgid "No availability check yet"
 msgstr "Noch keine Erreichbarkeitsprüfung durchgeführt"
 
-#: includes/Dashboard.php:786
+#: includes/Dashboard.php:791
 msgid "Redirecting to the Multisite Manager"
 msgstr "Weiterleitung zum Multisite Manager"
 
-#: includes/Dashboard.php:787
+#: includes/Dashboard.php:792
 msgid "You are being redirected to the main instance of the Multisite Manager."
 msgstr "Sie werden zur Hauptinstanz des Multisite Managers weitergeleitet."
 
-#: includes/Dashboard.php:788
+#: includes/Dashboard.php:793
 msgid "Switch to the Multisite Manager now"
 msgstr "Jetzt zum Multisite Manager wechseln"
 
-#: includes/Dashboard.php:832
+#: includes/Dashboard.php:837
 msgid "All users"
 msgstr "Alle Benutzer"
 
-#: includes/Dashboard.php:839
+#: includes/Dashboard.php:844
 msgid "Super administrators"
 msgstr "Superadmins"
 
-#: includes/Dashboard.php:846
+#: includes/Dashboard.php:851
 msgid "Without website assignment"
 msgstr "Ohne Website-Zuordnung"
 
-#: includes/Dashboard.php:858
+#: includes/Dashboard.php:863
 msgid "Orphaned accounts"
 msgstr "Verwaiste Accounts"
 
-#: includes/Dashboard.php:880 includes/Dashboard.php:4010
+#: includes/Dashboard.php:885 includes/Dashboard.php:4018
 msgid "Stand:"
 msgstr "Stand:"
 
-#: includes/Dashboard.php:883
+#: includes/Dashboard.php:888
 msgid "The selected users have been deleted."
 msgstr "Die ausgewählten Benutzer wurden gelöscht."
 
-#: includes/Dashboard.php:887
+#: includes/Dashboard.php:892
 msgid "User filter"
 msgstr "Benutzerfilter"
 
-#: includes/Dashboard.php:902
+#: includes/Dashboard.php:907
 msgid "Wordfence login records"
 msgstr "Anmeldedaten von Wordfence"
 
 #. translators: %s: date of the newest recorded activity.
-#: includes/Dashboard.php:908
+#: includes/Dashboard.php:913
 msgid ""
 "activity log of the former rrze-netzwerk-audit plugin (recorded until %s)"
 msgstr ""
 "Aktivitätsprotokoll des früheren Plugins rrze-netzwerk-audit (erfasst bis %s)"
 
 #. translators: 1: number of months since registration, 2: number of months since the last login or activity, 3: list of data sources.
-#: includes/Dashboard.php:915
+#: includes/Dashboard.php:920
 msgid ""
 "Users without website assignment who registered more than %1$d months ago "
 "and whose last recorded login or activity is more than %2$d months ago or "
@@ -1457,7 +1457,7 @@ msgstr ""
 "Anzahl wird mindestens stündlich aktualisiert."
 
 #. translators: 1: date of the newest legacy activity record, 2: inactivity cut-off date.
-#: includes/Dashboard.php:924
+#: includes/Dashboard.php:929
 msgid ""
 "The activity log of rrze-netzwerk-audit ends on %1$s, before the inactivity "
 "cut-off of %2$s. It therefore no longer keeps any account out of this list."
@@ -1466,24 +1466,24 @@ msgstr ""
 "dem Stichtag für Inaktivität (%2$s). Es hält daher kein Konto mehr aus "
 "dieser Liste heraus."
 
-#: includes/Dashboard.php:944
+#: includes/Dashboard.php:949
 msgid "Search users"
 msgstr "Benutzer suchen"
 
-#: includes/Dashboard.php:958 includes/Dashboard.php:1007
+#: includes/Dashboard.php:963 includes/Dashboard.php:1012
 msgid "You are not allowed to manage users."
 msgstr "Sie dürfen keine Benutzer verwalten."
 
-#: includes/Dashboard.php:1020
+#: includes/Dashboard.php:1025
 msgid "The user deletion request has expired. Please select the users again."
 msgstr ""
 "Die Löschanfrage ist abgelaufen. Bitte wählen Sie die Benutzer erneut aus."
 
-#: includes/Dashboard.php:1111
+#: includes/Dashboard.php:1116
 msgid "All websites"
 msgstr "Alle Websites"
 
-#: includes/Dashboard.php:1124
+#: includes/Dashboard.php:1129
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:91
 #: includes/WebsiteStatusReportService.php:275
 #: includes/Widgets/ShortcodeBlockMonitoringWidget.php:54
@@ -1491,24 +1491,24 @@ msgstr "Alle Websites"
 msgid "Active websites"
 msgstr "Aktive Websites"
 
-#: includes/Dashboard.php:1137
+#: includes/Dashboard.php:1142
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:92
 #: includes/WebsiteStatusReportService.php:276
 msgid "Archived websites"
 msgstr "Archivierte Websites"
 
-#: includes/Dashboard.php:1150
+#: includes/Dashboard.php:1155
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:93
 #: includes/WebsiteStatusReportService.php:277
 #: includes/Widgets/BlockedSitesWidget.php:17
 msgid "Blocked websites"
 msgstr "Gesperrte Websites"
 
-#: includes/Dashboard.php:1163
+#: includes/Dashboard.php:1168
 msgid "Sites to be deleted"
 msgstr "Zu löschende Sites"
 
-#: includes/Dashboard.php:1176 includes/Dashboard.php:4022
+#: includes/Dashboard.php:1181 includes/Dashboard.php:4030
 #: includes/Metrics/MetricsImplementationService.php:1197
 #: includes/Metrics/MetricsServiceSiteTrait.php:251
 #: includes/Presentation/StatusFormatter.php:13
@@ -1518,17 +1518,17 @@ msgstr "Zu löschende Sites"
 msgid "Provisioning in progress"
 msgstr "Einrichtungsphase"
 
-#: includes/Dashboard.php:1189 includes/Dashboard.php:4024
+#: includes/Dashboard.php:1194 includes/Dashboard.php:4032
 #: includes/Metrics/MetricsImplementationService.php:1198
 #: includes/Metrics/MetricsServiceSiteTrait.php:258
-#: includes/Presentation/StatusFormatter.php:15 includes/Settings.php:3937
-#: includes/Settings.php:5095 includes/WebsiteStatusReportService.php:502
+#: includes/Presentation/StatusFormatter.php:15 includes/Settings.php:3952
+#: includes/Settings.php:5115 includes/WebsiteStatusReportService.php:502
 #: includes/Widgets/OperationalStatusWidget.php:110
 #: includes/Widgets/WebsiteStatusWidget.php:55
 msgid "DNS missing"
 msgstr "DNS fehlt"
 
-#: includes/Dashboard.php:1202 includes/Dashboard.php:4025
+#: includes/Dashboard.php:1207 includes/Dashboard.php:4033
 #: includes/Metrics/MetricsImplementationService.php:1199
 #: includes/Metrics/MetricsServiceSiteTrait.php:265
 #: includes/Presentation/StatusFormatter.php:16
@@ -1538,35 +1538,35 @@ msgstr "DNS fehlt"
 msgid "Technically unreachable"
 msgstr "Technisch nicht erreichbar"
 
-#: includes/Dashboard.php:1553 includes/Widgets/SiteOverviewWidget.php:135
+#: includes/Dashboard.php:1558 includes/Widgets/SiteOverviewWidget.php:135
 #: includes/Widgets/Widgets.php:545
 msgid "Archived since"
 msgstr "Archiviert seit"
 
-#: includes/Dashboard.php:1555
+#: includes/Dashboard.php:1560
 msgid "Archived by"
 msgstr "Archiviert von"
 
-#: includes/Dashboard.php:1564 includes/Widgets/Widgets.php:546
+#: includes/Dashboard.php:1569 includes/Widgets/Widgets.php:546
 msgid "Blocked since"
 msgstr "Gesperrt seit"
 
-#: includes/Dashboard.php:1566
+#: includes/Dashboard.php:1571
 msgid "Blocked by"
 msgstr "Gesperrt von"
 
 #. translators: %s: deleted option name.
-#: includes/Dashboard.php:1575
+#: includes/Dashboard.php:1580
 msgid "Option \"%s\" was deleted."
 msgstr "Option \"%s\" wurde gelöscht."
 
 #. translators: %s: updated option name.
-#: includes/Dashboard.php:1583
+#: includes/Dashboard.php:1588
 msgid "Option \"%s\" was updated."
 msgstr "Option \"%s\" wurde aktualisiert."
 
 #. translators: %s: option name.
-#: includes/Dashboard.php:1591
+#: includes/Dashboard.php:1596
 msgid ""
 "Option \"%s\" could not be updated. In particular, check whether serialized "
 "raw values are still valid."
@@ -1575,29 +1575,29 @@ msgstr ""
 "serialisierte Rohwerte noch gültig sind."
 
 #. translators: 1: number of deleted options, 2: option-group name.
-#: includes/Dashboard.php:1599
+#: includes/Dashboard.php:1604
 msgid "%1$d options from group \"%2$s\" were deleted."
 msgstr "%1$d Optionen aus der Gruppe \"%2$s\" wurden gelöscht."
 
 #. translators: 1: number of deleted entries, 2: custom post type name.
-#: includes/Dashboard.php:1608
+#: includes/Dashboard.php:1613
 msgid "%1$d entries of custom post type \"%2$s\" were permanently deleted."
 msgstr ""
 "%1$d Einträge des Custom Post Types \"%2$s\" wurden endgültig gelöscht."
 
-#: includes/Dashboard.php:1631 includes/Dashboard.php:1819
-#: includes/Dashboard.php:1896
+#: includes/Dashboard.php:1636 includes/Dashboard.php:1824
+#: includes/Dashboard.php:1901
 msgid "Search website by title or URL"
 msgstr "Website nach Titel oder URL suchen"
 
-#: includes/Dashboard.php:1644 includes/Widgets/SiteOverviewWidget.php:131
+#: includes/Dashboard.php:1649 includes/Widgets/SiteOverviewWidget.php:131
 #: includes/Widgets/Widgets.php:636 templates/site-details-page.php:213
 msgid "Operational status"
 msgstr "Betriebsstatus"
 
-#: includes/Dashboard.php:1645 includes/Dashboard.php:1657
-#: includes/Dashboard.php:1665 includes/Dashboard.php:1669
-#: includes/Dashboard.php:4000
+#: includes/Dashboard.php:1650 includes/Dashboard.php:1662
+#: includes/Dashboard.php:1670 includes/Dashboard.php:1674
+#: includes/Dashboard.php:4008
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:227
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:233
 #: includes/Presentation/StatusFormatter.php:45
@@ -1612,313 +1612,313 @@ msgstr "Betriebsstatus"
 msgid "Not set"
 msgstr "Nicht gesetzt"
 
-#: includes/Dashboard.php:1648
+#: includes/Dashboard.php:1653
 msgid "Source of operational status"
 msgstr "Quelle des Betriebsstatus"
 
-#: includes/Dashboard.php:1650
+#: includes/Dashboard.php:1655
 msgid "Set manually"
 msgstr "Manuell gesetzt"
 
-#: includes/Dashboard.php:1651
+#: includes/Dashboard.php:1656
 msgid "Automatic / not set"
 msgstr "Automatisch / nicht gesetzt"
 
-#: includes/Dashboard.php:1654
+#: includes/Dashboard.php:1659
 msgid "Previous operational status"
 msgstr "Vorheriger Betriebsstatus"
 
-#: includes/Dashboard.php:1660
+#: includes/Dashboard.php:1665
 msgid "Operational status changed on"
 msgstr "Betriebsstatus geändert am"
 
-#: includes/Dashboard.php:1664
+#: includes/Dashboard.php:1669
 msgid "DNS status"
 msgstr "DNS-Status"
 
-#: includes/Dashboard.php:1668
+#: includes/Dashboard.php:1673
 msgid "HTTP status"
 msgstr "HTTP-Status"
 
-#: includes/Dashboard.php:1672
+#: includes/Dashboard.php:1677
 msgid "Last availability check"
 msgstr "Letzte Verfügbarkeitsprüfung"
 
-#: includes/Dashboard.php:1676
+#: includes/Dashboard.php:1681
 msgid "Last DNS success"
 msgstr "Zuletzt DNS erfolgreich"
 
-#: includes/Dashboard.php:1680
+#: includes/Dashboard.php:1685
 msgid "Last DNS failure"
 msgstr "Zuletzt DNS fehlerhaft"
 
-#: includes/Dashboard.php:1684
+#: includes/Dashboard.php:1689
 msgid "Consecutive DNS failures"
 msgstr "DNS-Fehlversuche in Folge"
 
-#: includes/Dashboard.php:1688
+#: includes/Dashboard.php:1693
 msgid "Last HTTP success"
 msgstr "Zuletzt HTTP erfolgreich"
 
-#: includes/Dashboard.php:1692
+#: includes/Dashboard.php:1697
 msgid "Last HTTP failure"
 msgstr "Zuletzt HTTP fehlerhaft"
 
-#: includes/Dashboard.php:1696
+#: includes/Dashboard.php:1701
 msgid "Consecutive HTTP failures"
 msgstr "HTTP-Fehlversuche in Folge"
 
-#: includes/Dashboard.php:1700 templates/site-details-page.php:225
+#: includes/Dashboard.php:1705 templates/site-details-page.php:225
 msgid "Monitoring note"
 msgstr "Monitoring-Notiz"
 
-#: includes/Dashboard.php:1703 includes/Widgets/Widgets.php:1598
+#: includes/Dashboard.php:1708 includes/Widgets/Widgets.php:1598
 #: templates/site-details-page.php:156
 msgid "No note"
 msgstr "Keine Notiz"
 
-#: includes/Dashboard.php:1710
+#: includes/Dashboard.php:1715
 msgid "The operational status has been updated."
 msgstr "Der Betriebsstatus wurde aktualisiert."
 
-#: includes/Dashboard.php:1913 includes/Dashboard.php:1917
-#: includes/Dashboard.php:2187 includes/Dashboard.php:2231
+#: includes/Dashboard.php:1918 includes/Dashboard.php:1922
+#: includes/Dashboard.php:2192 includes/Dashboard.php:2236
 #: includes/StorageAnalysisPage/RequestHandlers.php:110
 msgid "You are not allowed to perform this action."
 msgstr "Sie sind nicht berechtigt, diese Aktion auszuführen."
 
-#: includes/Dashboard.php:1993
+#: includes/Dashboard.php:1998
 msgid "All plugins"
 msgstr "Alle Plugins"
 
-#: includes/Dashboard.php:2006 includes/Widgets/PluginKeyFiguresWidget.php:59
+#: includes/Dashboard.php:2011 includes/Widgets/PluginKeyFiguresWidget.php:59
 msgid "Network plugins"
 msgstr "Netzwerkplugins"
 
-#: includes/Dashboard.php:2019 templates/site-details-page.php:425
+#: includes/Dashboard.php:2024 templates/site-details-page.php:425
 msgid "Active plugins"
 msgstr "Aktivierte Plugins"
 
-#: includes/Dashboard.php:2032
+#: includes/Dashboard.php:2037
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:77
 #: includes/Widgets/InactivePluginsWidget.php:17
 msgid "Inactive plugins"
 msgstr "Nicht aktivierte Plugins"
 
-#: includes/Dashboard.php:2158
+#: includes/Dashboard.php:2163
 msgid "Search plugin by name"
 msgstr "Plugin nach Name suchen"
 
-#: includes/Dashboard.php:2191 includes/Dashboard.php:2238
+#: includes/Dashboard.php:2196 includes/Dashboard.php:2243
 msgid "Invalid plugin action."
 msgstr "Ungültige Plugin-Aktion."
 
-#: includes/Dashboard.php:2201
+#: includes/Dashboard.php:2206
 msgid "The plugin could not be updated."
 msgstr "Das Plugin konnte nicht aktualisiert werden."
 
-#: includes/Dashboard.php:2317
+#: includes/Dashboard.php:2322
 msgid "Search theme by name"
 msgstr "Theme nach Name suchen"
 
-#: includes/Dashboard.php:2355 includes/Dashboard.php:2561
+#: includes/Dashboard.php:2360 includes/Dashboard.php:2566
 msgid "Invalid status action."
 msgstr "Ungültige Status-Aktion."
 
-#: includes/Dashboard.php:2359 includes/Dashboard.php:2535
+#: includes/Dashboard.php:2364 includes/Dashboard.php:2540
 msgid "The main site cannot be changed in this way."
 msgstr "Die Hauptsite kann nicht auf diese Weise geändert werden."
 
-#: includes/Dashboard.php:2373 includes/Widgets/Widgets.php:1417
+#: includes/Dashboard.php:2378 includes/Widgets/Widgets.php:1417
 #: includes/Widgets/Widgets.php:1509
 msgid "Archive"
 msgstr "Archivieren"
 
-#: includes/Dashboard.php:2374 includes/Widgets/Widgets.php:1424
+#: includes/Dashboard.php:2379 includes/Widgets/Widgets.php:1424
 #: includes/Widgets/Widgets.php:1510
 msgid "Block"
 msgstr "Sperren"
 
-#: includes/Dashboard.php:2376
+#: includes/Dashboard.php:2381
 msgid "Sets the site status to archived."
 msgstr "Setzt den Site-Status auf archiviert."
 
-#: includes/Dashboard.php:2377
+#: includes/Dashboard.php:2382
 msgid "Sets the site status to blocked."
 msgstr "Setzt den Site-Status auf gesperrt."
 
-#: includes/Dashboard.php:2391
+#: includes/Dashboard.php:2396
 msgid "You are not allowed to manage these views."
 msgstr "Sie dürfen diese Ansichten nicht verwalten."
 
-#: includes/Dashboard.php:2523
+#: includes/Dashboard.php:2528
 msgid "You are not allowed to manage site statuses."
 msgstr "Sie dürfen Site-Status nicht verwalten."
 
-#: includes/Dashboard.php:2527 includes/Dashboard.php:2595
-#: includes/Dashboard.php:2795
+#: includes/Dashboard.php:2532 includes/Dashboard.php:2600
+#: includes/Dashboard.php:2800
 msgid "Invalid site."
 msgstr "Ungültige Site."
 
-#: includes/Dashboard.php:2540
+#: includes/Dashboard.php:2545
 msgid "This site cannot be changed this way in its current status."
 msgstr "Diese Site kann in ihrem aktuellen Status nicht so geändert werden."
 
-#: includes/Dashboard.php:2547
+#: includes/Dashboard.php:2552
 msgid "Only archived, blocked, or deletion-marked sites can be restored."
 msgstr ""
 "Nur archivierte, gesperrte oder zum Löschen markierte Sites können "
 "wiederhergestellt werden."
 
-#: includes/Dashboard.php:2554
+#: includes/Dashboard.php:2559
 msgid "Only archived or blocked sites can be marked for deletion."
 msgstr ""
 "Nur archivierte oder gesperrte Sites können zum Löschen markiert werden."
 
-#: includes/Dashboard.php:2591
+#: includes/Dashboard.php:2596
 msgid "You are not allowed to delete sites."
 msgstr "Sie dürfen Sites nicht löschen."
 
-#: includes/Dashboard.php:2599
+#: includes/Dashboard.php:2604
 msgid "The main site cannot be permanently deleted."
 msgstr "Die Hauptsite kann nicht endgültig gelöscht werden."
 
-#: includes/Dashboard.php:2630 includes/Dashboard.php:2849
+#: includes/Dashboard.php:2635 includes/Dashboard.php:2854
 msgid "You are not allowed to delete site options."
 msgstr "Sie dürfen Site-Optionen nicht löschen."
 
-#: includes/Dashboard.php:2636 includes/Dashboard.php:2683
-#: includes/Dashboard.php:2754
+#: includes/Dashboard.php:2641 includes/Dashboard.php:2688
+#: includes/Dashboard.php:2759
 msgid "Invalid option."
 msgstr "Ungültige Option."
 
-#: includes/Dashboard.php:2640
+#: includes/Dashboard.php:2645
 msgid "This option is not visible to you and cannot be deleted here."
 msgstr ""
 "Diese Option ist für Sie nicht sichtbar und kann hier nicht gelöscht werden."
 
-#: includes/Dashboard.php:2644
+#: includes/Dashboard.php:2649
 msgid "WordPress core options cannot be deleted here."
 msgstr "WordPress-Core-Optionen können hier nicht gelöscht werden."
 
-#: includes/Dashboard.php:2677
+#: includes/Dashboard.php:2682
 msgid "You are not allowed to update site options."
 msgstr "Sie dürfen Site-Optionen nicht aktualisieren."
 
-#: includes/Dashboard.php:2687
+#: includes/Dashboard.php:2692
 msgid "This option is not visible to you and cannot be edited here."
 msgstr ""
 "Diese Option ist für Sie nicht sichtbar und kann hier nicht bearbeitet "
 "werden."
 
-#: includes/Dashboard.php:2691
+#: includes/Dashboard.php:2696
 msgid "WordPress core options cannot be edited here."
 msgstr "WordPress-Core-Optionen können hier nicht bearbeitet werden."
 
-#: includes/Dashboard.php:2748
+#: includes/Dashboard.php:2753
 msgid "You are not allowed to download site options."
 msgstr "Sie dürfen Website-Optionen nicht herunterladen."
 
-#: includes/Dashboard.php:2758
+#: includes/Dashboard.php:2763
 msgid "This option is not visible to you and cannot be downloaded here."
 msgstr ""
 "Diese Option ist für Sie nicht sichtbar und kann hier nicht heruntergeladen "
 "werden."
 
-#: includes/Dashboard.php:2764
+#: includes/Dashboard.php:2769
 msgid "The option could not be downloaded."
 msgstr "Die Option konnte nicht heruntergeladen werden."
 
-#: includes/Dashboard.php:2789
+#: includes/Dashboard.php:2794
 msgid "You are not allowed to update monitoring data."
 msgstr "Sie dürfen Monitoring-Daten nicht aktualisieren."
 
-#: includes/Dashboard.php:2799
+#: includes/Dashboard.php:2804
 msgid "Invalid operational status."
 msgstr "Ungültiger Betriebsstatus."
 
-#: includes/Dashboard.php:2855
+#: includes/Dashboard.php:2860
 msgid "Invalid option group."
 msgstr "Ungültige Options-Gruppe."
 
-#: includes/Dashboard.php:2859
+#: includes/Dashboard.php:2864
 msgid "The WordPress core group cannot be deleted here."
 msgstr "Die WordPress-Core-Gruppe kann hier nicht gelöscht werden."
 
-#: includes/Dashboard.php:2888
+#: includes/Dashboard.php:2893
 msgid "You are not allowed to delete post type entries."
 msgstr "Sie dürfen Post-Type-Einträge nicht löschen."
 
-#: includes/Dashboard.php:2894
+#: includes/Dashboard.php:2899
 msgid "Invalid custom post type."
 msgstr "Ungültiger Custom Post Type."
 
-#: includes/Dashboard.php:2898
+#: includes/Dashboard.php:2903
 msgid "The security confirmation is missing."
 msgstr "Die Sicherheitsbestätigung fehlt."
 
-#: includes/Dashboard.php:2926
+#: includes/Dashboard.php:2931
 msgid "You are not allowed to deactivate plugins for websites."
 msgstr "Sie dürfen keine Plugins für Websites deaktivieren."
 
-#: includes/Dashboard.php:2930
+#: includes/Dashboard.php:2935
 msgid "Invalid website or plugin."
 msgstr "Ungültige Website oder ungültiges Plugin."
 
-#: includes/Dashboard.php:2938
+#: includes/Dashboard.php:2943
 msgid "The selected plugin is not installed."
 msgstr "Das ausgewählte Plugin ist nicht installiert."
 
-#: includes/Dashboard.php:2942
+#: includes/Dashboard.php:2947
 msgid "A network-active plugin cannot be deactivated for only one website."
 msgstr ""
 "Ein netzwerkweit aktives Plugin kann nicht nur für eine Website deaktiviert "
 "werden."
 
-#: includes/Dashboard.php:2946
+#: includes/Dashboard.php:2951
 msgid "The selected plugin is not active for this website."
 msgstr "Das ausgewählte Plugin ist für diese Website nicht aktiv."
 
-#: includes/Dashboard.php:2983
+#: includes/Dashboard.php:2988
 msgid "You are not allowed to activate themes for websites."
 msgstr "Sie dürfen keine Themes für Websites aktivieren."
 
-#: includes/Dashboard.php:2987 includes/Dashboard.php:3039
+#: includes/Dashboard.php:2992 includes/Dashboard.php:3044
 msgid "Invalid website or theme."
 msgstr "Ungültige Website oder ungültiges Theme."
 
-#: includes/Dashboard.php:2994 includes/Dashboard.php:3046
+#: includes/Dashboard.php:2999 includes/Dashboard.php:3051
 msgid "The selected theme is not installed or is broken."
 msgstr "Das ausgewählte Theme ist nicht installiert oder fehlerhaft."
 
-#: includes/Dashboard.php:2998
+#: includes/Dashboard.php:3003
 msgid "The selected theme is not allowed for this website."
 msgstr "Das ausgewählte Theme ist für diese Website nicht freigegeben."
 
-#: includes/Dashboard.php:3035
+#: includes/Dashboard.php:3040
 msgid "You are not allowed to enable themes for websites."
 msgstr "Sie dürfen keine Themes für Websites freigeben."
 
-#: includes/Dashboard.php:3790 includes/Widgets/PluginUsageWidget.php:143
+#: includes/Dashboard.php:3798 includes/Widgets/PluginUsageWidget.php:143
 #: includes/Widgets/PluginUsageWidget.php:294
 msgid "Deactivate network-wide"
 msgstr "Netzwerkweit deaktivieren"
 
-#: includes/Dashboard.php:3792 includes/Widgets/PluginUsageWidget.php:300
+#: includes/Dashboard.php:3800 includes/Widgets/PluginUsageWidget.php:300
 msgid "Deactivate"
 msgstr "Deaktivieren"
 
-#: includes/Dashboard.php:3806
+#: includes/Dashboard.php:3814
 msgid "Check plugin"
 msgstr "Plugin prüfen"
 
-#: includes/Dashboard.php:3810 includes/Dashboard.php:3848
+#: includes/Dashboard.php:3818 includes/Dashboard.php:3856
 #: includes/Widgets/PluginUsageWidget.php:144
 #: includes/Widgets/PluginUsageWidget.php:273
 msgid "Update"
 msgstr "Aktualisieren"
 
-#: includes/Dashboard.php:3814
+#: includes/Dashboard.php:3822
 #: includes/Metrics/MetricsImplementationService.php:9549
 #: includes/NetworkUsersListTable.php:369
 #: includes/NetworkUsersListTable.php:390
@@ -1931,40 +1931,40 @@ msgid "Delete"
 msgstr "Löschen"
 
 #. translators: %s: available plugin version number.
-#: includes/Dashboard.php:3833 includes/Widgets/PluginUsageWidget.php:262
+#: includes/Dashboard.php:3841 includes/Widgets/PluginUsageWidget.php:262
 msgid "New version %s available."
 msgstr "Neue Version %s verfügbar."
 
-#: includes/Dashboard.php:3840 includes/Settings.php:3530
-#: includes/Settings.php:3939 includes/StorageAnalysisPage/FileTable.php:289
+#: includes/Dashboard.php:3848 includes/Settings.php:3545
+#: includes/Settings.php:3954 includes/StorageAnalysisPage/FileTable.php:289
 #: includes/Widgets/PluginUsageWidget.php:269
 #: includes/Widgets/PluginUsageWidget.php:282
 #: includes/Widgets/PluginUsageWidget.php:594 includes/Widgets/Widgets.php:1475
 msgid "Details"
 msgstr "Details"
 
-#: includes/Dashboard.php:3867
+#: includes/Dashboard.php:3875
 msgid "Open network theme management"
 msgstr "Theme-Verwaltung im Netzwerk öffnen"
 
-#: includes/Dashboard.php:3875
+#: includes/Dashboard.php:3883
 msgid "Disable network-wide"
 msgstr "Netzwerkfreigabe entziehen"
 
-#: includes/Dashboard.php:3877
+#: includes/Dashboard.php:3885
 msgid "Enable network-wide"
 msgstr "Netzwerkweit freigeben"
 
-#: includes/Dashboard.php:3881
+#: includes/Dashboard.php:3889
 msgid "Delete theme"
 msgstr "Theme löschen"
 
 #. translators: %d: user ID.
-#: includes/Dashboard.php:3992 includes/Widgets/Widgets.php:1590
+#: includes/Dashboard.php:4000 includes/Widgets/Widgets.php:1590
 msgid "User-ID %d"
 msgstr "Benutzer-ID %d"
 
-#: includes/Dashboard.php:4015
+#: includes/Dashboard.php:4023
 msgid ""
 "Dashboard metrics are not available yet. Start the “Dashboard metrics” job "
 "under Monitoring first."
@@ -1972,7 +1972,7 @@ msgstr ""
 "Es liegen noch keine Dashboard-Metriken vor. Starten Sie zuerst unter "
 "Monitoring den Job „Dashboard-Metriken“."
 
-#: includes/Dashboard.php:4021
+#: includes/Dashboard.php:4029
 #: includes/Metrics/MetricsImplementationService.php:1195
 #: includes/Metrics/MetricsServiceSiteTrait.php:237
 #: includes/Widgets/OperationalStatusWidget.php:86
@@ -1980,17 +1980,17 @@ msgstr ""
 msgid "Not set / automatic"
 msgstr "Nicht gesetzt / automatisch"
 
-#: includes/Dashboard.php:4023
+#: includes/Dashboard.php:4031
 #: includes/Metrics/MetricsImplementationService.php:1196
 #: includes/Metrics/MetricsServiceSiteTrait.php:244
-#: includes/Presentation/StatusFormatter.php:14 includes/Settings.php:5087
+#: includes/Presentation/StatusFormatter.php:14 includes/Settings.php:5107
 #: includes/WebsiteStatusReportService.php:501
 #: includes/Widgets/OperationalStatusWidget.php:94
 #: includes/Widgets/WebsiteStatusWidget.php:54
 msgid "Technically reachable"
 msgstr "Technisch erreichbar"
 
-#: includes/Dashboard.php:4026
+#: includes/Dashboard.php:4034
 #: includes/Metrics/MetricsImplementationService.php:1200
 #: includes/Metrics/MetricsServiceSiteTrait.php:272
 #: includes/Presentation/StatusFormatter.php:17
@@ -1999,6 +1999,42 @@ msgstr "Technisch erreichbar"
 #: includes/Widgets/WebsiteStatusWidget.php:51
 msgid "Out of service"
 msgstr "Außer Betrieb"
+
+#: includes/Extension/Registry.php:225
+#: includes/ProcessActivity/ProcessActivityService.php:102
+#: includes/Settings.php:2310
+msgid "Network-wide"
+msgstr "Netzwerkweit"
+
+#: includes/Extension/SettingsTabHandler.php:37
+msgid "This settings tab could not be displayed. Details are in the error log."
+msgstr ""
+"Dieser Einstellungsreiter konnte nicht angezeigt werden. Details stehen im "
+"Fehlerprotokoll."
+
+#: includes/Extension/SettingsTabHandler.php:66 includes/Settings.php:289
+#: includes/Settings.php:397 includes/Settings.php:535
+#: includes/Settings.php:564 includes/Settings.php:579
+#: includes/Settings.php:621 includes/Settings.php:653
+#: includes/Settings.php:678 includes/Settings.php:705
+#: includes/Settings.php:723 includes/Settings.php:741
+#: includes/Settings.php:759 includes/Settings.php:781
+#: includes/Settings.php:823 includes/Settings.php:861
+#: includes/Settings.php:886 includes/Settings.php:924
+#: includes/Settings.php:939 includes/Settings.php:961
+#: includes/Settings.php:973 includes/Settings.php:1005
+#: includes/Settings.php:1030 includes/Settings.php:1054
+#: includes/Settings.php:1075 includes/Settings.php:1119
+#: includes/Settings.php:1159 includes/Settings.php:1196
+#: includes/Settings.php:1225 includes/Settings.php:1288
+#: includes/Settings.php:1308 includes/Settings.php:1340
+#: includes/Settings.php:2293
+msgid "You are not allowed to manage these settings."
+msgstr "Sie dürfen diese Einstellungen nicht verwalten."
+
+#: includes/Extension/SettingsTabHandler.php:70
+msgid "This settings tab does not exist."
+msgstr "Diesen Einstellungsreiter gibt es nicht."
 
 #: includes/Metrics/DashboardMetricsHistoryStore.php:127
 #: includes/Metrics/DashboardMetricsHistoryStore.php:192
@@ -2065,12 +2101,12 @@ msgstr "Ungültige Website."
 msgid "Media metadata analysis is running."
 msgstr "Die Analyse der Medienmetadaten läuft."
 
-#: includes/Metrics/MediaMetadataAnalysisService.php:204
+#: includes/Metrics/MediaMetadataAnalysisService.php:212
 msgid "The media metadata analysis has been completed."
 msgstr "Die Analyse der Medienmetadaten ist abgeschlossen."
 
 #. translators: %s: processed media items.
-#: includes/Metrics/MediaMetadataAnalysisService.php:211
+#: includes/Metrics/MediaMetadataAnalysisService.php:219
 msgid "%s media items have already been checked."
 msgstr "%s Medieneinträge wurden bereits geprüft."
 
@@ -2084,7 +2120,7 @@ msgid "Cleanup is running."
 msgstr "Bereinigung läuft."
 
 #: includes/Metrics/MetricsImplementationService.php:530
-#: includes/Settings.php:4856
+#: includes/Settings.php:4876
 msgid ""
 "Cleanup completed. Storage, shortcode and block analyses, and dashboard "
 "metrics can now be started manually again."
@@ -2162,7 +2198,7 @@ msgstr ""
 "Momentaufnahmen gelöschter Websites entfernt."
 
 #: includes/Metrics/MetricsImplementationService.php:1960
-#: includes/ProcessActivity/ProcessActivityService.php:143
+#: includes/ProcessActivity/ProcessActivityService.php:146
 msgid "Plugin and theme usage"
 msgstr "Plugin- und Theme-Nutzung"
 
@@ -2180,8 +2216,8 @@ msgid "No plugin and theme usage index has been collected yet."
 msgstr "Es wurde noch kein Nutzungsindex für Plugins und Themes erfasst."
 
 #: includes/Metrics/MetricsImplementationService.php:1995
-#: includes/ProcessActivity/ProcessActivityService.php:128
-#: includes/Settings.php:1829 includes/Settings.php:1937
+#: includes/ProcessActivity/ProcessActivityService.php:131
+#: includes/Settings.php:1844 includes/Settings.php:1952
 msgid "Dashboard metrics"
 msgstr "Dashboard-Metriken"
 
@@ -2202,7 +2238,7 @@ msgstr ""
 "Metriken zusammengeführt."
 
 #: includes/Metrics/MetricsImplementationService.php:2037
-#: includes/ProcessActivity/ProcessActivityService.php:138
+#: includes/ProcessActivity/ProcessActivityService.php:141
 msgid "Dashboard metric statistics"
 msgstr "Dashboard-Metrikstatistik"
 
@@ -2718,7 +2754,7 @@ msgstr "Dateigröße in Metadaten"
 
 #: includes/Metrics/MetricsImplementationService.php:7882
 #: includes/Metrics/MetricsImplementationService.php:7884
-#: includes/Settings.php:3860 includes/Settings.php:3931
+#: includes/Settings.php:3875 includes/Settings.php:3946
 #: templates/environment-overview-page.php:52
 msgid "Duration"
 msgstr "Dauer"
@@ -2922,7 +2958,7 @@ msgid "(empty)"
 msgstr "(leer)"
 
 #: includes/Metrics/MetricsImplementationService.php:9557
-#: includes/Settings.php:1429
+#: includes/Settings.php:1437
 #: includes/Widgets/WebsiteStatusHistoryWidget.php:30
 #: includes/Widgets/Widgets.php:1675
 msgid "Active"
@@ -3689,10 +3725,10 @@ msgid "PHP-FPM pool of the web server"
 msgstr "PHP-FPM-Pool des Webservers"
 
 #: includes/Metrics/RuntimeDiagnosticsService.php:642
-#: includes/Settings.php:3080 includes/Settings.php:3203
-#: includes/Settings.php:3256 includes/Settings.php:3281
-#: includes/Settings.php:3343 includes/Settings.php:3433
-#: includes/Settings.php:3850 includes/Settings.php:3977
+#: includes/Settings.php:3095 includes/Settings.php:3218
+#: includes/Settings.php:3271 includes/Settings.php:3296
+#: includes/Settings.php:3358 includes/Settings.php:3448
+#: includes/Settings.php:3865 includes/Settings.php:3992
 #: includes/StorageAnalysisPage/PluginFolderTable.php:39
 #: includes/WebsiteStatusReportService.php:295
 #: includes/WebsiteStatusReportService.php:296
@@ -4018,8 +4054,8 @@ msgid "%s (last measured)"
 msgstr "%s (zuletzt gemessen)"
 
 #: includes/MonitoringService.php:290
-#: includes/ProcessActivity/ProcessActivityService.php:120
-#: includes/Settings.php:1948
+#: includes/ProcessActivity/ProcessActivityService.php:123
+#: includes/Settings.php:1963
 msgid "Website availability"
 msgstr "Erreichbarkeit von Websites"
 
@@ -4055,7 +4091,7 @@ msgid "HTTP check skipped because DNS resolution failed."
 msgstr "HTTP-Prüfung übersprungen, weil die DNS-Auflösung fehlgeschlagen ist."
 
 #. translators: %d: site ID.
-#: includes/MonitoringService.php:1044 includes/Settings.php:5027
+#: includes/MonitoringService.php:1044 includes/Settings.php:5047
 msgid "Site %d"
 msgstr "Site %d"
 
@@ -4112,18 +4148,18 @@ msgid "Default (%d)"
 msgstr "Standard (%d)"
 
 #: includes/NetworkUsersListTable.php:98 includes/NetworkUsersListTable.php:392
-#: includes/Settings.php:2637 includes/StorageAnalysisPage/FileTable.php:337
+#: includes/Settings.php:2652 includes/StorageAnalysisPage/FileTable.php:337
 #: includes/Widgets/PluginUsageWidget.php:160 includes/Widgets/Widgets.php:1096
 msgid "Apply"
 msgstr "Übernehmen"
 
-#: includes/NetworkUsersListTable.php:386 includes/Settings.php:2632
+#: includes/NetworkUsersListTable.php:386 includes/Settings.php:2647
 #: includes/StorageAnalysisPage/FileTable.php:328
 #: includes/Widgets/PluginUsageWidget.php:139
 msgid "Select bulk action"
 msgstr "Auswahl"
 
-#: includes/NetworkUsersListTable.php:389 includes/Settings.php:2634
+#: includes/NetworkUsersListTable.php:389 includes/Settings.php:2649
 #: includes/StorageAnalysisPage/FileTable.php:330
 #: includes/Widgets/PluginUsageWidget.php:141
 msgid "Bulk actions"
@@ -4155,7 +4191,7 @@ msgstr "Darstellung"
 msgid "Chart"
 msgstr "Diagramm"
 
-#: includes/Presentation/LineChart.php:57 includes/Settings.php:2764
+#: includes/Presentation/LineChart.php:57 includes/Settings.php:2779
 msgid "Table"
 msgstr "Tabelle"
 
@@ -4215,7 +4251,7 @@ msgstr "OK"
 msgid "Missing"
 msgstr "Fehlt"
 
-#: includes/Presentation/StatusFormatter.php:39 includes/Settings.php:4481
+#: includes/Presentation/StatusFormatter.php:39 includes/Settings.php:4501
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1054
 #: includes/StorageAnalysisSchedulerService.php:3206
 msgid "Error"
@@ -4236,7 +4272,7 @@ msgstr "Ausstehend"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
-#: includes/ProcessActivity/AnalysisActivity.php:57 includes/Settings.php:1832
+#: includes/ProcessActivity/AnalysisActivity.php:57 includes/Settings.php:1847
 #: includes/StorageAnalysisPage/OverviewTab.php:28
 msgid "Storage analysis"
 msgstr "Speicheranalyse"
@@ -4256,29 +4292,29 @@ msgstr[1] "%1$s Websites, als Nächstes: %2$s"
 msgid "Start of the shared batch"
 msgstr "Start des Sammelbatches"
 
-#: includes/ProcessActivity/AnalysisActivity.php:244 includes/Settings.php:3119
-#: includes/Settings.php:3265 includes/Settings.php:3379
+#: includes/ProcessActivity/AnalysisActivity.php:244 includes/Settings.php:3134
+#: includes/Settings.php:3280 includes/Settings.php:3394
 #: includes/Widgets/StorageAnalysisBatchPerformanceWidget.php:42
 #: includes/Widgets/Widgets.php:883
 msgid "Small shared batch"
 msgstr "Kleiner Sammelbatch"
 
-#: includes/ProcessActivity/AnalysisActivity.php:245 includes/Settings.php:3120
-#: includes/Settings.php:3267 includes/Settings.php:3381
+#: includes/ProcessActivity/AnalysisActivity.php:245 includes/Settings.php:3135
+#: includes/Settings.php:3282 includes/Settings.php:3396
 #: includes/Widgets/StorageAnalysisBatchPerformanceWidget.php:43
 #: includes/Widgets/Widgets.php:884
 msgid "Medium shared batch"
 msgstr "Mittlerer Sammelbatch"
 
-#: includes/ProcessActivity/AnalysisActivity.php:246 includes/Settings.php:3120
-#: includes/Settings.php:3268 includes/Settings.php:3383
+#: includes/ProcessActivity/AnalysisActivity.php:246 includes/Settings.php:3135
+#: includes/Settings.php:3283 includes/Settings.php:3398
 #: includes/Widgets/StorageAnalysisBatchPerformanceWidget.php:44
 #: includes/Widgets/Widgets.php:885
 msgid "Large shared batch"
 msgstr "Großer Sammelbatch"
 
-#: includes/ProcessActivity/AnalysisActivity.php:247 includes/Settings.php:3120
-#: includes/Settings.php:3268 includes/Settings.php:3385
+#: includes/ProcessActivity/AnalysisActivity.php:247 includes/Settings.php:3135
+#: includes/Settings.php:3283 includes/Settings.php:3400
 #: includes/Widgets/Widgets.php:886
 msgid "Individual schedule"
 msgstr "Einzelauftrag"
@@ -4290,16 +4326,11 @@ msgstr "Einzelauftrag"
 msgid "Website %d"
 msgstr "Website %d"
 
-#: includes/ProcessActivity/ProcessActivityService.php:99
-#: includes/Settings.php:2295
-msgid "Network-wide"
-msgstr "Netzwerkweit"
-
-#: includes/ProcessActivity/ProcessActivityService.php:151
+#: includes/ProcessActivity/ProcessActivityService.php:154
 msgid "System storage scan"
 msgstr "Scan der Systemspeicherbelegung"
 
-#: includes/ProcessActivity/ProcessActivityService.php:159
+#: includes/ProcessActivity/ProcessActivityService.php:162
 msgid "Complete data cleanup"
 msgstr "Vollständige Datenbereinigung"
 
@@ -4341,45 +4372,26 @@ msgstr "Netzwerkprozesse"
 msgid "%s (each at most once)"
 msgstr "%s (jeder höchstens einmal)"
 
-#: includes/Settings.php:288 includes/Settings.php:395
-#: includes/Settings.php:527 includes/Settings.php:556
-#: includes/Settings.php:571 includes/Settings.php:613
-#: includes/Settings.php:645 includes/Settings.php:670
-#: includes/Settings.php:697 includes/Settings.php:715
-#: includes/Settings.php:733 includes/Settings.php:751
-#: includes/Settings.php:773 includes/Settings.php:815
-#: includes/Settings.php:853 includes/Settings.php:878
-#: includes/Settings.php:916 includes/Settings.php:931
-#: includes/Settings.php:953 includes/Settings.php:965
-#: includes/Settings.php:997 includes/Settings.php:1022
-#: includes/Settings.php:1046 includes/Settings.php:1067
-#: includes/Settings.php:1111 includes/Settings.php:1151
-#: includes/Settings.php:1188 includes/Settings.php:1217
-#: includes/Settings.php:1280 includes/Settings.php:1300
-#: includes/Settings.php:1332 includes/Settings.php:2278
-msgid "You are not allowed to manage these settings."
-msgstr "Sie dürfen diese Einstellungen nicht verwalten."
-
-#: includes/Settings.php:403
+#: includes/Settings.php:405
 msgid "Central settings for dashboard, overviews, and cache behavior."
 msgstr "Zentrale Einstellungen für Dashboard, Übersichten und Cache-Verhalten."
 
-#: includes/Settings.php:413
+#: includes/Settings.php:415
 msgid "The settings have been saved."
 msgstr "Die Einstellungen wurden gespeichert."
 
-#: includes/Settings.php:417 includes/Settings.php:2365
+#: includes/Settings.php:419 includes/Settings.php:2380
 msgid "The metrics refresh has been started and is now running in batches."
 msgstr ""
 "Die Aktualisierung der Kennzahlen wurde gestartet und läuft jetzt in Batches."
 
-#: includes/Settings.php:422
+#: includes/Settings.php:424
 msgid "The dashboard metric statistics task was scheduled to start shortly."
 msgstr ""
 "Die Aufgabe für die Dashboard-Metrikstatistik wurde zum baldigen Start "
 "geplant."
 
-#: includes/Settings.php:423
+#: includes/Settings.php:425
 msgid ""
 "The dashboard metric statistics task could not be scheduled. Check that "
 "dashboard metrics and statistics are enabled."
@@ -4387,7 +4399,7 @@ msgstr ""
 "Die Aufgabe für die Dashboard-Metrikstatistik konnte nicht geplant werden. "
 "Prüfen Sie, ob Dashboard-Metriken und Statistik aktiviert sind."
 
-#: includes/Settings.php:431 includes/Settings.php:2369
+#: includes/Settings.php:433 includes/Settings.php:2384
 msgid ""
 "The complete MSM data cleanup has been started. Other MSM tasks remain "
 "paused until it is complete."
@@ -4395,17 +4407,17 @@ msgstr ""
 "Die vollständige MSM-Datenbereinigung wurde gestartet. Andere MSM-Aufgaben "
 "bleiben bis zum Abschluss pausiert."
 
-#: includes/Settings.php:435 includes/Settings.php:2373
+#: includes/Settings.php:437 includes/Settings.php:2388
 msgid "Please confirm the data cleanup before starting it."
 msgstr "Bitte bestätigen Sie die Datenbereinigung, bevor Sie sie starten."
 
 #. translators: %d: number of removed scheduled storage-analysis tasks.
-#: includes/Settings.php:441 includes/Settings.php:2395
+#: includes/Settings.php:443 includes/Settings.php:2410
 msgid "Removed %d scheduled storage-analysis tasks."
 msgstr "%d geplante Speicheranalyse-Aufgaben wurden entfernt."
 
 #. translators: %d: number of websites to process.
-#: includes/Settings.php:449 includes/Settings.php:2403
+#: includes/Settings.php:451 includes/Settings.php:2418
 msgid ""
 "The scheduled-task cleanup has started and is processing %d websites in "
 "background Cron batches."
@@ -4414,12 +4426,12 @@ msgstr ""
 "Websites in Cron-Batches im Hintergrund."
 
 #. translators: %d: number of removed scheduled shortcode and block analysis tasks.
-#: includes/Settings.php:457 includes/Settings.php:2411
+#: includes/Settings.php:459 includes/Settings.php:2426
 msgid "Removed %d scheduled shortcode and block analysis tasks."
 msgstr "%d geplante Shortcode- und Blockanalyse-Aufgaben wurden entfernt."
 
 #. translators: %d: number of removed scheduled dashboard-metrics tasks.
-#: includes/Settings.php:465 includes/Settings.php:2419
+#: includes/Settings.php:467 includes/Settings.php:2434
 msgid ""
 "Removed %d scheduled dashboard-metrics tasks. Automatic scheduling remains "
 "disabled until the process is started manually."
@@ -4428,7 +4440,7 @@ msgstr ""
 "Planung bleibt deaktiviert, bis der Prozess manuell gestartet wird."
 
 #. translators: %d: number of removed scheduled website-availability tasks.
-#: includes/Settings.php:473 includes/Settings.php:2427
+#: includes/Settings.php:475 includes/Settings.php:2442
 msgid ""
 "Removed %d scheduled website-availability tasks. Automatic scheduling "
 "remains disabled until the process is started manually."
@@ -4437,13 +4449,13 @@ msgstr ""
 "automatische Planung bleibt deaktiviert, bis der Prozess manuell gestartet "
 "wird."
 
-#: includes/Settings.php:479 includes/Settings.php:2433
+#: includes/Settings.php:481 includes/Settings.php:2448
 msgid "Please confirm the removal of the scheduled tasks before continuing."
 msgstr ""
 "Bitte bestätigen Sie das Entfernen der geplanten Aufgaben, bevor Sie "
 "fortfahren."
 
-#: includes/Settings.php:483 includes/Settings.php:2495
+#: includes/Settings.php:485 includes/Settings.php:2510
 msgid ""
 "Please confirm the removal of the scheduled monitoring tasks before "
 "continuing."
@@ -4451,127 +4463,133 @@ msgstr ""
 "Bitte bestätigen Sie das Entfernen der geplanten Aufgaben, bevor Sie "
 "fortfahren."
 
-#: includes/Settings.php:487
+#: includes/Settings.php:489
+msgid "The settings could not be saved. Please check your input."
+msgstr ""
+"Die Einstellungen konnten nicht gespeichert werden. Bitte prüfen Sie Ihre "
+"Eingaben."
+
+#: includes/Settings.php:493
 msgid "The views have been saved."
 msgstr "Die Ansichten wurden gespeichert."
 
-#: includes/Settings.php:491 includes/Settings.php:2357
+#: includes/Settings.php:497 includes/Settings.php:2372
 msgid ""
 "Monitoring has been started and is now processing the websites in batches."
 msgstr ""
 "Das Monitoring wurde gestartet und arbeitet die Websites jetzt in Batches ab."
 
-#: includes/Settings.php:495 includes/Settings.php:2361
+#: includes/Settings.php:501 includes/Settings.php:2376
 msgid "The metrics process has been reset."
 msgstr "Der Metrics-Prozess wurde zurückgesetzt."
 
-#: includes/Settings.php:499 includes/Settings.php:2499
+#: includes/Settings.php:505 includes/Settings.php:2514
 msgid "The monitoring process has been reset."
 msgstr "Der Monitoring-Prozess wurde zurückgesetzt."
 
-#: includes/Settings.php:503
+#: includes/Settings.php:509
 msgid "The website operational status has been updated."
 msgstr "Der Betriebsstatus der Website wurde aktualisiert."
 
-#: includes/Settings.php:589
+#: includes/Settings.php:597
 msgid "You are not allowed to send the website status report."
 msgstr "Sie sind nicht berechtigt, den Website-Statusbericht zu versenden."
 
-#: includes/Settings.php:777
+#: includes/Settings.php:785
 msgid "Invalid monitoring process."
 msgstr "Ungültiger Monitoring-Prozess."
 
-#: includes/Settings.php:923 includes/Settings.php:958
+#: includes/Settings.php:931 includes/Settings.php:966
 msgid "The requested analysis type is invalid."
 msgstr "Der angeforderte Analysetyp ist ungültig."
 
-#: includes/Settings.php:939 includes/Settings.php:945
+#: includes/Settings.php:947 includes/Settings.php:953
 msgid ""
 "The requested analysis setup is no longer available. Please start it again."
 msgstr ""
 "Die angeforderte Analyse-Einrichtung ist nicht mehr verfügbar. Bitte starten "
 "Sie sie erneut."
 
-#: includes/Settings.php:971 includes/Settings.php:975
+#: includes/Settings.php:979 includes/Settings.php:983
 msgid ""
 "The requested task removal is no longer available. Please start it again."
 msgstr ""
 "Die angeforderte Aufgabenentfernung steht nicht mehr zur Verfügung. Bitte "
 "starten Sie sie erneut."
 
-#: includes/Settings.php:1530 includes/Settings.php:1558
+#: includes/Settings.php:1538 includes/Settings.php:1566
 msgid "Folder in the uploads directory"
 msgstr "Ordner im Upload-Verzeichnis"
 
-#: includes/Settings.php:1530 includes/Settings.php:3090
-#: includes/Settings.php:3203 includes/Settings.php:3258
-#: includes/Settings.php:3281 includes/Settings.php:3351
-#: includes/Settings.php:3433 includes/Settings.php:3489
-#: includes/Settings.php:3506 includes/Settings.php:3856
+#: includes/Settings.php:1538 includes/Settings.php:3105
+#: includes/Settings.php:3218 includes/Settings.php:3273
+#: includes/Settings.php:3296 includes/Settings.php:3366
+#: includes/Settings.php:3448 includes/Settings.php:3504
+#: includes/Settings.php:3521 includes/Settings.php:3871
 #: includes/StorageAnalysisPage/PluginFolderTable.php:42
 #: templates/site-details-page.php:562 templates/site-details-page.php:728
 msgid "Action"
 msgstr "Aktion"
 
-#: includes/Settings.php:1542
+#: includes/Settings.php:1550
 msgid "Add folder"
 msgstr "Ordner hinzufügen"
 
 #. translators: %s: plugin directory.
-#: includes/Settings.php:1554
+#: includes/Settings.php:1562
 msgid "%s (not installed)"
 msgstr "%s (nicht installiert)"
 
-#: includes/Settings.php:1562
+#: includes/Settings.php:1570
 msgid "— Select plugin —"
 msgstr "— Plugin auswählen —"
 
-#: includes/Settings.php:1569
+#: includes/Settings.php:1577
 msgid "Remove"
 msgstr "Entfernen"
 
-#: includes/Settings.php:1797 includes/Settings.php:1828
+#: includes/Settings.php:1807 includes/Settings.php:1843
 msgid "General"
 msgstr "Allgemeines"
 
-#: includes/Settings.php:1799
+#: includes/Settings.php:1809
 msgid "Reporting"
 msgstr "Berichte"
 
-#: includes/Settings.php:1800
+#: includes/Settings.php:1810
 msgid "Views"
 msgstr "Ansichten"
 
-#: includes/Settings.php:1815
+#: includes/Settings.php:1830
 msgid "Access on the websites"
 msgstr "Zugang auf den Websites"
 
-#: includes/Settings.php:1830
+#: includes/Settings.php:1845
 msgid "Availability"
 msgstr "Erreichbarkeit"
 
-#: includes/Settings.php:1831
+#: includes/Settings.php:1846
 msgid "Plugins & themes"
 msgstr "Plugins & Themes"
 
-#: includes/Settings.php:1833
+#: includes/Settings.php:1848
 msgid "Shortcodes & blocks"
 msgstr "Shortcodes & Blöcke"
 
-#: includes/Settings.php:1840
+#: includes/Settings.php:1855
 msgid "Shared limits for all background processes and the size of the logs."
 msgstr ""
 "Gemeinsame Grenzen für alle Hintergrundprozesse und Umfang der Protokolle."
 
-#: includes/Settings.php:1841
+#: includes/Settings.php:1856
 msgid "Schedule of the dashboard metrics and their history."
 msgstr "Zeitplan der Dashboard-Metriken und ihres Verlaufs."
 
-#: includes/Settings.php:1842
+#: includes/Settings.php:1857
 msgid "Checks whether websites can be reached through DNS and HTTP."
 msgstr "Prüft, ob Websites per DNS und HTTP erreichbar sind."
 
-#: includes/Settings.php:1843
+#: includes/Settings.php:1858
 msgid ""
 "Schedule of the index that records which websites use which plugins and "
 "themes."
@@ -4579,39 +4597,39 @@ msgstr ""
 "Zeitplan des Index, der erfasst, welche Websites welche Plugins und Themes "
 "nutzen."
 
-#: includes/Settings.php:1844
+#: includes/Settings.php:1859
 msgid "Batch tiers, thresholds and limits of the storage analysis."
 msgstr "Batch-Stufen, Schwellen und Grenzen der Speicheranalyse."
 
-#: includes/Settings.php:1845
+#: includes/Settings.php:1860
 msgid "Batch tiers, thresholds and limits of the shortcode and block analysis."
 msgstr "Batch-Stufen, Schwellen und Grenzen der Shortcode- und Blockanalyse."
 
-#: includes/Settings.php:1868
+#: includes/Settings.php:1883
 msgid "Sections of the monitoring settings"
 msgstr "Bereiche der Monitoring-Einstellungen"
 
-#: includes/Settings.php:1919
+#: includes/Settings.php:1934
 msgid "Background processes"
 msgstr "Hintergrundprozesse"
 
-#: includes/Settings.php:1924
+#: includes/Settings.php:1939
 msgid "Shared limits for all heavy background processes."
 msgstr "Gemeinsame Grenzen für alle aufwendigen Hintergrundprozesse."
 
-#: includes/Settings.php:1927
+#: includes/Settings.php:1942
 msgid "Logs"
 msgstr "Protokolle"
 
-#: includes/Settings.php:1943
+#: includes/Settings.php:1958
 msgid "The number of websites per step is set under General."
 msgstr "Die Zahl der Websites pro Schritt wird unter „Allgemein“ eingestellt."
 
-#: includes/Settings.php:1960
+#: includes/Settings.php:1975
 msgid "Plugin and theme usage index"
 msgstr "Nutzungsindex für Plugins und Themes"
 
-#: includes/Settings.php:1964
+#: includes/Settings.php:1979
 msgid ""
 "Records which websites use each plugin and theme. The number of websites per "
 "step is set under General."
@@ -4619,11 +4637,11 @@ msgstr ""
 "Erfasst, welche Websites welches Plugin und Theme verwenden. Die Zahl der "
 "Websites pro Schritt wird unter „Allgemein“ eingestellt."
 
-#: includes/Settings.php:1972
+#: includes/Settings.php:1987
 msgid "Storage-analysis batches"
 msgstr "Batches der Speicheranalyse"
 
-#: includes/Settings.php:1973
+#: includes/Settings.php:1988
 msgid ""
 "Websites are assigned to a batch by their number of media files; after a "
 "complete run, a website whose active runtime exceeds the threshold moves to "
@@ -4634,27 +4652,27 @@ msgstr ""
 "Laufzeitschwelle, wechselt sie in den nächstgrößeren Batch. Websites "
 "oberhalb des großen Batches erhalten eine Einzelaufgabe."
 
-#: includes/Settings.php:1976
+#: includes/Settings.php:1991
 msgid "Up to media files"
 msgstr "Bis Mediendateien"
 
-#: includes/Settings.php:1977 includes/Settings.php:2025
+#: includes/Settings.php:1992 includes/Settings.php:2040
 msgid "Runtime threshold (s)"
 msgstr "Laufzeitschwelle (s)"
 
-#: includes/Settings.php:1978
+#: includes/Settings.php:1993
 msgid "Maximum active runtime (min)"
 msgstr "Maximale aktive Laufzeit (min)"
 
-#: includes/Settings.php:1991
+#: includes/Settings.php:2006
 msgid "Results"
 msgstr "Ergebnisse"
 
-#: includes/Settings.php:1997
+#: includes/Settings.php:2012
 msgid "Advanced settings"
 msgstr "Erweiterte Einstellungen"
 
-#: includes/Settings.php:1998
+#: includes/Settings.php:2013
 msgid ""
 "Rarely changed values for step sizes, capacity and browser analysis. The "
 "defaults suit most networks."
@@ -4662,30 +4680,30 @@ msgstr ""
 "Selten geänderte Werte für Schrittgrößen, Kapazität und Browser-Analyse. Die "
 "Standardwerte passen für die meisten Netzwerke."
 
-#: includes/Settings.php:2000
+#: includes/Settings.php:2015
 msgid "Index step sizes"
 msgstr "Schrittgrößen des Index"
 
-#: includes/Settings.php:2001
+#: includes/Settings.php:2016
 msgid ""
 "Larger steps need fewer Cron continuations but make each request longer."
 msgstr ""
 "Größere Schritte brauchen weniger Cron-Fortsetzungen, verlängern aber jede "
 "Anfrage."
 
-#: includes/Settings.php:2003
+#: includes/Settings.php:2018
 msgid "Media files per index step"
 msgstr "Mediendateien pro Indexschritt"
 
-#: includes/Settings.php:2004
+#: includes/Settings.php:2019
 msgid "Index segments written per step"
 msgstr "Geschriebene Indexsegmente pro Schritt"
 
-#: includes/Settings.php:2020
+#: includes/Settings.php:2035
 msgid "Shortcode and block analysis batches"
 msgstr "Shortcode- und Blockanalyse-Batches"
 
-#: includes/Settings.php:2021
+#: includes/Settings.php:2036
 msgid ""
 "Websites are assigned to a batch by their combined number of posts and "
 "pages; after a complete run, a website whose active runtime exceeds the "
@@ -4697,39 +4715,39 @@ msgstr ""
 "Laufzeitschwelle, wechselt sie in den nächstgrößeren Batch. Websites "
 "oberhalb des großen Batches erhalten einen eigenen Zeitplan."
 
-#: includes/Settings.php:2024
+#: includes/Settings.php:2039
 msgid "Up to posts and pages"
 msgstr "Bis Beiträge und Seiten"
 
-#: includes/Settings.php:2038
+#: includes/Settings.php:2053
 msgid "Limits"
 msgstr "Grenzen"
 
-#: includes/Settings.php:2048
+#: includes/Settings.php:2063
 msgid "Small batch"
 msgstr "Kleiner Batch"
 
-#: includes/Settings.php:2049
+#: includes/Settings.php:2064
 msgid "Medium batch"
 msgstr "Mittlerer Batch"
 
-#: includes/Settings.php:2050
+#: includes/Settings.php:2065
 msgid "Large batch"
 msgstr "Großer Batch"
 
-#: includes/Settings.php:2051
+#: includes/Settings.php:2066
 msgid "Individual task"
 msgstr "Einzelaufgabe"
 
-#: includes/Settings.php:2118
+#: includes/Settings.php:2133
 msgid "Not applicable"
 msgstr "Nicht zutreffend"
 
-#: includes/Settings.php:2148
+#: includes/Settings.php:2163
 msgid "Explanation of the values"
 msgstr "Erläuterung der Werte"
 
-#: includes/Settings.php:2181
+#: includes/Settings.php:2196
 msgid ""
 "The thresholds do not increase from the small to the large batch. Websites "
 "can then not be assigned as intended."
@@ -4738,7 +4756,7 @@ msgstr ""
 "dann nicht wie vorgesehen zugeordnet werden."
 
 #. translators: 1, 2: link to the Monitoring page.
-#: includes/Settings.php:2256
+#: includes/Settings.php:2271
 msgid ""
 "Metrics and website data are managed through %1$s. Visit %2$s to start or "
 "manage any tasks."
@@ -4748,38 +4766,38 @@ msgstr ""
 "verwaltet. Rufen Sie das %2$s auf, um etwaige Aufträge zu starten oder zu "
 "verwalten."
 
-#: includes/Settings.php:2296
+#: includes/Settings.php:2311
 msgid "Storage analyses"
 msgstr "Speicheranalysen"
 
-#: includes/Settings.php:2298
+#: includes/Settings.php:2313
 msgid "Tools"
 msgstr "Werkzeuge"
 
-#: includes/Settings.php:2325
+#: includes/Settings.php:2340
 msgid "The metrics task was created."
 msgstr "Der Metriken-Auftrag wurde angelegt."
 
-#: includes/Settings.php:2326
+#: includes/Settings.php:2341
 msgid "The metrics task was rescheduled to start now."
 msgstr "Der Metriken-Auftrag wurde auf einen sofortigen Start vorverlegt."
 
-#: includes/Settings.php:2327
+#: includes/Settings.php:2342
 msgid "The website availability task was created."
 msgstr "Der Auftrag für die Verfügbarkeitsprüfung wurde angelegt."
 
-#: includes/Settings.php:2328
+#: includes/Settings.php:2343
 msgid "The website availability task was rescheduled to start now."
 msgstr ""
 "Diese Website ist nicht mehr die aktive Analyse in einem laufenden "
 "Sammelbatch.Der Auftrag für die Verfügbarkeitsprüfung wurde auf einen "
 "sofortigen Start vorverlegt."
 
-#: includes/Settings.php:2329
+#: includes/Settings.php:2344
 msgid "The plugin and theme usage task was started."
 msgstr "Der Auftrag zur Plugin- und Theme-Nutzung wurde gestartet."
 
-#: includes/Settings.php:2330
+#: includes/Settings.php:2345
 msgid ""
 "The plugin and theme usage task was cancelled. The previously completed "
 "index remains in use."
@@ -4787,21 +4805,21 @@ msgstr ""
 "Die Aufgabe zur Plugin- und Theme-Nutzung wurde abgebrochen. Der zuvor "
 "vollständig erstellte Index bleibt in Verwendung."
 
-#: includes/Settings.php:2331
+#: includes/Settings.php:2346
 msgid "The plugin and theme usage task was cancelled and started again."
 msgstr ""
 "Die Aufgabe zur Plugin- und Theme-Nutzung wurde abgebrochen und neu "
 "gestartet."
 
-#: includes/Settings.php:2332
+#: includes/Settings.php:2347
 msgid "The plugin and theme usage task was not running."
 msgstr "Die Aufgabe zur Plugin- und Theme-Nutzung lief nicht."
 
-#: includes/Settings.php:2351
+#: includes/Settings.php:2366
 msgid "The website status report was sent."
 msgstr "Der Website-Statusbericht wurde versendet."
 
-#: includes/Settings.php:2352
+#: includes/Settings.php:2367
 msgid ""
 "The website status report could not be sent. Check the recipient email "
 "address and mail configuration."
@@ -4810,11 +4828,11 @@ msgstr ""
 "automatisch erneut.Der Website-Statusbericht konnte nicht versendet werden. "
 "Prüfen Sie die Empfänger-E-Mail-Adresse und die E-Mail-Konfiguration."
 
-#: includes/Settings.php:2377
+#: includes/Settings.php:2392
 msgid "Please confirm the deletion of the dashboard metric statistics."
 msgstr "Bitte bestätigen Sie das Löschen der Dashboard-Metrikstatistik."
 
-#: includes/Settings.php:2381
+#: includes/Settings.php:2396
 msgid ""
 "Dashboard metric statistics cannot be deleted while complete MSM data "
 "cleanup is running."
@@ -4823,11 +4841,11 @@ msgstr ""
 "vollständige MSM-Datenbereinigung läuft."
 
 #. translators: %d: number of deleted historical metric snapshots.
-#: includes/Settings.php:2387
+#: includes/Settings.php:2402
 msgid "Deleted %d dashboard metric statistics."
 msgstr "%d Dashboard-Metrikstatistiken wurden gelöscht."
 
-#: includes/Settings.php:2437
+#: includes/Settings.php:2452
 msgid ""
 "Please confirm the scheduling of the website analysis tasks before "
 "continuing."
@@ -4835,13 +4853,13 @@ msgstr ""
 "Bitte bestätigen Sie das Entfernen der geplanten Aufgaben, bevor Sie "
 "fortfahren."
 
-#: includes/Settings.php:2441
+#: includes/Settings.php:2456
 msgid "Please confirm the schedule migration before continuing."
 msgstr ""
 "Bitte bestätigen Sie die Migration der Zeitpläne, bevor Sie fortfahren."
 
 #. translators: %d: number of websites scheduled during migration.
-#: includes/Settings.php:2452
+#: includes/Settings.php:2467
 msgid ""
 "Storage-analysis schedule migration completed; %d websites were scheduled."
 msgstr ""
@@ -4849,14 +4867,14 @@ msgstr ""
 "eingeplant."
 
 #. translators: 1: migration phase, 2: processed websites, 3: total websites.
-#: includes/Settings.php:2454
+#: includes/Settings.php:2469
 msgid ""
 "Storage-analysis schedule migration (%1$s): %2$d of %3$d websites processed."
 msgstr ""
 "Migration der Speicheranalyse-Zeitpläne (%1$s): %2$d von %3$d Websites "
 "verarbeitet."
 
-#: includes/Settings.php:2457
+#: includes/Settings.php:2472
 msgid ""
 "Use the migration button again to continue. Storage analyses remain paused "
 "until it is complete."
@@ -4865,12 +4883,12 @@ msgstr ""
 "Speicheranalysen bleiben bis zum Abschluss pausiert."
 
 #. translators: %d: number of scheduled storage analyses.
-#: includes/Settings.php:2465
+#: includes/Settings.php:2480
 msgid "Storage-analysis tasks were scheduled for %d selected websites."
 msgstr "Speicheranalyse-Zeitpläne wurden für %d aktive Websites eingerichtet."
 
 #. translators: %d: number of scheduled shortcode and block analyses.
-#: includes/Settings.php:2473
+#: includes/Settings.php:2488
 msgid ""
 "Shortcode and block analysis tasks were scheduled for %d selected websites."
 msgstr ""
@@ -4878,26 +4896,26 @@ msgstr ""
 "eingerichtet."
 
 #. translators: %d: number of removed storage-analysis tasks.
-#: includes/Settings.php:2481
+#: includes/Settings.php:2496
 msgid "Removed storage-analysis tasks for %d selected websites."
 msgstr "Speicheranalyse-Aufgaben wurden für %d ausgewählte Websites entfernt."
 
 #. translators: %d: number of removed shortcode and block analysis tasks.
-#: includes/Settings.php:2489
+#: includes/Settings.php:2504
 msgid "Removed shortcode and block analysis tasks for %d selected websites."
 msgstr ""
 "Shortcode- und Blockanalyse-Aufgaben wurden für %d ausgewählte Websites "
 "entfernt."
 
-#: includes/Settings.php:2503 includes/StorageAnalysisPage/PageHeader.php:177
+#: includes/Settings.php:2518 includes/StorageAnalysisPage/PageHeader.php:177
 msgid "The storage analysis has been scheduled and will start shortly."
 msgstr "Die Speicheranalyse wurde eingeplant und startet in Kürze."
 
-#: includes/Settings.php:2507
+#: includes/Settings.php:2522
 msgid "The storage analysis is already running for this website."
 msgstr "Die Speicheranalyse läuft für diese Website bereits."
 
-#: includes/Settings.php:2511 includes/StorageAnalysisPage/PageHeader.php:159
+#: includes/Settings.php:2526 includes/StorageAnalysisPage/PageHeader.php:159
 msgid ""
 "Storage analysis is inactive for this website because its current website or "
 "monitoring status does not permit scheduled tasks."
@@ -4905,7 +4923,7 @@ msgstr ""
 "Die Speicheranalyse ist für diese Website deaktiviert, weil ihr aktueller "
 "Website- oder Monitoringstatus keine geplanten Tasks erlaubt."
 
-#: includes/Settings.php:2517
+#: includes/Settings.php:2532
 msgid ""
 "The website analysis was stopped. The next website in the shared batch can "
 "now continue."
@@ -4913,22 +4931,22 @@ msgstr ""
 "Die Website-Analyse wurde abgebrochen. Die nächste Website im Sammelbatch "
 "kann nun fortfahren."
 
-#: includes/Settings.php:2518
+#: includes/Settings.php:2533
 msgid ""
 "This website is no longer the active analysis in a running shared batch."
 msgstr ""
 "Diese Website ist nicht mehr die aktive Analyse in einem laufenden "
 "Sammelbatch."
 
-#: includes/Settings.php:2524
+#: includes/Settings.php:2539
 msgid "The individual storage analysis was stopped."
 msgstr "Die einzelne Speicheranalyse wurde abgebrochen."
 
-#: includes/Settings.php:2525
+#: includes/Settings.php:2540
 msgid "The individual storage analysis is no longer running."
 msgstr "Die einzelne Speicheranalyse läuft nicht mehr."
 
-#: includes/Settings.php:2531
+#: includes/Settings.php:2546
 msgid ""
 "The shared storage-analysis batch was stopped and will not restart "
 "automatically."
@@ -4936,11 +4954,11 @@ msgstr ""
 "Der Sammelbatch für Speicheranalysen wurde gestoppt und startet nicht "
 "automatisch erneut."
 
-#: includes/Settings.php:2532
+#: includes/Settings.php:2547
 msgid "The shared storage-analysis batch could not be stopped."
 msgstr "Der Sammelbatch für Speicheranalysen konnte nicht gestoppt werden."
 
-#: includes/Settings.php:2538
+#: includes/Settings.php:2553
 msgid ""
 "The shared shortcode and block analysis batch was stopped and will not "
 "restart automatically."
@@ -4948,13 +4966,13 @@ msgstr ""
 "Der Sammelbatch für Shortcode- und Blockanalysen wurde gestoppt und startet "
 "nicht automatisch erneut."
 
-#: includes/Settings.php:2539
+#: includes/Settings.php:2554
 msgid "The shared shortcode and block analysis batch could not be stopped."
 msgstr ""
 "Der Sammelbatch für Shortcode- und Blockanalysen konnte nicht gestoppt "
 "werden."
 
-#: includes/Settings.php:2546
+#: includes/Settings.php:2561
 msgid ""
 "All network-wide monitoring processes were stopped and their Cron tasks were "
 "removed."
@@ -4962,7 +4980,7 @@ msgstr ""
 "Alle netzwerkweiten Monitoring-Prozesse wurden gestoppt und ihre Cron-"
 "Aufgaben entfernt."
 
-#: includes/Settings.php:2547
+#: includes/Settings.php:2562
 msgid ""
 "The network-wide monitoring process was stopped and its Cron tasks were "
 "removed."
@@ -4970,12 +4988,12 @@ msgstr ""
 "Der netzwerkweite Monitoring-Prozess wurde gestoppt und seine Cron-Aufgaben "
 "entfernt."
 
-#: includes/Settings.php:2548
+#: includes/Settings.php:2563
 msgid "The network-wide monitoring process could not be stopped."
 msgstr "Der netzwerkweite Monitoring-Prozess konnte nicht gestoppt werden."
 
 #. translators: 1: processed websites, 2: total websites, 3: created tasks.
-#: includes/Settings.php:2558
+#: includes/Settings.php:2573
 msgid ""
 "Storage-analysis setup: %1$d of %2$d websites checked; %3$d tasks created."
 msgstr ""
@@ -4983,30 +5001,30 @@ msgstr ""
 "Aufträge erstellt."
 
 #. translators: %d: number of active websites with initialized schedules.
-#: includes/Settings.php:2560
+#: includes/Settings.php:2575
 msgid "Storage analysis schedules were initialized for %d active websites."
 msgstr "Speicheranalyse-Zeitpläne wurden für %d aktive Websites eingerichtet."
 
-#: includes/Settings.php:2563 includes/Settings.php:2595
+#: includes/Settings.php:2578 includes/Settings.php:2610
 msgid "Use the same button to continue with the next batch."
 msgstr "Mit demselben Button kann der nächste Stapel gestartet werden."
 
-#: includes/Settings.php:2572 templates/shortcode-block-analysis-page.php:173
+#: includes/Settings.php:2587 templates/shortcode-block-analysis-page.php:173
 msgid "The failed shared analysis has been restarted as an individual task."
 msgstr ""
 "Die fehlgeschlagene Analyse im Sammelbatch wurde als Einzelauftrag neu "
 "gestartet."
 
-#: includes/Settings.php:2574
+#: includes/Settings.php:2589
 msgid ""
 "The shortcode and block analysis has been scheduled and will start shortly."
 msgstr "Die Shortcode- und Blockanalyse wurde eingeplant und startet in Kürze."
 
-#: includes/Settings.php:2576 templates/shortcode-block-analysis-page.php:175
+#: includes/Settings.php:2591 templates/shortcode-block-analysis-page.php:175
 msgid "The shortcode and block analysis is already running."
 msgstr "Die Shortcode- und Blockanalyse läuft für diese Website bereits."
 
-#: includes/Settings.php:2578 templates/shortcode-block-analysis-page.php:177
+#: includes/Settings.php:2593 templates/shortcode-block-analysis-page.php:177
 msgid ""
 "The shortcode and block analysis cannot be scheduled for this inactive "
 "website."
@@ -5014,7 +5032,7 @@ msgstr ""
 "Die Shortcode- und Blockanalyse kann für diese inaktive Website nicht "
 "geplant werden."
 
-#: includes/Settings.php:2580 templates/shortcode-block-analysis-page.php:179
+#: includes/Settings.php:2595 templates/shortcode-block-analysis-page.php:179
 msgid ""
 "The shortcode and block analysis task could not be scheduled. Please check "
 "the error log."
@@ -5023,7 +5041,7 @@ msgstr ""
 "Bitte prüfen Sie das Fehlerprotokoll."
 
 #. translators: 1: processed websites, 2: total websites, 3: created tasks.
-#: includes/Settings.php:2590
+#: includes/Settings.php:2605
 msgid ""
 "Shortcode/block-analysis setup: %1$d of %2$d websites checked; %3$d tasks "
 "created."
@@ -5032,7 +5050,7 @@ msgstr ""
 "%3$d Aufträge erstellt."
 
 #. translators: %d: number of active websites with initialized schedules.
-#: includes/Settings.php:2592
+#: includes/Settings.php:2607
 msgid ""
 "Shortcode and block analysis schedules were initialized for %d active "
 "websites."
@@ -5040,21 +5058,21 @@ msgstr ""
 "Shortcode- und Blockanalyse-Zeitpläne wurden für %d aktive Websites "
 "eingerichtet."
 
-#: includes/Settings.php:2622
+#: includes/Settings.php:2637
 msgid "Search websites:"
 msgstr "Website suchen:"
 
-#: includes/Settings.php:2624
+#: includes/Settings.php:2639
 #: includes/StorageAnalysisPage/FileDetailsView.php:60
 #: includes/Widgets/SiteOverviewWidget.php:327
 msgid "Search"
 msgstr "Suchen"
 
-#: includes/Settings.php:2629
+#: includes/Settings.php:2644
 msgid "Set up analyses"
 msgstr "Analyse starten"
 
-#: includes/Settings.php:2677
+#: includes/Settings.php:2692
 #: includes/StorageAnalysisPage/DistributionTab.php:49
 #: includes/StorageAnalysisPage/FileTable.php:59
 #: includes/StorageAnalysisPage/MetadataTab.php:147
@@ -5064,42 +5082,42 @@ msgid "Pagination"
 msgstr "Seitennavigation"
 
 #. translators: %s: number of websites.
-#: includes/Settings.php:2679 includes/Widgets/Widgets.php:1156
+#: includes/Settings.php:2694 includes/Widgets/Widgets.php:1156
 msgid "%s website"
 msgid_plural "%s websites"
 msgstr[0] "%s Website"
 msgstr[1] "%s Websites"
 
 #. translators: 1: current page number, 2: total page count.
-#: includes/Settings.php:2691 includes/Widgets/Widgets.php:1168
+#: includes/Settings.php:2706 includes/Widgets/Widgets.php:1168
 msgid "Page %1$s of %2$s"
 msgstr "Seite %1$s von %2$s"
 
-#: includes/Settings.php:2715
+#: includes/Settings.php:2730
 msgid "Analysis runs and checkpoints (shared)"
 msgstr "Analyseläufe und Zwischenstände (gemeinsam)"
 
-#: includes/Settings.php:2716
+#: includes/Settings.php:2731
 msgid "Shortcode findings"
 msgstr "Shortcode-Funde"
 
-#: includes/Settings.php:2717
+#: includes/Settings.php:2732
 msgid "Block findings"
 msgstr "Block-Funde"
 
-#: includes/Settings.php:2718
+#: includes/Settings.php:2733
 msgid "Storage and media index"
 msgstr "Speicher- und Medienindex"
 
-#: includes/Settings.php:2719
+#: includes/Settings.php:2734
 msgid "Dashboard metric snapshots"
 msgstr "Snapshots der Dashboard-Metriken"
 
-#: includes/Settings.php:2750
+#: includes/Settings.php:2765
 msgid "Central analysis database storage"
 msgstr "Speicher der zentralen Analysedatenbank"
 
-#: includes/Settings.php:2754
+#: includes/Settings.php:2769
 msgid ""
 "Allocated data and index size of the central analysis tables. InnoDB row "
 "counts are estimates."
@@ -5107,63 +5125,63 @@ msgstr ""
 "Belegter Daten- und Indexspeicher der zentralen Analysetabellen. Die "
 "Zeilenzahlen von InnoDB sind Schätzwerte."
 
-#: includes/Settings.php:2757
+#: includes/Settings.php:2772
 msgid "No central analysis table metadata is currently available."
 msgstr "Derzeit sind keine Metadaten zu zentralen Analysetabellen verfügbar."
 
-#: includes/Settings.php:2763
+#: includes/Settings.php:2778
 msgid "Purpose"
 msgstr "Zweck"
 
-#: includes/Settings.php:2765
+#: includes/Settings.php:2780
 msgid "Data"
 msgstr "Daten"
 
-#: includes/Settings.php:2766
+#: includes/Settings.php:2781
 msgid "Indexes"
 msgstr "Indizes"
 
-#: includes/Settings.php:2767 includes/WebsiteStatusReportService.php:397
+#: includes/Settings.php:2782 includes/WebsiteStatusReportService.php:397
 #: includes/WebsiteStatusReportService.php:425
 #: includes/WebsiteStatusReportService.php:444 includes/Widgets/Widgets.php:783
 msgid "Total"
 msgstr "Gesamt"
 
-#: includes/Settings.php:2768
+#: includes/Settings.php:2783
 msgid "Rows (estimated)"
 msgstr "Zeilen (geschätzt)"
 
-#: includes/Settings.php:2781
+#: includes/Settings.php:2796
 msgid "Displayed tables total"
 msgstr "Summe der angezeigten Tabellen"
 
 #. translators: %s: localized storage size in megabytes.
-#: includes/Settings.php:2794
+#: includes/Settings.php:2809
 msgctxt "database storage size"
 msgid "%s MB"
 msgstr "%s MB"
 
-#: includes/Settings.php:2807
+#: includes/Settings.php:2822
 msgid "MSM storage usage"
 msgstr "Speicherbedarf des MSM"
 
-#: includes/Settings.php:2811
+#: includes/Settings.php:2826
 msgid "Dashboard metric data"
 msgstr "Daten der Dashboard-Metriken"
 
-#: includes/Settings.php:2815
+#: includes/Settings.php:2830
 msgid "Storage analysis data"
 msgstr "Daten der Speicheranalyse"
 
-#: includes/Settings.php:2819
+#: includes/Settings.php:2834
 msgid "Shortcode and block analysis data"
 msgstr "Daten der Shortcode- und Blockanalyse"
 
-#: includes/Settings.php:2830
+#: includes/Settings.php:2845
 msgid "Live MSM workers"
 msgstr "Live-MSM-Worker"
 
-#: includes/Settings.php:2831
+#: includes/Settings.php:2846
 msgid ""
 "Only currently executing MSM background workers are listed. Every row has a "
 "live MSM execution slot; stale records without their database lock are "
@@ -5176,70 +5194,70 @@ msgstr ""
 "nur mit Berechtigungen für Prozesslisten oder Datenbank-Auditing "
 "identifizieren."
 
-#: includes/Settings.php:2834
+#: includes/Settings.php:2849
 msgid "No MSM worker is currently executing."
 msgstr "Derzeit läuft kein MSM-Worker."
 
-#: includes/Settings.php:2840 templates/site-details-page.php:864
+#: includes/Settings.php:2855 templates/site-details-page.php:864
 #: templates/widgets/overdue-cron-events-widget.php:21
 msgid "Hook"
 msgstr "Hook"
 
-#: includes/Settings.php:2841 includes/Settings.php:3975
+#: includes/Settings.php:2856 includes/Settings.php:3990
 #: templates/widgets/overdue-cron-events-widget.php:20
 msgid "Website"
 msgstr "Website"
 
-#: includes/Settings.php:2842
+#: includes/Settings.php:2857
 msgid "Started"
 msgstr "Start"
 
-#: includes/Settings.php:2843
+#: includes/Settings.php:2858
 msgid "PHP host"
 msgstr "PHP-Host"
 
-#: includes/Settings.php:2844
+#: includes/Settings.php:2859
 msgid "Execution slot"
 msgstr "Ausführungsplatz"
 
 #. translators: 1: site ID, 2: website URL.
-#: includes/Settings.php:2853
+#: includes/Settings.php:2868
 msgid "%1$d – %2$s"
 msgstr "%1$d – %2$s"
 
-#: includes/Settings.php:2857
+#: includes/Settings.php:2872
 msgid "Network-wide process"
 msgstr "Netzwerkweiter Prozess"
 
-#: includes/Settings.php:2881
+#: includes/Settings.php:2896
 msgid "Network options and task state"
 msgstr "Netzwerkoptionen und Aufgabenstatus"
 
-#: includes/Settings.php:2882
+#: includes/Settings.php:2897
 msgid "Network transient values"
 msgstr "Werte der Netzwerk-Transients"
 
-#: includes/Settings.php:2883
+#: includes/Settings.php:2898
 msgid "Network transient expiry entries"
 msgstr "Ablaufeinträge der Netzwerk-Transients"
 
-#: includes/Settings.php:2884
+#: includes/Settings.php:2899
 msgid "Website options and report data"
 msgstr "Website-Optionen und Berichtsdaten"
 
-#: includes/Settings.php:2885
+#: includes/Settings.php:2900
 msgid "Website transient values"
 msgstr "Werte der Website-Transients"
 
-#: includes/Settings.php:2886
+#: includes/Settings.php:2901
 msgid "Website transient expiry entries"
 msgstr "Ablaufeinträge der Website-Transients"
 
-#: includes/Settings.php:2892
+#: includes/Settings.php:2907
 msgid "MSM options and transient caches"
 msgstr "MSM-Optionen und Transient-Caches"
 
-#: includes/Settings.php:2893
+#: includes/Settings.php:2908
 msgid ""
 "Stored key and value bytes for MSM-owned options and transients. This does "
 "not include InnoDB table overhead or WordPress and third-party data. The "
@@ -5250,92 +5268,92 @@ msgstr ""
 "nicht enthalten. Die Aggregation wird höchstens alle fünf Minuten "
 "aktualisiert."
 
-#: includes/Settings.php:2896
+#: includes/Settings.php:2911
 msgid "No MSM options or transient cache entries are currently stored."
 msgstr ""
 "Derzeit sind keine MSM-Optionen oder Transient-Cache-Einträge gespeichert."
 
-#: includes/Settings.php:2902
+#: includes/Settings.php:2917
 msgid "Storage type"
 msgstr "Speichertyp"
 
-#: includes/Settings.php:2903
+#: includes/Settings.php:2918
 msgid "Entries"
 msgstr "Einträge"
 
-#: includes/Settings.php:2904
+#: includes/Settings.php:2919
 msgid "Stored key and value data"
 msgstr "Gespeicherte Schlüssel- und Wertdaten"
 
-#: includes/Settings.php:2924
+#: includes/Settings.php:2939
 msgid "Options and transient caches total"
 msgstr "Summe der Optionen und Transient-Caches"
 
-#: includes/Settings.php:3057
+#: includes/Settings.php:3072
 msgid "Website storage analyses"
 msgstr "Speicheranalysen der Websites"
 
-#: includes/Settings.php:3061
+#: includes/Settings.php:3076
 msgid "There are currently no scheduled storage analysis tasks."
 msgstr "Derzeit liegen keine geplanten Speicheranalyse-Aufgaben vor."
 
-#: includes/Settings.php:3071 includes/Settings.php:3206
-#: includes/Settings.php:3335 includes/Settings.php:3436
+#: includes/Settings.php:3086 includes/Settings.php:3221
+#: includes/Settings.php:3350 includes/Settings.php:3451
 msgid "Remove selected tasks"
 msgstr "Ausgewählte Aufgaben entfernen"
 
-#: includes/Settings.php:3078 includes/Settings.php:3202
-#: includes/Settings.php:3254 includes/Settings.php:3280
-#: includes/Settings.php:3341 includes/Settings.php:3432
-#: includes/Settings.php:3486 includes/Settings.php:3505
+#: includes/Settings.php:3093 includes/Settings.php:3217
+#: includes/Settings.php:3269 includes/Settings.php:3295
+#: includes/Settings.php:3356 includes/Settings.php:3447
+#: includes/Settings.php:3501 includes/Settings.php:3520
 msgid "Select all visible websites"
 msgstr "Alle sichtbaren Websites auswählen"
 
-#: includes/Settings.php:3079 includes/Settings.php:3203
-#: includes/Settings.php:3255 includes/Settings.php:3281
-#: includes/Settings.php:3342 includes/Settings.php:3433
-#: includes/Settings.php:3487 includes/Settings.php:3506
+#: includes/Settings.php:3094 includes/Settings.php:3218
+#: includes/Settings.php:3270 includes/Settings.php:3296
+#: includes/Settings.php:3357 includes/Settings.php:3448
+#: includes/Settings.php:3502 includes/Settings.php:3521
 #: includes/Widgets/NewMonitoringAlertsWidget.php:99
 #: includes/Widgets/SiteOverviewWidget.php:130 includes/Widgets/Widgets.php:450
 #: includes/Widgets/Widgets.php:567 includes/Widgets/Widgets.php:635
 msgid "Site"
 msgstr "Site"
 
-#: includes/Settings.php:3081 includes/Settings.php:3203
+#: includes/Settings.php:3096 includes/Settings.php:3218
 msgid "Method"
 msgstr "Methode"
 
-#: includes/Settings.php:3082 includes/Settings.php:3193
-#: includes/Settings.php:3203 includes/Settings.php:3345
-#: includes/Settings.php:3414 includes/Settings.php:3433
-#: includes/Settings.php:3858 includes/Settings.php:3929
+#: includes/Settings.php:3097 includes/Settings.php:3208
+#: includes/Settings.php:3218 includes/Settings.php:3360
+#: includes/Settings.php:3429 includes/Settings.php:3448
+#: includes/Settings.php:3873 includes/Settings.php:3944
 msgid "Start"
 msgstr "Start"
 
-#: includes/Settings.php:3083 includes/Settings.php:3203
+#: includes/Settings.php:3098 includes/Settings.php:3218
 msgid "File index"
 msgstr "Dateiindex"
 
-#: includes/Settings.php:3084 includes/Settings.php:3203
+#: includes/Settings.php:3099 includes/Settings.php:3218
 msgid "Orphans"
 msgstr "Verwaiste"
 
-#: includes/Settings.php:3085 includes/Settings.php:3203
+#: includes/Settings.php:3100 includes/Settings.php:3218
 #: templates/plugin-details-page.php:69 templates/theme-details-page.php:72
 msgid "Metadata"
 msgstr "Metadaten"
 
-#: includes/Settings.php:3086 includes/Settings.php:3203
-#: includes/Settings.php:3348 includes/Settings.php:3433
+#: includes/Settings.php:3101 includes/Settings.php:3218
+#: includes/Settings.php:3363 includes/Settings.php:3448
 msgid "Runtime"
 msgstr "Laufzeit"
 
-#: includes/Settings.php:3087 includes/Settings.php:3203
-#: includes/Settings.php:3349 includes/Settings.php:3433
+#: includes/Settings.php:3102 includes/Settings.php:3218
+#: includes/Settings.php:3364 includes/Settings.php:3448
 msgid "Last completed"
 msgstr "Letzte Fertigstellung"
 
-#: includes/Settings.php:3088 includes/Settings.php:3203
+#: includes/Settings.php:3103 includes/Settings.php:3218
 msgid ""
 "Media library entries counted after the last completed analysis; this number "
 "decides the shared batch."
@@ -5343,112 +5361,112 @@ msgstr ""
 "Nach der letzten abgeschlossenen Analyse gezählte Mediathek-Einträge; diese "
 "Zahl entscheidet über den Sammelbatch."
 
-#: includes/Settings.php:3088 includes/Settings.php:3203
+#: includes/Settings.php:3103 includes/Settings.php:3218
 msgctxt ""
 "monitoring column: number of media library entries counted for the batch "
 "assignment"
 msgid "Media"
 msgstr "Medien"
 
-#: includes/Settings.php:3089 includes/Settings.php:3203
-#: includes/Settings.php:3350 includes/Settings.php:3433
-#: includes/Settings.php:3855
+#: includes/Settings.php:3104 includes/Settings.php:3218
+#: includes/Settings.php:3365 includes/Settings.php:3448
+#: includes/Settings.php:3870
 msgid "Next run"
 msgstr "Nächster Lauf"
 
-#: includes/Settings.php:3128 includes/Settings.php:3393
-#: includes/Settings.php:4357 includes/Settings.php:4458
-#: includes/Settings.php:4465 includes/Settings.php:5058
-#: includes/Settings.php:5078 includes/Settings.php:5082
-#: includes/Settings.php:5106
+#: includes/Settings.php:3143 includes/Settings.php:3408
+#: includes/Settings.php:4377 includes/Settings.php:4478
+#: includes/Settings.php:4485 includes/Settings.php:5078
+#: includes/Settings.php:5098 includes/Settings.php:5102
+#: includes/Settings.php:5126
 #: includes/Widgets/StorageAnalysisBatchPerformanceWidget.php:70
 msgid "-"
 msgstr "-"
 
-#: includes/Settings.php:3130 includes/Settings.php:4485
+#: includes/Settings.php:3145 includes/Settings.php:4505
 #: includes/StorageAnalysisSchedulerService.php:3205
 msgid "Aborted"
 msgstr "Abgebrochen"
 
-#: includes/Settings.php:3132 includes/Settings.php:3394
+#: includes/Settings.php:3147 includes/Settings.php:3409
 msgid "<1 sec."
 msgstr "<1 Sek."
 
-#: includes/Settings.php:3145
+#: includes/Settings.php:3160
 msgid "Next cycle"
 msgstr "Nächster Zyklus"
 
-#: includes/Settings.php:3149 includes/Settings.php:3399
-#: includes/Settings.php:4489
+#: includes/Settings.php:3164 includes/Settings.php:3414
+#: includes/Settings.php:4509
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1055
 #: includes/StorageAnalysisSchedulerService.php:2824
 #: includes/StorageAnalysisSchedulerService.php:3207
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: includes/Settings.php:3151
+#: includes/Settings.php:3166
 msgid "Not planned"
 msgstr "Nicht geplant"
 
-#: includes/Settings.php:3155
+#: includes/Settings.php:3170
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1056
 #: includes/StorageAnalysisSchedulerService.php:3204
 msgid "Waiting for cron"
 msgstr "Wartet auf Cron"
 
-#: includes/Settings.php:3166
+#: includes/Settings.php:3181
 msgid "Stop this website"
 msgstr "Diese Website abbrechen"
 
-#: includes/Settings.php:3172
+#: includes/Settings.php:3187
 msgid "Stop individual task"
 msgstr "Einzelauftrag abbrechen"
 
-#: includes/Settings.php:3175 includes/Settings.php:3406
-#: includes/Settings.php:4249 includes/Settings.php:4305
-#: includes/Settings.php:4477
+#: includes/Settings.php:3190 includes/Settings.php:3421
+#: includes/Settings.php:4269 includes/Settings.php:4325
+#: includes/Settings.php:4497
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1053
 #: includes/StorageAnalysisSchedulerService.php:3202
 msgid "Running"
 msgstr "Läuft"
 
-#: includes/Settings.php:3182 includes/Settings.php:3422
+#: includes/Settings.php:3197 includes/Settings.php:3437
 msgid "Restart as individual task"
 msgstr "Als Einzelauftrag neu starten"
 
-#: includes/Settings.php:3193 includes/Settings.php:3414
+#: includes/Settings.php:3208 includes/Settings.php:3429
 msgid "Start now"
 msgstr "Jetzt starten"
 
-#: includes/Settings.php:3236
+#: includes/Settings.php:3251
 msgid "Websites without a scheduled storage analysis"
 msgstr "Websites ohne geplante Speicheranalyse"
 
-#: includes/Settings.php:3242
+#: includes/Settings.php:3257
 msgid "No active websites without a scheduled storage analysis were found."
 msgstr ""
 "Fehlende Metadaten werden mit der nächsten geplanten Speicheranalyse geprüft."
 
-#: includes/Settings.php:3257 includes/Settings.php:3281
+#: includes/Settings.php:3272 includes/Settings.php:3296
 msgid "Expected execution"
 msgstr "Vrsl. Ausführung"
 
-#: includes/Settings.php:3270 includes/Settings.php:3495
-#: includes/Settings.php:4344 includes/Settings.php:4497
+#: includes/Settings.php:3285 includes/Settings.php:3510
+#: includes/Settings.php:4364 includes/Settings.php:4517
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1059
 #: includes/StorageAnalysisSchedulerService.php:3210
 msgid "Not scheduled"
 msgstr "Nicht geplant"
 
-#: includes/Settings.php:3275 includes/Settings.php:3500
+#: includes/Settings.php:3290 includes/Settings.php:3515
 msgid "Set up analysis"
 msgstr "Analyse einrichten"
 
-#: includes/Settings.php:3292
+#: includes/Settings.php:3307
 msgid "Reschedule storage analysis tasks for websites without a schedule"
 msgstr "Speicheranalyse-Aufträge für Websites ohne Planung neu einstellen"
 
-#: includes/Settings.php:3293
+#: includes/Settings.php:3308
 msgid ""
 "Storage-analysis tasks will be created for all active websites that do not "
 "yet have a scheduled task."
@@ -5456,7 +5474,7 @@ msgstr ""
 "Die Speicheranalyse ist für diese Website deaktiviert, weil ihr aktueller "
 "Website- oder Monitoringstatus keine geplanten Tasks erlaubt."
 
-#: includes/Settings.php:3294 includes/Settings.php:3519
+#: includes/Settings.php:3309 includes/Settings.php:3534
 msgid ""
 "I understand that analysis tasks will be scheduled for websites without a "
 "schedule."
@@ -5464,46 +5482,46 @@ msgstr ""
 "Ich habe verstanden, dass Analyse-Aufgaben für Websites ohne Planung "
 "eingerichtet werden."
 
-#: includes/Settings.php:3297 includes/Settings.php:3522
+#: includes/Settings.php:3312 includes/Settings.php:3537
 msgid "Only active websites can be selected for analysis tasks."
 msgstr "Nur aktive Websites können für Analyse-Aufgaben ausgewählt werden."
 
-#: includes/Settings.php:3324
+#: includes/Settings.php:3339
 msgid "Website shortcode and block analyses"
 msgstr "Shortcode- und Blockanalysen der Websites"
 
-#: includes/Settings.php:3327
+#: includes/Settings.php:3342
 msgid "There are currently no scheduled shortcode or block analysis tasks."
 msgstr ""
 "Derzeit liegen keine geplanten Shortcode- oder Blockanalyse-Aufgaben vor."
 
-#: includes/Settings.php:3344 includes/Settings.php:3433
+#: includes/Settings.php:3359 includes/Settings.php:3448
 msgid "Execution"
 msgstr "Ausführung"
 
-#: includes/Settings.php:3346 includes/Settings.php:3433
+#: includes/Settings.php:3361 includes/Settings.php:3448
 #: templates/plugin-details-page.php:250
 #: templates/shortcode-block-analysis-page.php:233
 #: templates/shortcode-block-analysis-page.php:239
 msgid "Shortcodes"
 msgstr "Shortcodes"
 
-#: includes/Settings.php:3347 includes/Settings.php:3433
+#: includes/Settings.php:3362 includes/Settings.php:3448
 #: templates/plugin-details-page.php:251
 #: templates/shortcode-block-analysis-page.php:234
 #: templates/shortcode-block-analysis-page.php:239
 msgid "Blocks"
 msgstr "Blöcke"
 
-#: includes/Settings.php:3386
+#: includes/Settings.php:3401
 msgid "Not assigned"
 msgstr "Nicht direkt zugeordnet"
 
-#: includes/Settings.php:3467
+#: includes/Settings.php:3482
 msgid "Websites without a scheduled shortcode or block analysis"
 msgstr "Websites ohne geplante Shortcode- oder Blockanalyse"
 
-#: includes/Settings.php:3468
+#: includes/Settings.php:3483
 msgid ""
 "These active websites have no scheduled shortcode or block analysis. Setup "
 "assigns them to the small, medium, or large shared batch, or to an "
@@ -5516,7 +5534,7 @@ msgstr ""
 "zugeordnet. Eine abgeschlossene Laufzeit kann sie später in eine höhere "
 "Klasse verschieben."
 
-#: includes/Settings.php:3474
+#: includes/Settings.php:3489
 msgid ""
 "No active websites without a scheduled shortcode or block analysis were "
 "found."
@@ -5524,17 +5542,17 @@ msgstr ""
 "Es wurden keine aktiven Websites ohne geplante Shortcode- oder Blockanalyse "
 "gefunden."
 
-#: includes/Settings.php:3488 includes/Settings.php:3506
+#: includes/Settings.php:3503 includes/Settings.php:3521
 msgid "Assignment"
 msgstr "Zuordnung"
 
-#: includes/Settings.php:3517
+#: includes/Settings.php:3532
 msgid ""
 "Reschedule shortcode and block analysis tasks for websites without a schedule"
 msgstr ""
 "Shortcode- und Blockanalyse-Aufträge für Websites ohne Planung neu einstellen"
 
-#: includes/Settings.php:3518
+#: includes/Settings.php:3533
 msgid ""
 "Shortcode and block analysis tasks will be created for all active websites "
 "that do not yet have a scheduled task."
@@ -5542,19 +5560,19 @@ msgstr ""
 "Für alle aktiven Websites ohne geplante Aufgabe werden Shortcode- und "
 "Blockanalyse-Aufgaben angelegt."
 
-#: includes/Settings.php:3537
+#: includes/Settings.php:3552
 msgid "WP Crontrol Events"
 msgstr "WP Crontrol Eintrag"
 
-#: includes/Settings.php:3565 includes/Settings.php:3794
+#: includes/Settings.php:3580 includes/Settings.php:3809
 msgid "Remove all storage-analysis tasks"
 msgstr "Alle Speicheranalyse-Aufgaben entfernen"
 
-#: includes/Settings.php:3566 includes/Settings.php:3802
+#: includes/Settings.php:3581 includes/Settings.php:3817
 msgid "Remove all shortcode and block analysis tasks"
 msgstr "Alle Shortcode- und Blockanalyse-Aufgaben entfernen"
 
-#: includes/Settings.php:3568
+#: includes/Settings.php:3583
 msgid ""
 "All scheduled storage-analysis tasks and their temporary central analysis "
 "data will be removed. Stored report results remain available."
@@ -5563,7 +5581,7 @@ msgstr ""
 "Analysedaten werden entfernt. Gespeicherte Berichtergebnisse bleiben "
 "erhalten."
 
-#: includes/Settings.php:3569
+#: includes/Settings.php:3584
 msgid ""
 "All scheduled shortcode and block analysis tasks and their stored analysis "
 "results will be removed."
@@ -5571,36 +5589,36 @@ msgstr ""
 "Alle geplanten Shortcode- und Blockanalyse-Aufgaben sowie ihre gespeicherten "
 "Analyseergebnisse werden entfernt."
 
-#: includes/Settings.php:3580
+#: includes/Settings.php:3595
 msgid "Cleanup in progress."
 msgstr "Bereinigung läuft."
 
-#: includes/Settings.php:3580
+#: includes/Settings.php:3595
 msgid "Cleanup completed."
 msgstr "Bereinigung abgeschlossen."
 
-#: includes/Settings.php:3580
+#: includes/Settings.php:3595
 msgid "The cleanup request failed. You can reopen this dialog to continue."
 msgstr ""
 "Die Bereinigungsanfrage ist fehlgeschlagen. Sie können diesen Dialog erneut "
 "öffnen, um fortzufahren."
 
-#: includes/Settings.php:3583 includes/Settings.php:3647
+#: includes/Settings.php:3598 includes/Settings.php:3662
 msgid "Processed websites:"
 msgstr "Verarbeitete Websites:"
 
-#: includes/Settings.php:3583
+#: includes/Settings.php:3598
 msgid "Removed tasks:"
 msgstr "Entfernte Aufgaben:"
 
-#: includes/Settings.php:3584 includes/Settings.php:3674
+#: includes/Settings.php:3599 includes/Settings.php:3689
 msgid "I understand that the scheduled tasks will be removed."
 msgstr "Ich habe verstanden, dass die geplanten Aufgaben entfernt werden."
 
-#: includes/Settings.php:3585 includes/Settings.php:3606
-#: includes/Settings.php:3619 includes/Settings.php:3632
-#: includes/Settings.php:3651 includes/Settings.php:3677
-#: includes/Settings.php:4666 includes/Settings.php:4786
+#: includes/Settings.php:3600 includes/Settings.php:3621
+#: includes/Settings.php:3634 includes/Settings.php:3647
+#: includes/Settings.php:3666 includes/Settings.php:3692
+#: includes/Settings.php:4686 includes/Settings.php:4806
 #: includes/StorageAnalysisPage/DeleteDialog.php:84
 #: templates/dashboard-page.php:67 templates/plugin-details-page.php:279
 #: templates/plugin-overview-page.php:66 templates/site-details-page.php:613
@@ -5609,63 +5627,63 @@ msgstr "Ich habe verstanden, dass die geplanten Aufgaben entfernt werden."
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: includes/Settings.php:3585 includes/Settings.php:3653
+#: includes/Settings.php:3600 includes/Settings.php:3668
 msgid "Reload page"
 msgstr "Seite neu laden"
 
-#: includes/Settings.php:3593
+#: includes/Settings.php:3608
 msgid "Start large shared batch"
 msgstr "Großen Sammelbatch starten"
 
-#: includes/Settings.php:3594
+#: includes/Settings.php:3609
 msgid "Start medium shared batch"
 msgstr "Mittleren Sammelbatch starten"
 
-#: includes/Settings.php:3594
+#: includes/Settings.php:3609
 msgid "Start small shared batch"
 msgstr "Kleinen Sammelbatch starten"
 
-#: includes/Settings.php:3595
+#: includes/Settings.php:3610
 msgid "Start shared batches early"
 msgstr "Sammelbatches jetzt vorzeitig starten"
 
-#: includes/Settings.php:3598
+#: includes/Settings.php:3613
 msgid "Start the large shared batch now for all websites assigned to it?"
 msgstr ""
 "Den großen Sammelbatch jetzt für alle ihm zugeordneten Websites starten?"
 
-#: includes/Settings.php:3599
+#: includes/Settings.php:3614
 msgid "Start the medium shared batch now for all websites assigned to it?"
 msgstr ""
 "Den mittleren Sammelbatch jetzt für alle ihm zugewiesenen Websites starten?"
 
-#: includes/Settings.php:3599
+#: includes/Settings.php:3614
 msgid "Start the small shared batch now for all websites assigned to it?"
 msgstr ""
 "Den kleinen Sammelbatch jetzt für alle ihm zugewiesenen Websites starten?"
 
-#: includes/Settings.php:3600
+#: includes/Settings.php:3615
 msgid "Start the shared batch now for all websites assigned to it?"
 msgstr "Den Sammelbatch jetzt für alle ihm zugeordneten Websites starten?"
 
-#: includes/Settings.php:3605
+#: includes/Settings.php:3620
 msgid "I understand that all websites in the shared batch will be started now."
 msgstr ""
 "Ich verstehe, dass alle Websites im Sammelbatch jetzt gestartet werden."
 
-#: includes/Settings.php:3611 includes/Settings.php:3624
+#: includes/Settings.php:3626 includes/Settings.php:3639
 msgid "Stop large shared batch"
 msgstr "Großen Sammelbatch stoppen"
 
-#: includes/Settings.php:3612 includes/Settings.php:3625
+#: includes/Settings.php:3627 includes/Settings.php:3640
 msgid "Stop medium shared batch"
 msgstr "Mittleren Sammelbatch stoppen"
 
-#: includes/Settings.php:3612 includes/Settings.php:3625
+#: includes/Settings.php:3627 includes/Settings.php:3640
 msgid "Stop small shared batch"
 msgstr "Kleinen Sammelbatch stoppen"
 
-#: includes/Settings.php:3615
+#: includes/Settings.php:3630
 msgid ""
 "Stops the current website, clears the queued continuation, and removes this "
 "batch’s recurring Cron event. The website assignment remains available so "
@@ -5675,12 +5693,12 @@ msgstr ""
 "das wiederkehrende Cron-Ereignis dieses Batchs. Die Website-Zuordnung bleibt "
 "erhalten, sodass Sie den Batch später erneut starten können."
 
-#: includes/Settings.php:3618 includes/Settings.php:3631
+#: includes/Settings.php:3633 includes/Settings.php:3646
 msgid "I understand that this shared batch will not restart automatically."
 msgstr ""
 "Ich verstehe, dass dieser Sammelbatch nicht automatisch erneut startet."
 
-#: includes/Settings.php:3628
+#: includes/Settings.php:3643
 msgid ""
 "Stops the active website analysis, clears queued continuations, and removes "
 "this batch’s recurring Cron event. Website assignments remain available so "
@@ -5691,15 +5709,15 @@ msgstr ""
 "Zuordnungen bleiben erhalten, damit Sie den Batch später erneut starten "
 "können."
 
-#: includes/Settings.php:3641
+#: includes/Settings.php:3656
 msgid "Setup in progress."
 msgstr "Einrichtung wird ausgeführt."
 
-#: includes/Settings.php:3641
+#: includes/Settings.php:3656
 msgid "Setup completed."
 msgstr "Einrichtung abgeschlossen."
 
-#: includes/Settings.php:3641
+#: includes/Settings.php:3656
 msgid "The setup request failed. You can reopen this dialog to continue."
 msgstr ""
 "Die Verfügbarkeitsprüfung umfasst alle Websites, sofern ihr Status nicht "
@@ -5707,7 +5725,7 @@ msgstr ""
 "wurde.Die Anfrage zur Einrichtung ist fehlgeschlagen. Sie können diesen "
 "Dialog erneut öffnen, um fortzufahren."
 
-#: includes/Settings.php:3644
+#: includes/Settings.php:3659
 msgid ""
 "The complete network is processed in groups of 25 websites. The setup "
 "batches are not run via Cron."
@@ -5715,31 +5733,31 @@ msgstr ""
 "Das gesamte Netzwerk wird in Gruppen von 25 Websites verarbeitet. Die "
 "Einrichtungs-Batches werden nicht über Cron ausgeführt."
 
-#: includes/Settings.php:3647
+#: includes/Settings.php:3662
 msgid "Created tasks:"
 msgstr "Erstellte Aufgaben:"
 
-#: includes/Settings.php:3651
+#: includes/Settings.php:3666
 msgid "Close"
 msgstr "Schließen"
 
-#: includes/Settings.php:3652
+#: includes/Settings.php:3667
 msgid "Start setup"
 msgstr "Einrichtung starten"
 
-#: includes/Settings.php:3701
+#: includes/Settings.php:3716
 msgid "General tools"
 msgstr "Allgemeine Werkzeuge"
 
-#: includes/Settings.php:3708
+#: includes/Settings.php:3723
 msgid "Monitoring and Multisite Manager storage management"
 msgstr "Monitoring und Multisite-Manager-Speicherverwaltung"
 
-#: includes/Settings.php:3720
+#: includes/Settings.php:3735
 msgid "Send website status report"
 msgstr "Website-Statusbericht versenden"
 
-#: includes/Settings.php:3721
+#: includes/Settings.php:3736
 msgid ""
 "Creates and sends the website status report immediately. This also works "
 "while scheduled reporting is disabled."
@@ -5747,15 +5765,15 @@ msgstr ""
 "Erstellt und versendet den Website-Statusbericht sofort. Dies funktioniert "
 "auch bei deaktivierter geplanter Berichterstellung."
 
-#: includes/Settings.php:3724
+#: includes/Settings.php:3739
 msgid "Send report email now"
 msgstr "Berichts-E-Mail jetzt versenden"
 
-#: includes/Settings.php:3732
+#: includes/Settings.php:3747
 msgid "Stop dashboard metrics"
 msgstr "Dashboard-Metriken"
 
-#: includes/Settings.php:3733
+#: includes/Settings.php:3748
 msgid ""
 "Stops the current dashboard-metrics process, removes all of its Cron "
 "entries, and disables automatic scheduling. Start it manually under Network-"
@@ -5765,15 +5783,15 @@ msgstr ""
 "Cron-Einträge und deaktiviert die automatische Planung. Starten Sie ihn "
 "unter „Netzwerkweit“ manuell, um ihn wieder zu aktivieren."
 
-#: includes/Settings.php:3737
+#: includes/Settings.php:3752
 msgid "Stop dashboard metrics and remove tasks"
 msgstr "Dashboard-Metriken stoppen und Aufgaben entfernen"
 
-#: includes/Settings.php:3740
+#: includes/Settings.php:3755
 msgid "Stop website availability checks"
 msgstr "Letzte Verfügbarkeitsprüfung"
 
-#: includes/Settings.php:3741
+#: includes/Settings.php:3756
 msgid ""
 "Stops the current website-availability process, removes all of its Cron "
 "entries, and disables automatic scheduling. Start it manually under Network-"
@@ -5783,11 +5801,11 @@ msgstr ""
 "Cron-Einträge und deaktiviert die automatische Planung. Starten Sie ihn "
 "unter „Netzwerkweit“ manuell, um ihn wieder zu aktivieren."
 
-#: includes/Settings.php:3745
+#: includes/Settings.php:3760
 msgid "Stop availability checks and remove tasks"
 msgstr "Letzte Verfügbarkeitsprüfung"
 
-#: includes/Settings.php:3757
+#: includes/Settings.php:3772
 msgid ""
 "This stops the process, removes its scheduled tasks, and keeps automatic "
 "scheduling disabled until it is started manually again."
@@ -5796,16 +5814,16 @@ msgstr ""
 "automatische Planung deaktiviert, bis der Prozess erneut manuell gestartet "
 "wird."
 
-#: includes/Settings.php:3767
+#: includes/Settings.php:3782
 msgid "Storage-analysis task cleanup"
 msgstr "Bereinigung der Speicheranalyse-Aufgaben"
 
-#: includes/Settings.php:3768
+#: includes/Settings.php:3783
 msgid "Shortcode and block analysis task cleanup"
 msgstr "Bereinigung der Shortcode- und Blockanalyse-Aufgaben"
 
 #. translators: 1: processed websites, 2: total websites, 3: removed tasks, 4: failed websites.
-#: includes/Settings.php:3779
+#: includes/Settings.php:3794
 msgid ""
 "Cleanup in progress: %1$d / %2$d websites processed, %3$d tasks removed, "
 "%4$d website errors."
@@ -5813,11 +5831,11 @@ msgstr ""
 "Bereinigung läuft: %1$d / %2$d Websites verarbeitet, %3$d Aufgaben entfernt, "
 "%4$d Website-Fehler."
 
-#: includes/Settings.php:3789
+#: includes/Settings.php:3804
 msgid "Remove storage-analysis tasks"
 msgstr "Speicheranalyse-Aufgaben entfernen"
 
-#: includes/Settings.php:3790
+#: includes/Settings.php:3805
 msgid ""
 "Removes every scheduled storage-analysis Cron entry and temporary central "
 "analysis data for every website. Stored storage reports remain available."
@@ -5826,11 +5844,11 @@ msgstr ""
 "temporären zentralen Analysedaten. Gespeicherte Speicherberichte bleiben "
 "erhalten."
 
-#: includes/Settings.php:3797
+#: includes/Settings.php:3812
 msgid "Remove shortcode and block analysis tasks"
 msgstr "Shortcode- und Blockanalyse-Aufgaben entfernen"
 
-#: includes/Settings.php:3798
+#: includes/Settings.php:3813
 msgid ""
 "Removes every scheduled shortcode and block analysis Cron entry and all "
 "stored shortcode and block findings for every website."
@@ -5838,50 +5856,50 @@ msgstr ""
 "Entfernt für jede Website alle geplanten Shortcode- und Blockanalyse-Cron-"
 "Einträge sowie alle gespeicherten Shortcode- und Block-Funde."
 
-#: includes/Settings.php:3841
+#: includes/Settings.php:3856
 msgid "Monitoring processes"
 msgstr "Monitoring-Prozesse"
 
-#: includes/Settings.php:3847 templates/widgets/process-activity-widget.php:18
+#: includes/Settings.php:3862 templates/widgets/process-activity-widget.php:18
 #: templates/widgets/process-activity-widget.php:64
 msgid "Process"
 msgstr "Prozess"
 
-#: includes/Settings.php:3849 includes/Widgets/PluginUsageWidget.php:218
+#: includes/Settings.php:3864 includes/Widgets/PluginUsageWidget.php:218
 #: includes/Widgets/SummaryWidget.php:39
 msgid "Sites"
 msgstr "Sites"
 
-#: includes/Settings.php:3852
+#: includes/Settings.php:3867
 msgid "Progress"
 msgstr "Fortschritt"
 
-#: includes/Settings.php:3854
+#: includes/Settings.php:3869
 msgid "Last active"
 msgstr "Zuletzt aktiv"
 
-#: includes/Settings.php:3859 includes/Settings.php:3930
+#: includes/Settings.php:3874 includes/Settings.php:3945
 msgid "End"
 msgstr "Ende"
 
-#: includes/Settings.php:3886
+#: includes/Settings.php:3901
 msgid "Stop all network-wide processes"
 msgstr "Alle netzwerkweiten Prozesse stoppen"
 
-#: includes/Settings.php:3889
+#: includes/Settings.php:3904
 msgid "There are currently no monitoring processes registered."
 msgstr "Derzeit sind keine Monitoring-Prozesse registriert."
 
-#: includes/Settings.php:3895
+#: includes/Settings.php:3910
 msgid "Total number of websites in the multisite:"
 msgstr "Gesamtzahl aller Websites in der Multisite:"
 
 #. translators: 1: total website count, 2: active website count.
-#: includes/Settings.php:3898
+#: includes/Settings.php:3913
 msgid "%1$s, of which %2$s are active"
 msgstr "%1$s, davon %2$s aktiv"
 
-#: includes/Settings.php:3903
+#: includes/Settings.php:3918
 msgid ""
 "Website availability includes all websites unless their status is selected "
 "under “Ignore websites” in the availability settings."
@@ -5890,15 +5908,15 @@ msgstr ""
 "unter „Websites ignorieren“ in den Verfügbarkeitseinstellungen ausgewählt "
 "wurde."
 
-#: includes/Settings.php:3913
+#: includes/Settings.php:3928
 msgid "Check Cron events."
 msgstr "Cron-Ereignisse prüfen."
 
-#: includes/Settings.php:3922
+#: includes/Settings.php:3937
 msgid "Last monitoring runs"
 msgstr "Letzte Monitoring-Läufe"
 
-#: includes/Settings.php:3923
+#: includes/Settings.php:3938
 msgid ""
 "This is the run log of the last complete monitoring passes, including "
 "notable status changes and technical issues."
@@ -5906,40 +5924,40 @@ msgstr ""
 "Das ist das Laufprotokoll der letzten kompletten Monitoring-Durchgänge "
 "inklusive auffälliger Statuswechsel und technischer Probleme."
 
-#: includes/Settings.php:3932
+#: includes/Settings.php:3947
 msgid "Trigger"
 msgstr "Auslöser"
 
-#: includes/Settings.php:3933
+#: includes/Settings.php:3948
 msgid "Sites checked"
 msgstr "Sites geprüft"
 
-#: includes/Settings.php:3934 includes/Settings.php:4921
-#: includes/Settings.php:5063 includes/WebsiteStatusReportService.php:480
+#: includes/Settings.php:3949 includes/Settings.php:4941
+#: includes/Settings.php:5083 includes/WebsiteStatusReportService.php:480
 msgid "Status change"
 msgstr "Statuswechsel"
 
-#: includes/Settings.php:3935
+#: includes/Settings.php:3950
 msgid "DNS issues"
 msgstr "DNS-Probleme"
 
-#: includes/Settings.php:3936
+#: includes/Settings.php:3951
 msgid "HTTP problems"
 msgstr "HTTP-Probleme"
 
-#: includes/Settings.php:3938
+#: includes/Settings.php:3953
 msgid "Not reachable"
 msgstr "Nicht erreichbar"
 
-#: includes/Settings.php:3960
+#: includes/Settings.php:3975
 msgid "No complete monitoring run has been logged yet."
 msgstr "Bisher wurde noch kein vollständiger Monitoring-Lauf protokolliert."
 
-#: includes/Settings.php:3967
+#: includes/Settings.php:3982
 msgid "Most recently detected issues"
 msgstr "Zuletzt erkannte Auffälligkeiten"
 
-#: includes/Settings.php:3968
+#: includes/Settings.php:3983
 msgid ""
 "Compact history of the latest status changes and technical issues logged by "
 "monitoring."
@@ -5947,40 +5965,40 @@ msgstr ""
 "Kompakter Verlauf der letzten vom Monitoring protokollierten Statuswechsel "
 "und technischen Probleme."
 
-#: includes/Settings.php:3974 templates/site-details-page.php:175
+#: includes/Settings.php:3989 templates/site-details-page.php:175
 msgid "Timestamp"
 msgstr "Zeitpunkt"
 
-#: includes/Settings.php:3976
+#: includes/Settings.php:3991
 msgid "Event"
 msgstr "Ereignis"
 
-#: includes/Settings.php:3978
+#: includes/Settings.php:3993
 #: includes/Widgets/NewMonitoringAlertsWidget.php:103
 #: includes/Widgets/Widgets.php:637 templates/site-details-page.php:176
 msgid "DNS"
 msgstr "DNS"
 
-#: includes/Settings.php:3979
+#: includes/Settings.php:3994
 #: includes/Widgets/NewMonitoringAlertsWidget.php:104
 #: includes/Widgets/Widgets.php:638 templates/site-details-page.php:177
 msgid "HTTP"
 msgstr "HTTP"
 
-#: includes/Settings.php:3980
+#: includes/Settings.php:3995
 msgid "Run"
 msgstr "Lauf"
 
-#: includes/Settings.php:3997
+#: includes/Settings.php:4012
 msgid "No notable monitoring events have been logged yet."
 msgstr ""
 "Bisher wurden noch keine auffälligen Monitoring-Ereignisse protokolliert."
 
-#: includes/Settings.php:4018
+#: includes/Settings.php:4033
 msgid "Create new view"
 msgstr "Neue Ansicht anlegen"
 
-#: includes/Settings.php:4019
+#: includes/Settings.php:4034
 msgid ""
 "New views start with all widgets. You can then narrow the selection directly "
 "below."
@@ -5988,11 +6006,20 @@ msgstr ""
 "Neue Ansichten starten mit allen Widgets. Danach können Sie die Auswahl "
 "direkt darunter einschränken."
 
-#: includes/Settings.php:4022
+#: includes/Settings.php:4037
 msgid "Name of the new view"
 msgstr "Name der neuen Ansicht"
 
-#: includes/Settings.php:4038
+#: includes/Settings.php:4053
+msgid ""
+"View of an extension plugin: name is fixed, widget assignment can be "
+"adjusted. Widgets the plugin adds later are added to the view."
+msgstr ""
+"Ansicht eines Erweiterungsplugins: Der Name ist fest, die Widget-Zuordnung "
+"kann angepasst werden. Widgets, die das Plugin später ergänzt, kommen zur "
+"Ansicht hinzu."
+
+#: includes/Settings.php:4055
 msgid ""
 "System view: always contains all available widgets; only the widget widths "
 "can be adjusted."
@@ -6000,11 +6027,11 @@ msgstr ""
 "Systemansicht: enthält immer alle verfügbaren Widgets; nur die Breiten der "
 "Widgets lassen sich anpassen."
 
-#: includes/Settings.php:4040
+#: includes/Settings.php:4057
 msgid "System view: name is fixed, widget assignment can be adjusted."
 msgstr "System-Ansicht: Name fest, Widget-Zuordnung anpassbar."
 
-#: includes/Settings.php:4045 includes/StorageAnalysisPage/MetadataTab.php:133
+#: includes/Settings.php:4062 includes/StorageAnalysisPage/MetadataTab.php:133
 #: templates/site-details-page.php:254 templates/site-details-page.php:465
 #: templates/site-details-page.php:724 templates/site-details-page.php:836
 #: templates/widgets/inactive-plugins-widget.php:18
@@ -6012,85 +6039,85 @@ msgstr "System-Ansicht: Name fest, Widget-Zuordnung anpassbar."
 msgid "Name"
 msgstr "Name"
 
-#: includes/Settings.php:4050
+#: includes/Settings.php:4067
 msgid "Delete view"
 msgstr "Ansicht löschen"
 
-#: includes/Settings.php:4067
+#: includes/Settings.php:4084
 msgid "Save views"
 msgstr "Ansichten speichern"
 
 #. translators: %s: widget title.
-#: includes/Settings.php:4185
+#: includes/Settings.php:4205
 msgid "Width of %s"
 msgstr "Breite von %s"
 
-#: includes/Settings.php:4197
+#: includes/Settings.php:4217
 msgid "This widget is only available in this width."
 msgstr "Dieses Widget gibt es nur in dieser Breite."
 
 #. translators: 1: last indexed attachment ID, 2: number of index segments awaiting storage.
-#: includes/Settings.php:4227
+#: includes/Settings.php:4247
 msgid "Attachment ID %1$s; %2$s index segments pending"
 msgstr "Attachment-ID %1$s; %2$s Indexsegmente ausstehend"
 
-#: includes/Settings.php:4253
+#: includes/Settings.php:4273
 msgid "In this batch run"
 msgstr "In diesem Durchlauf"
 
-#: includes/Settings.php:4256
+#: includes/Settings.php:4276
 msgid "Not yet set"
 msgstr "Noch nicht festgelegt"
 
 #. translators: %s: date and time a phase of the analysis started.
-#: includes/Settings.php:4271
+#: includes/Settings.php:4291
 msgid "Started: %s"
 msgstr "Gestartet: %s"
 
 #. translators: %s: date and time a phase of the analysis ended.
-#: includes/Settings.php:4281
+#: includes/Settings.php:4301
 msgid "Ended: %s"
 msgstr "Beendet: %s"
 
-#: includes/Settings.php:4296
+#: includes/Settings.php:4316
 msgid "Not started"
 msgstr "Nicht gestartet"
 
-#: includes/Settings.php:4301
+#: includes/Settings.php:4321
 msgid "Completed"
 msgstr "Abgeschlossen"
 
-#: includes/Settings.php:4309 includes/Settings.php:4502
+#: includes/Settings.php:4329 includes/Settings.php:4522
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1058
 #: includes/StorageAnalysisSchedulerService.php:2826
 #: includes/StorageAnalysisSchedulerService.php:3209
 msgid "Scheduled"
 msgstr "Eingeplant"
 
-#: includes/Settings.php:4336
+#: includes/Settings.php:4356
 msgid "Not run yet"
 msgstr "Noch nicht gelaufen"
 
-#: includes/Settings.php:4357
+#: includes/Settings.php:4377
 msgid "0 sec."
 msgstr "0 Sek."
 
 #. translators: %d: number of hours.
-#: includes/Settings.php:4366
+#: includes/Settings.php:4386
 msgid "%d hr."
 msgid_plural "%d hr."
 msgstr[0] "%d Std."
 msgstr[1] "%d Std."
 
 #. translators: %d: number of minutes.
-#: includes/Settings.php:4371 includes/Settings.php:4420
+#: includes/Settings.php:4391 includes/Settings.php:4440
 msgid "%d min."
 msgid_plural "%d min."
 msgstr[0] "%d Min."
 msgstr[1] "%d Min."
 
 #. translators: %d: number of seconds.
-#: includes/Settings.php:4376 includes/Settings.php:4413
+#: includes/Settings.php:4396 includes/Settings.php:4433
 #: includes/Widgets/StorageAnalysisBatchPerformanceWidget.php:81
 msgid "%d sec."
 msgid_plural "%d sec."
@@ -6098,73 +6125,73 @@ msgstr[0] "%d Sek."
 msgstr[1] "%d Sek."
 
 #. translators: %s: duration of the last completed run, e.g. "12 min.".
-#: includes/Settings.php:4398
+#: includes/Settings.php:4418
 msgid "%s (last run)"
 msgstr "%s (Letzter Lauf)"
 
 #. translators: 1: checked websites, 2: total websites.
-#: includes/Settings.php:4434 includes/Settings.php:4452
+#: includes/Settings.php:4454 includes/Settings.php:4472
 msgid "%1$s / %2$s"
 msgstr "%1$s / %2$s"
 
 #. translators: 1: checked websites, 2: total websites, 3: completion percentage.
-#: includes/Settings.php:4442
+#: includes/Settings.php:4462
 msgid "%1$s / %2$s (%3$d%%)"
 msgstr "%1$s / %2$s (%3$d%%)"
 
-#: includes/Settings.php:4473
+#: includes/Settings.php:4493
 msgid "Composition pending"
 msgstr "Zusammenführung ausstehend"
 
-#: includes/Settings.php:4493
+#: includes/Settings.php:4513
 msgid "Waiting"
 msgstr "Wartet"
 
-#: includes/Settings.php:4501
+#: includes/Settings.php:4521
 #: includes/ShortcodeBlockAnalysisSchedulerService.php:1057
 #: includes/StorageAnalysisSchedulerService.php:3208
 msgid "Ok"
 msgstr "Ok"
 
 #. translators: %s: batch size.
-#: includes/Settings.php:4554
+#: includes/Settings.php:4574
 msgid "Batch size: %s"
 msgstr "Batch-Größe: %s"
 
 #. translators: %s: number of processed websites.
-#: includes/Settings.php:4562
+#: includes/Settings.php:4582
 msgid "Last processed: %s sites"
 msgstr "Zuletzt verarbeitet: %s Sites"
 
-#: includes/Settings.php:4574
+#: includes/Settings.php:4594
 msgid "View Cron event"
 msgstr "Cron-Ereignis anzeigen"
 
-#: includes/Settings.php:4657
+#: includes/Settings.php:4677
 msgid "Stop task"
 msgstr "Aufgabe stoppen"
 
-#: includes/Settings.php:4674
+#: includes/Settings.php:4694
 msgid "Cancel and restart"
 msgstr "Abbrechen und neu starten"
 
-#: includes/Settings.php:4689 includes/Settings.php:4732
+#: includes/Settings.php:4709 includes/Settings.php:4752
 msgid "Start early now"
 msgstr "Jetzt vorzeitig starten"
 
-#: includes/Settings.php:4690
+#: includes/Settings.php:4710
 msgid "Create task"
 msgstr "Auftrag anlegen"
 
-#: includes/Settings.php:4707 includes/Settings.php:4749
+#: includes/Settings.php:4727 includes/Settings.php:4769
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: includes/Settings.php:4715 includes/Settings.php:4757
+#: includes/Settings.php:4735 includes/Settings.php:4777
 msgid "Reset and restart"
 msgstr "Zurücksetzen und neu starten"
 
-#: includes/Settings.php:4774
+#: includes/Settings.php:4794
 msgid ""
 "Stops all network-wide monitoring processes, removes their Cron tasks, and "
 "prevents automatic restarts until each process is started manually again."
@@ -6173,7 +6200,7 @@ msgstr ""
 "und verhindert automatische Neustarts, bis jeder Prozess manuell erneut "
 "gestartet wird."
 
-#: includes/Settings.php:4776
+#: includes/Settings.php:4796
 msgid ""
 "Stops dashboard metrics and their statistics, removes their Cron tasks, and "
 "prevents automatic restart until dashboard metrics are started manually "
@@ -6183,7 +6210,7 @@ msgstr ""
 "Aufgaben und verhindert einen automatischen Neustart, bis die Dashboard-"
 "Metriken manuell erneut gestartet werden."
 
-#: includes/Settings.php:4777
+#: includes/Settings.php:4797
 msgid ""
 "Stops this monitoring process, removes its Cron tasks, and prevents "
 "automatic restart until it is started manually again."
@@ -6192,11 +6219,11 @@ msgstr ""
 "verhindert einen automatischen Neustart, bis er manuell erneut gestartet "
 "wird."
 
-#: includes/Settings.php:4785
+#: includes/Settings.php:4805
 msgid "I understand that the process will not restart automatically."
 msgstr "Ich verstehe, dass der Prozess nicht automatisch erneut startet."
 
-#: includes/Settings.php:4812
+#: includes/Settings.php:4832
 msgid ""
 "Dashboard metrics could not be assembled. Reset and restart the process."
 msgstr ""
@@ -6204,7 +6231,7 @@ msgstr ""
 "Prozess zurück und starten Sie ihn erneut."
 
 #. translators: %s: cause reported by the failed composition step.
-#: includes/Settings.php:4817
+#: includes/Settings.php:4837
 msgid ""
 "Dashboard metrics could not be assembled. Cause: %s Reset and restart the "
 "process; details are in the error log."
@@ -6213,23 +6240,23 @@ msgstr ""
 "Setzen Sie den Prozess zurück und starten Sie ihn erneut; Details stehen im "
 "Error-Log."
 
-#: includes/Settings.php:4823
+#: includes/Settings.php:4843
 msgid "Run is taking unusually long"
 msgstr "Lauf dauert auffällig lange"
 
-#: includes/Settings.php:4827
+#: includes/Settings.php:4847
 msgid "Next run is overdue"
 msgstr "Nächster Lauf ist überfällig"
 
-#: includes/Settings.php:4831
+#: includes/Settings.php:4851
 msgid "No completed process data is available yet"
 msgstr "Es gibt noch keine fertigen Prozessdaten"
 
-#: includes/Settings.php:4861
+#: includes/Settings.php:4881
 msgid "Delete MSM analysis and metrics data"
 msgstr "MSM-Analyse- und Metrikdaten löschen"
 
-#: includes/Settings.php:4863
+#: includes/Settings.php:4883
 msgid ""
 "Deletes central shortcode, block, media-index and analysis-run data; current "
 "and historical dashboard metrics; and all MSM-owned website options and "
@@ -6242,16 +6269,16 @@ msgstr ""
 "Bereinigungsstatus bleiben erhalten. Dies kann nicht rückgängig gemacht "
 "werden."
 
-#: includes/Settings.php:4866
+#: includes/Settings.php:4886
 msgid "Status:"
 msgstr "Status:"
 
 #. translators: 1: transient row count, 2: data size.
-#: includes/Settings.php:4875
+#: includes/Settings.php:4895
 msgid "Transient rows found at start: %1$s (%2$s)"
 msgstr "Beim Start gefundene Transient-Zeilen: %1$s (%2$s)"
 
-#: includes/Settings.php:4892
+#: includes/Settings.php:4912
 msgid ""
 "I understand that all stored analyses, metrics, and MSM transient caches "
 "will be permanently deleted."
@@ -6259,15 +6286,15 @@ msgstr ""
 "Ich verstehe, dass alle gespeicherten Analysen, Metriken und MSM-Transient-"
 "Caches dauerhaft gelöscht werden."
 
-#: includes/Settings.php:4893
+#: includes/Settings.php:4913
 msgid "Start complete data cleanup"
 msgstr "Vollständige Datenbereinigung starten"
 
-#: includes/Settings.php:4902 includes/Settings.php:4907
+#: includes/Settings.php:4922 includes/Settings.php:4927
 msgid "Delete dashboard metric statistics"
 msgstr "Dashboard-Metrikstatistik löschen"
 
-#: includes/Settings.php:4903
+#: includes/Settings.php:4923
 msgid ""
 "Deletes only historical dashboard metric statistics. The current dashboard "
 "snapshot for every website remains available. If the statistics cycle is "
@@ -6279,7 +6306,7 @@ msgstr ""
 "erstellt ein späterer Zyklus aus den aktuellen Snapshots eine neue erste "
 "Statistik."
 
-#: includes/Settings.php:4908
+#: includes/Settings.php:4928
 msgid ""
 "This permanently deletes all historical dashboard metric statistics while "
 "retaining current snapshots."
@@ -6287,7 +6314,7 @@ msgstr ""
 "Dies löscht alle historischen Dashboard-Metrikstatistiken dauerhaft, während "
 "die aktuellen Snapshots erhalten bleiben."
 
-#: includes/Settings.php:4910
+#: includes/Settings.php:4930
 msgid ""
 "I understand that all historical dashboard metric statistics will be "
 "permanently deleted."
@@ -6295,50 +6322,50 @@ msgstr ""
 "Ich verstehe, dass alle historischen Dashboard-Metrikstatistiken dauerhaft "
 "gelöscht werden."
 
-#: includes/Settings.php:4925
+#: includes/Settings.php:4945
 msgid "Technical issues"
 msgstr "Technische Probleme"
 
-#: includes/Settings.php:4929
+#: includes/Settings.php:4949
 msgid "No notable issues have been logged."
 msgstr "Keine besonderen Auffälligkeiten protokolliert."
 
 #. translators: %s: DNS status.
-#: includes/Settings.php:4958
+#: includes/Settings.php:4978
 msgid "DNS: %s"
 msgstr "DNS: %s"
 
 #. translators: %s: HTTP status.
-#: includes/Settings.php:4969
+#: includes/Settings.php:4989
 msgid "HTTP: %s"
 msgstr "HTTP: %s"
 
 #. translators: 1: previous status, 2: current status.
-#: includes/Settings.php:5048
+#: includes/Settings.php:5068
 msgid "%1$s -> %2$s"
 msgstr "%1$s -> %2$s"
 
-#: includes/Settings.php:5067
+#: includes/Settings.php:5087
 msgid "DNS issue"
 msgstr "DNS-Problem"
 
-#: includes/Settings.php:5071
+#: includes/Settings.php:5091
 msgid "HTTP issue"
 msgstr "HTTP-Problem"
 
-#: includes/Settings.php:5074
+#: includes/Settings.php:5094
 msgid "Monitoring event"
 msgstr "Monitoring-Ereignis"
 
-#: includes/Settings.php:5091
+#: includes/Settings.php:5111
 msgid "Provisioning phase"
 msgstr "Einrichtungsphase"
 
-#: includes/Settings.php:5099
+#: includes/Settings.php:5119
 msgid "HTTP unreachable"
 msgstr "HTTP nicht erreichbar"
 
-#: includes/Settings.php:5103
+#: includes/Settings.php:5123
 msgid "Decommissioned"
 msgstr "Stillgelegt"
 
@@ -7673,11 +7700,11 @@ msgstr "Warnung:"
 msgid "Error:"
 msgstr "Fehler:"
 
-#: includes/ViewManager.php:275
+#: includes/ViewManager.php:367
 msgid "Default"
 msgstr "Default"
 
-#: includes/ViewManager.php:296
+#: includes/ViewManager.php:388
 #: includes/Widgets/MultisiteConfigurationWidget.php:54
 #: includes/Widgets/PluginKeyFiguresWidget.php:55
 #: includes/Widgets/SummaryWidget.php:57
@@ -7686,7 +7713,7 @@ msgstr "Default"
 msgid "Plugins"
 msgstr "Plugins"
 
-#: includes/ViewManager.php:306
+#: includes/ViewManager.php:398
 #: includes/Widgets/MultisiteConfigurationWidget.php:55
 #: includes/Widgets/SummaryWidget.php:66
 #: includes/Widgets/SystemStorageUsageWidget.php:248
@@ -7694,22 +7721,22 @@ msgstr "Plugins"
 msgid "Themes"
 msgstr "Themes"
 
-#: includes/ViewManager.php:316 includes/WebsiteStatusReportService.php:296
+#: includes/ViewManager.php:408 includes/WebsiteStatusReportService.php:296
 #: includes/Widgets/MultisiteConfigurationWidget.php:56
 #: includes/Widgets/PluginUsageWidget.php:461
 #: templates/widgets/storage-analysis-batch-performance-widget.php:17
 msgid "Websites"
 msgstr "Websites"
 
-#: includes/ViewManager.php:367
+#: includes/ViewManager.php:459
 msgid "System environment"
 msgstr "Systemumgebung"
 
-#: includes/ViewManager.php:381
+#: includes/ViewManager.php:473
 msgid "All widgets"
 msgstr "Alle Widgets"
 
-#: includes/ViewManager.php:461
+#: includes/ViewManager.php:553
 msgid "New view"
 msgstr "Neue Ansicht"
 
@@ -7862,6 +7889,12 @@ msgstr ""
 #: includes/Widgets/EditorUsageWidget.php:49
 msgid "No editor data available."
 msgstr "Keine Editor-Daten vorhanden."
+
+#: includes/Widgets/ExtensionWidget.php:71
+msgid "This widget could not be displayed. Details are in the error log."
+msgstr ""
+"Dieses Widget konnte nicht angezeigt werden. Details stehen im "
+"Fehlerprotokoll."
 
 #. translators: 1: date, 2: statistics cycle, e.g. "Daily".
 #: includes/Widgets/HistoryChartWidget.php:212

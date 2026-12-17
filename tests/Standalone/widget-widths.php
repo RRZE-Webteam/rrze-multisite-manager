@@ -49,6 +49,11 @@ function update_site_option($name, $value) {
     return true;
 }
 
+// No subplugin views or widgets in this test (Extension\Registry).
+function apply_filters($hook, $value) {
+    return $value;
+}
+
 function __($text, $domain = '') {
     return $text;
 }
@@ -134,6 +139,8 @@ foreach (['StatusWidget', 'OperationalStatusWidget', 'NetworkStorageUsageWidget'
     check($chart->resolveWidth() === 'third', $chartClass . ': chart widgets default to 33 %');
 }
 
+// ExtensionWidget (subplugin widgets) takes widths and default from the
+// subplugin; tests/Standalone/extension-api.php checks it.
 // Every other widget defaults to 50 %, except the site overview and the
 // plugin overview, which only exist at 100 % (user decision 11.12.2026).
 $chartClasses = ['StatusWidget', 'OperationalStatusWidget', 'NetworkStorageUsageWidget', 'SystemStorageUsageWidget', 'WebsiteStatusHistoryWidget', 'StorageHistoryWidget', 'StorageAnalysisMonitoringWidget', 'ShortcodeBlockMonitoringWidget', 'ThemeUsageWidget', 'EditorUsageWidget', 'PluginUsageDistributionWidget', 'TopStorageSitesWidget', 'TopPagesSitesWidget', 'TopPostsSitesWidget', 'TopContentSitesWidget'];
@@ -141,7 +148,7 @@ foreach (glob(dirname(__DIR__, 2) . '/includes/Widgets/*Widget.php') as $file) {
     $name = basename($file, '.php');
     $reflection = new ReflectionClass('RRZE\\MultisiteManager\\Widgets\\' . $name);
 
-    if ($reflection->isAbstract() || in_array($name, $chartClasses, true)) {
+    if ($reflection->isAbstract() || $name === 'ExtensionWidget' || in_array($name, $chartClasses, true)) {
         continue;
     }
 
@@ -154,7 +161,7 @@ foreach (glob(dirname(__DIR__, 2) . '/includes/Widgets/*Widget.php') as $file) {
 foreach (glob(dirname(__DIR__, 2) . '/includes/Widgets/*Widget.php') as $file) {
     $typeReflection = new ReflectionClass('RRZE\\MultisiteManager\\Widgets\\' . basename($file, '.php'));
 
-    if ($typeReflection->isAbstract()) {
+    if ($typeReflection->isAbstract() || basename($file, '.php') === 'ExtensionWidget') {
         continue;
     }
 
@@ -215,7 +222,7 @@ foreach (glob(dirname(__DIR__, 2) . '/includes/Widgets/*Widget.php') as $file) {
     $class = 'RRZE\\MultisiteManager\\Widgets\\' . basename($file, '.php');
     $reflection = new ReflectionClass($class);
 
-    if ($reflection->isAbstract()) {
+    if ($reflection->isAbstract() || basename($file, '.php') === 'ExtensionWidget') {
         continue;
     }
 

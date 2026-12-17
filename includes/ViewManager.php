@@ -80,7 +80,7 @@ class ViewManager {
         foreach ($storedViews as $slug => $view) {
             $slug = sanitize_key((string)$slug);
 
-            if ($slug === '') {
+            if ($slug === '' || !is_array($view)) {
                 continue;
             }
 
@@ -93,9 +93,17 @@ class ViewManager {
                 }
 
                 $views[$slug]['widgets'] = $this->sanitizeWidgets(
-                    $view['widgets'] ?? $defaults[$slug]['widgets'],
+                    !empty($defaults[$slug]['extension'])
+                        ? $this->addNewExtensionViewWidgets($view, $defaults[$slug]['default_widgets'])
+                        : ($view['widgets'] ?? $defaults[$slug]['widgets']),
                     $availableWidgetIds
                 );
+                continue;
+            }
+
+            // Saved view of a subplugin that is inactive now: hidden, but kept
+            // in the option (saveViews()) for its reactivation.
+            if (!empty($view['extension'])) {
                 continue;
             }
 
@@ -125,6 +133,30 @@ class ViewManager {
      * @param array<int, string>   $availableWidgetIds
      * @return array<string, mixed>
      */
+    /**
+     * Widgets of a saved view of a subplugin plus the widgets its subplugin
+     * has added to the view since it was saved ("known_widgets" holds the
+     * subplugin's widget list at that time). Widgets the administrator
+     * removed stay removed.
+     *
+     * @param array<string, mixed> $storedView
+     * @param array<int, string>   $defaultWidgets current widgets of the subplugin's view
+     * @return array<int, string>
+     */
+    protected function addNewExtensionViewWidgets(array $storedView, array $defaultWidgets): array {
+        $widgets = is_array($storedView['widgets'] ?? null) ? array_values($storedView['widgets']) : $defaultWidgets;
+        $known = is_array($storedView['known_widgets'] ?? null) ? $storedView['known_widgets'] : [];
+        $widgetId = '';
+
+        foreach ($defaultWidgets as $widgetId) {
+            if (!in_array($widgetId, $known, true) && !in_array($widgetId, $widgets, true)) {
+                $widgets[] = $widgetId;
+            }
+        }
+
+        return $widgets;
+    }
+
     protected function addNewWidgetsToStoredSystemViews(array $storedViews, array $availableWidgetIds): array {
         $storedVersion = (int)get_site_option(self::WIDGET_DEFAULTS_VERSION_OPTION, 0);
         $changed = false;
@@ -253,6 +285,18 @@ class ViewManager {
                     : $this->sanitizeWidgets($submittedWidgets, $availableWidgetIds),
                 'system' => !empty($view['system']),
             ];
+
+            if (!empty($view['extension'])) {
+                $storedViews[$slug]['extension'] = true;
+                $storedViews[$slug]['known_widgets'] = (array)$view['default_widgets'];
+            }
+        }
+
+        // Keep saved views of inactive subplugins (hidden in getViews()).
+        foreach ((array)get_site_option(self::OPTION_KEY, []) as $slug => $view) {
+            if (is_array($view) && !empty($view['extension']) && !isset($storedViews[$slug])) {
+                $storedViews[$slug] = $view;
+            }
         }
 
         if ($newViewName !== '') {
@@ -269,6 +313,54 @@ class ViewManager {
     }
 
     protected function getDefaultViews(array $availableWidgetIds): array {
+        $views = $this->getMsmDefaultViews($availableWidgetIds);
+        $allWidgets = $views['all_widgets'];
+        $view = [];
+        $widgets = [];
+        $reservedSlugs = array_merge(array_keys($views), $this->getCustomViewSlugs());
+
+        // Views of subplugins as system views before "All widgets".
+        unset($views['all_widgets']);
+        // "default_widgets" holds only available widgets, so a widget that
+        // becomes available later counts as new (addNewExtensionViewWidgets()).
+        foreach (Extension\Registry::getViews($reservedSlugs) as $view) {
+            $widgets = $this->sanitizeWidgets($view['widgets'], $availableWidgetIds);
+            $views[$view['slug']] = [
+                'slug' => $view['slug'],
+                'label' => $view['label'],
+                'widgets' => $widgets,
+                'widths' => $view['widths'],
+                'system' => true,
+                'extension' => true,
+                'default_widgets' => $widgets,
+            ];
+        }
+        $views['all_widgets'] = $allWidgets;
+
+        return $views;
+    }
+
+    /**
+     * Slugs of the views created by administrators; a view of a subplugin
+     * may not take them over.
+     *
+     * @return array<int, string>
+     */
+    protected function getCustomViewSlugs(): array {
+        $slugs = [];
+        $slug = '';
+        $view = null;
+
+        foreach ((array)get_site_option(self::OPTION_KEY, []) as $slug => $view) {
+            if (is_array($view) && empty($view['system']) && empty($view['extension'])) {
+                $slugs[] = (string)$slug;
+            }
+        }
+
+        return $slugs;
+    }
+
+    protected function getMsmDefaultViews(array $availableWidgetIds): array {
         return [
             'default' => [
                 'slug' => 'default',

@@ -531,6 +531,9 @@ class Dashboard {
                 [$this, 'renderEnvironmentOverviewPage']
             );
 
+            // Pages of subplugins (Extension interface), before the settings.
+            $this->pageHooks = array_merge($this->pageHooks, Extension\Registry::registerPages($parentSlug, $capability, true));
+
             $settingsPage = add_submenu_page(
                 $parentSlug,
                 __('Settings', 'rrze-multisite-manager'),
@@ -542,6 +545,8 @@ class Dashboard {
 
             $this->pageHooks[] = $settingsPage;
             $this->settings->setOptionsPage((string)$settingsPage);
+        } else {
+            $this->pageHooks = array_merge($this->pageHooks, Extension\Registry::registerPages($parentSlug, $capability, false));
         }
     }
 
@@ -3614,7 +3619,7 @@ class Dashboard {
     }
 
     protected function getWidgetInstances(): array {
-        return [
+        $widgets = [
             'summary' => new SummaryWidget($this->plugin, $this->config),
             'website_status' => new WebsiteStatusWidget($this->plugin, $this->config),
             'status' => new StatusWidget($this->plugin, $this->config),
@@ -3654,6 +3659,9 @@ class Dashboard {
             'running_processes' => new RunningProcessesWidget($this->plugin, $this->config, $this->getProcessActivityService()),
             'waiting_processes' => new WaitingProcessesWidget($this->plugin, $this->config, $this->getProcessActivityService()),
         ];
+
+        // Widgets of subplugins (Extension interface); MSM IDs take precedence.
+        return $widgets + Extension\Registry::getWidgets($this->plugin, $this->config, array_keys($widgets));
     }
 
     protected function filterWidgetsForView(array $widgets, array $widgetIds): array {

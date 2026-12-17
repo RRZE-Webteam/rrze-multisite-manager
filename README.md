@@ -25,7 +25,7 @@ Die öffentliche Dokumentation und Endanwender-Hinweise liegen unter:
 
 ## Requirements
 
-* WordPress ab 6.9.4
+* WordPress ab 7.2
 * PHP ab 8.3
 * WordPress Multisite
 * Node.js/npm nur für lokale Entwicklungs- und Build-Schritte

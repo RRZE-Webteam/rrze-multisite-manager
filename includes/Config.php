@@ -482,6 +482,39 @@ class Config {
     // Database latency measurements kept.
     public const DATABASE_LATENCY_MAX_RUNS = 20;
 
+    // Extension interface for subplugins (doc/extension-api.md). Version of
+    // the interface, semantic versioning: a new major version breaks
+    // subplugins, a minor version only adds.
+    public const EXTENSION_API_VERSION = '1.0.0';
+    // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
+    // digits, "_" and "-", 3 to 64 characters, starting with a letter.
+    public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
+    // Page slugs with this prefix belong to the MSM; extensions may not use them.
+    public const EXTENSION_RESERVED_SLUG_PREFIX = 'rrze-multisite-manager';
+    // Prefix of the lock keys of extensions, separates them from MSM locks.
+    public const EXTENSION_LOCK_PREFIX = 'extension_';
+    // Most statistic rows Inventory::getNetworkHistory() returns.
+    public const EXTENSION_HISTORY_MAX_ROWS = 400;
+    // Columns of a website snapshot that Inventory::getSites() passes on.
+    public const EXTENSION_SITE_FIELDS = [
+        'site_status',
+        'recorded_at',
+        'media_bytes',
+        'space_used_bytes',
+        'database_bytes',
+        'plugin_count',
+        'theme_count',
+        'user_count',
+        'page_count',
+        'post_count',
+        'media_count',
+        'custom_post_type_count',
+    ];
+    // Tabs of the MSM settings page; extension settings tabs may not use these slugs.
+    public const EXTENSION_RESERVED_SETTINGS_TABS = ['general', 'monitoring', 'reporting', 'views'];
+    // States of an extension process in the monitoring.
+    public const EXTENSION_PROCESS_STATES = ['running', 'waiting'];
+
     private array $config = [];
 
     public function __construct() {
@@ -505,7 +538,7 @@ class Config {
             'constants' => [
                 'plugin_name' => __('RRZE Multisite Manager', 'rrze-multisite-manager'),
                 'textdomain' => 'rrze-multisite-manager',
-                'wp_version' => '6.9.4',
+                'wp_version' => '7.2',
                 'php_version' => '8.3',
                 'metrics_cache_ttl' => HOUR_IN_SECONDS,
                 'monitoring_schedule_slug' => 'rrze_msm_every_six_hours',

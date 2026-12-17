@@ -86,6 +86,7 @@ class Settings {
 
         if (is_admin()) {
             add_action('admin_post_' . $this->optionName, [$this, 'saveNetworkOptions']);
+            add_action('admin_post_' . Extension\SettingsTabHandler::SAVE_ACTION, [new Extension\SettingsTabHandler($this->getSettingsSlug()), 'save']);
             add_action('admin_post_rrze_multisite_manager_refresh_metrics', [$this, 'refreshMetrics']);
             add_action('admin_post_rrze_multisite_manager_refresh_plugin_theme_usage', [$this, 'refreshPluginThemeUsage']);
             add_action('admin_post_rrze_multisite_manager_cancel_plugin_theme_usage', [$this, 'cancelPluginThemeUsage']);
@@ -390,6 +391,7 @@ class Settings {
 
     public function renderOptionsPage(): void {
         $currentTab = $this->getSettingsTab();
+        $extensionTabs = Extension\Registry::getSettingsTabs();
 
         if (!$this->currentUserCanUseNetworkAdminFeatures()) {
             wp_die(esc_html__('You are not allowed to manage these settings.', 'rrze-multisite-manager'));
@@ -483,6 +485,10 @@ class Settings {
             echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Please confirm the removal of the scheduled monitoring tasks before continuing.', 'rrze-multisite-manager') . '</p></div>';
         }
 
+        if (!empty($_GET['extension-settings-error'])) {
+            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('The settings could not be saved. Please check your input.', 'rrze-multisite-manager') . '</p></div>';
+        }
+
         if (!empty($_GET['views-updated'])) {
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('The views have been saved.', 'rrze-multisite-manager') . '</p></div>';
         }
@@ -513,6 +519,8 @@ class Settings {
             $this->renderMonitoringTab();
         } elseif ($currentTab === 'reporting') {
             $this->renderReportingTab();
+        } elseif (isset($extensionTabs[$currentTab])) {
+            (new Extension\SettingsTabHandler($this->getSettingsSlug()))->render($extensionTabs[$currentTab]);
         } else {
             $this->renderGeneralTab();
         }
@@ -1778,7 +1786,7 @@ class Settings {
     protected function getSettingsTab(): string {
         $tab = isset($_GET['tab']) ? sanitize_key((string)$_GET['tab']) : 'general';
 
-        if (!in_array($tab, ['general', 'monitoring', 'reporting', 'views'], true)) {
+        if (!in_array($tab, ['general', 'monitoring', 'reporting', 'views'], true) && !isset(Extension\Registry::getSettingsTabs()[$tab])) {
             return 'general';
         }
 
@@ -1786,6 +1794,8 @@ class Settings {
     }
 
     protected function renderSettingsTabs(string $currentTab): void {
+        $slug = '';
+        $tab = null;
         $baseUrl = add_query_arg(
             [
                 'page' => $this->getSettingsSlug(),
@@ -1798,6 +1808,11 @@ class Settings {
         echo '<a class="nav-tab' . ($currentTab === 'monitoring' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['tab' => 'monitoring'], $baseUrl)) . '">' . esc_html__('Monitoring', 'rrze-multisite-manager') . '</a>';
         echo '<a class="nav-tab' . ($currentTab === 'reporting' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['tab' => 'reporting'], $baseUrl)) . '">' . esc_html__('Reporting', 'rrze-multisite-manager') . '</a>';
         echo '<a class="nav-tab' . ($currentTab === 'views' ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['tab' => 'views'], $baseUrl)) . '">' . esc_html__('Views', 'rrze-multisite-manager') . '</a>';
+
+        // Tabs of subplugins (Extension interface) after the MSM tabs.
+        foreach (Extension\Registry::getSettingsTabs() as $slug => $tab) {
+            echo '<a class="nav-tab' . ($currentTab === $slug ? ' nav-tab-active' : '') . '" href="' . esc_url(add_query_arg(['tab' => $slug], $baseUrl)) . '">' . esc_html($tab->getTitle()) . '</a>';
+        }
         echo '</nav>';
     }
 
@@ -4034,7 +4049,9 @@ class Settings {
             if (!empty($view['system'])) {
                 echo '<input type="hidden" name="views[' . esc_attr((string)$view['slug']) . '][label]" value="' . esc_attr((string)$view['label']) . '">';
 
-                if ((string)$view['slug'] === 'all_widgets') {
+                if (!empty($view['extension'])) {
+                    echo '<p class="description">' . esc_html__('View of an extension plugin: name is fixed, widget assignment can be adjusted. Widgets the plugin adds later are added to the view.', 'rrze-multisite-manager') . '</p>';
+                } elseif ((string)$view['slug'] === 'all_widgets') {
                     echo '<p class="description">' . esc_html__('System view: always contains all available widgets; only the widget widths can be adjusted.', 'rrze-multisite-manager') . '</p>';
                 } else {
                     echo '<p class="description">' . esc_html__('System view: name is fixed, widget assignment can be adjusted.', 'rrze-multisite-manager') . '</p>';
@@ -4076,7 +4093,7 @@ class Settings {
             new ShortcodeBlockAnalysisSchedulerService($this->config)
         );
 
-        return [
+        $widgets = [
             'summary' => new SummaryWidget($this->plugin, $this->config),
             'website_status' => new WebsiteStatusWidget($this->plugin, $this->config),
             'status' => new StatusWidget($this->plugin, $this->config),
@@ -4128,6 +4145,9 @@ class Settings {
             'running_processes' => new RunningProcessesWidget($this->plugin, $this->config, $processActivity),
             'waiting_processes' => new WaitingProcessesWidget($this->plugin, $this->config, $processActivity),
         ];
+
+        // Widgets of subplugins (Extension interface); MSM IDs take precedence.
+        return $widgets + Extension\Registry::getWidgets($this->plugin, $this->config, array_keys($widgets));
     }
 
     protected function getWidgetOptions(array $widgets): array {

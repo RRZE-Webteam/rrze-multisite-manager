@@ -40,6 +40,10 @@ function absint($value) {
     return abs((int)$value);
 }
 
+function apply_filters($hook, $value) {
+    return $value;
+}
+
 function number_format_i18n($number) {
     return (string)$number;
 }

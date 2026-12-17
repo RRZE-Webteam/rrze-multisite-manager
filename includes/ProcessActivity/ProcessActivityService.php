@@ -3,6 +3,7 @@
 namespace RRZE\MultisiteManager\ProcessActivity;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\Extension\Registry;
 use RRZE\MultisiteManager\Metrics\DashboardMetricsRefreshService;
 use RRZE\MultisiteManager\Metrics\MetricsImplementationService;
 use RRZE\MultisiteManager\Metrics\PluginThemeUsageMetricsService;
@@ -64,6 +65,8 @@ class ProcessActivityService {
         $dueEvents = new DueCronEvents();
         $this->addNetworkProcesses($activity, $dueEvents);
         (new AnalysisActivity($this->config, $this->storageScheduler, $this->shortcodeScheduler, $dueEvents))->addTo($activity);
+        // Processes of subplugins (Extension interface).
+        Registry::addProcesses($activity);
         usort($activity['running'], [self::class, 'compareRows']);
         usort($activity['waiting'], [self::class, 'compareRows']);
         self::$cache[$networkId] = $activity;

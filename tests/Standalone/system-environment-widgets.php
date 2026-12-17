@@ -37,6 +37,11 @@ spl_autoload_register(static function (string $class): void {
 
 $GLOBALS['is_super_admin'] = true;
 
+// No subplugin views or widgets in this test (Extension\Registry).
+function apply_filters($hook, $value) {
+    return $value;
+}
+
 function __($text, $domain = '') {
     return $text;
 }

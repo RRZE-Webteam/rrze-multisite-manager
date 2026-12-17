@@ -68,5 +68,10 @@ class Main {
         // Opens a requested section on the Site Health Info tab.
         Support\SiteHealthLinks::register();
         $this->monitoring = $monitoring;
+
+        // Extension interface: subplugins start here (doc/extension-api.md).
+        // Not reached if the analysis storage is unavailable (see above).
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name constant of Extension\Registry, prefixed rrze_msm_.
+        do_action(Extension\Registry::LOADED_ACTION, new Extension\Api($this->config));
     }
 }
