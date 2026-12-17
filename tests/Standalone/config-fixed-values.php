@@ -8,6 +8,15 @@
  */
 declare(strict_types=1);
 
+// Standalone CLI code: no direct web access, never inside a WordPress request.
+if (!defined('ABSPATH')) {
+    if (PHP_SAPI !== 'cli') {
+        exit;
+    }
+} else {
+    exit(1);
+}
+
 // Structural counts that follow from the code, not tunable values.
 $allowed = [
     'includes/ProcessActivity/ProcessCapacity.php:BATCH_COUNT', // small, medium and large batch

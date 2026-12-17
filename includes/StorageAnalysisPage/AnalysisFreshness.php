@@ -36,7 +36,7 @@ class AnalysisFreshness {
     protected function getLastContentChange(int $siteId): int {
         global $wpdb;
         $table = $wpdb->get_blog_prefix($siteId) . 'posts';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One aggregate on the website's own posts table; the table name comes from $wpdb.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One aggregate on the website's own posts table; the table name comes from $wpdb.
         $value = (string)$wpdb->get_var($wpdb->prepare("SELECT MAX(post_modified_gmt) FROM {$table} WHERE post_type NOT IN (%s, %s) AND post_status <> %s", 'revision', 'attachment', 'auto-draft'));
 
         return $value !== '' && $value !== '0000-00-00 00:00:00' ? (int)strtotime($value . ' UTC') : 0;

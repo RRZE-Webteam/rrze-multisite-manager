@@ -93,6 +93,7 @@ class TestRetentionWpdb {
             return $deleted;
         }
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI test output, not HTML.
         throw new RuntimeException('Unexpected query: ' . $query);
     }
 
