@@ -104,7 +104,8 @@ class SiteHealthLinks {
             return;
         }
 
-        wp_register_script(self::SCRIPT_HANDLE, false, [], false, true); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.NoExplicitVersion -- handle without a file, it only carries an inline script.
+        // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.NoExplicitVersion -- Handle without a file, it only carries an inline script.
+        wp_register_script(self::SCRIPT_HANDLE, false, [], false, true);
         wp_enqueue_script(self::SCRIPT_HANDLE);
         wp_add_inline_script(self::SCRIPT_HANDLE, self::getSectionOpenerScript($section));
     }

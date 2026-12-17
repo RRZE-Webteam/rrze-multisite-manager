@@ -12,7 +12,12 @@
  */
 declare(strict_types=1);
 
-if (defined('ABSPATH')) {
+// Standalone CLI code: no direct web access, never inside a WordPress request.
+if (!defined('ABSPATH')) {
+    if (PHP_SAPI !== 'cli') {
+        exit;
+    }
+} else {
     throw new RuntimeException('Run this test in a separate PHP process, outside WordPress.');
 }
 define('ABSPATH', __DIR__ . '/');
@@ -74,6 +79,7 @@ final class StatusReaderScheduler extends RRZE\MultisiteManager\StorageAnalysisS
 
 function check(bool $condition, string $message): void {
     if (!$condition) {
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI test output, not HTML.
         throw new RuntimeException($message);
     }
 }
@@ -131,6 +137,7 @@ check($statusReader->getStatus(43)['assignment_media_count'] === null, 'Without 
 
 // Regression 1.4.15-47: the status-key block had slipped into this method and raised "Undefined variable".
 set_error_handler(static function (int $severity, string $message): bool {
+    // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI test output, not HTML.
     throw new ErrorException($message, 0, $severity);
 });
 $progress = (new ReflectionMethod($scheduler, 'getScheduleInitializationProgress'))->invoke($scheduler, ['run_id' => 'r', 'site_ids' => [1, 2], 'processed' => 1, 'initialized' => 1], false);

@@ -8,7 +8,12 @@
  */
 declare(strict_types=1);
 
-if (defined('ABSPATH')) {
+// Standalone CLI code: no direct web access, never inside a WordPress request.
+if (!defined('ABSPATH')) {
+    if (PHP_SAPI !== 'cli') {
+        exit;
+    }
+} else {
     throw new RuntimeException('Run this test in a separate PHP process, outside WordPress.');
 }
 define('ABSPATH', __DIR__ . '/');
@@ -163,6 +168,7 @@ final class TestStorageScheduler extends RRZE\MultisiteManager\StorageAnalysisSc
 
 function check(bool $condition, string $message): void {
     if (!$condition) {
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI test output, not HTML.
         throw new RuntimeException($message);
     }
 }

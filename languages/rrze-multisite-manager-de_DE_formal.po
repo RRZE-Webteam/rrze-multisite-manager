@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: RRZE Multisite Manager\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/"
 "issues\n"
-"POT-Creation-Date: 2026-12-17T11:03:22+00:00\n"
+"POT-Creation-Date: 2026-12-17T12:26:31+00:00\n"
 "PO-Revision-Date: 2026-09-01 13:00+0200\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
@@ -1683,7 +1683,7 @@ msgstr "Der Betriebsstatus wurde aktualisiert."
 
 #: includes/Dashboard.php:1913 includes/Dashboard.php:1917
 #: includes/Dashboard.php:2187 includes/Dashboard.php:2231
-#: includes/StorageAnalysisPage/RequestHandlers.php:109
+#: includes/StorageAnalysisPage/RequestHandlers.php:110
 msgid "You are not allowed to perform this action."
 msgstr "Sie sind nicht berechtigt, diese Aktion auszuführen."
 
@@ -2596,7 +2596,7 @@ msgstr "Die eingegebene ID gehört nicht zu einem Mediathekseintrag."
 
 #: includes/Metrics/MetricsImplementationService.php:7496
 #: includes/Metrics/MetricsImplementationService.php:7949
-#: includes/StorageAnalysisPage/RequestHandlers.php:152
+#: includes/StorageAnalysisPage/RequestHandlers.php:153
 msgid "Invalid file."
 msgstr "Ungültige Datei."
 
@@ -2789,7 +2789,7 @@ msgid "The upload directory is not writable."
 msgstr "Das Upload-Verzeichnis ist nicht beschreibbar."
 
 #: includes/Metrics/MetricsImplementationService.php:8043
-#: includes/StorageAnalysisPage/RequestHandlers.php:207
+#: includes/StorageAnalysisPage/RequestHandlers.php:208
 msgid "The file could not be deleted."
 msgstr "Die Datei konnte nicht gelöscht werden."
 
@@ -2843,7 +2843,7 @@ msgstr ""
 "verwendet und deshalb nicht gelöscht."
 
 #: includes/Metrics/MetricsImplementationService.php:8189
-#: includes/StorageAnalysisPage/RequestHandlers.php:240
+#: includes/StorageAnalysisPage/RequestHandlers.php:241
 msgid "The media library entry could not be deleted."
 msgstr "Der Mediathekseintrag konnte nicht gelöscht werden."
 
@@ -6383,8 +6383,8 @@ msgid "Back"
 msgstr "Zurück"
 
 #: includes/StorageAnalysisPage/BulkDeleteHandler.php:46
-#: includes/StorageAnalysisPage/RequestHandlers.php:142
-#: includes/StorageAnalysisPage/RequestHandlers.php:275
+#: includes/StorageAnalysisPage/RequestHandlers.php:143
+#: includes/StorageAnalysisPage/RequestHandlers.php:276
 msgid "You are not allowed to delete upload files."
 msgstr "Sie dürfen Upload-Dateien nicht löschen."
 
@@ -7502,11 +7502,11 @@ msgstr "Ordner endgültig löschen"
 msgid "Not deletable while the plugin is active"
 msgstr "Nicht löschbar, solange das Plugin aktiv ist"
 
-#: includes/StorageAnalysisPage/RequestHandlers.php:281
+#: includes/StorageAnalysisPage/RequestHandlers.php:282
 msgid "Invalid folder."
 msgstr "Ungültiger Ordner."
 
-#: includes/StorageAnalysisPage/RequestHandlers.php:286
+#: includes/StorageAnalysisPage/RequestHandlers.php:287
 msgid "Please confirm that the folder and all its files are to be deleted."
 msgstr ""
 "Bitte bestätigen, dass der Ordner mit allen Dateien gelöscht werden soll."

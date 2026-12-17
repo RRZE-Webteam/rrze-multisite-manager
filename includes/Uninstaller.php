@@ -147,7 +147,7 @@ class Uninstaller {
             $args = array_merge($args, array_values($keep));
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin uninstall removes only its own keys from a validated core table name. Only fixed identifiers and generated placeholder lists are interpolated.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin uninstall removes only its own keys from a validated core table name. Only fixed identifiers and generated placeholder lists are interpolated.
         $deleted = $this->wpdb->query($this->wpdb->prepare($sql, ...$args));
 
         if ($deleted === false) {

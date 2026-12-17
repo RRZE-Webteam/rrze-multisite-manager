@@ -6,7 +6,12 @@
  */
 declare(strict_types=1);
 
-if (PHP_SAPI !== 'cli') {
+// Standalone CLI code: no direct web access, never inside a WordPress request.
+if (!defined('ABSPATH')) {
+    if (PHP_SAPI !== 'cli') {
+        exit(1);
+    }
+} else {
     exit(1);
 }
 
@@ -30,6 +35,7 @@ foreach ($files as $file) {
         continue;
     }
 
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI output, not HTML.
     echo 'ok   ' . basename($file) . "\n";
 }
 

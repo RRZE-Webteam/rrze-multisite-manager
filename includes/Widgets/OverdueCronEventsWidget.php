@@ -209,14 +209,14 @@ class OverdueCronEventsWidget extends Widgets {
         }
 
         $suppressed = $wpdb->suppress_errors(true);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Table names from wpdb::get_blog_prefix() of integer IDs, no user input; result is cached in a network transient.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names from wpdb::get_blog_prefix() of integer IDs, no user input; result is cached in a network transient.
         $results = (array)$wpdb->get_results(implode(' UNION ALL ', $parts), ARRAY_A);
 
         // A missing options table (orphaned website) fails the whole batch:
         // then read the websites of this batch one by one.
         if ($results === [] && (string)$wpdb->last_error !== '' && count($parts) > 1) {
             foreach ($parts as $part) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- See above.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Single part of the UNION above, same table names from wpdb::get_blog_prefix() of integer IDs.
                 $results = array_merge($results, (array)$wpdb->get_results($part, ARRAY_A));
             }
         }

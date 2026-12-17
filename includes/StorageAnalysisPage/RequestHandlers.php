@@ -61,6 +61,7 @@ class RequestHandlers {
         try {
             $attachmentIds = array_merge(
                 $this->findAttachmentIds(['s' => $searchTerm]),
+                // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- File name search for super admins only, at least 3 characters, results limited to 20.
                 $this->findAttachmentIds(['meta_key' => '_wp_attached_file', 'meta_value' => $searchTerm, 'meta_compare' => 'LIKE'])
             );
             $attachmentIds = array_slice(array_values(array_unique(array_filter($attachmentIds))), 0, 20);

@@ -5,7 +5,11 @@
  */
 declare(strict_types=1);
 
-if (!defined('ABSPATH') || PHP_SAPI !== 'cli') {
+// Loaded only by the CLI tests after they define ABSPATH.
+if (!defined('ABSPATH')) {
+    exit;
+}
+if (PHP_SAPI !== 'cli') {
     exit;
 }
 

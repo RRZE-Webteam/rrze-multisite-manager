@@ -27,6 +27,7 @@ define('ABSPATH', $root . '/');
 define('WP_CONTENT_DIR', $root . '/wp-content');
 define('WP_PLUGIN_DIR', $root . '/wp-content/plugins');
 define('WPMU_PLUGIN_DIR', $root . '/wp-content/mu-plugins');
+// phpcs:ignore PluginCheck.CodeAnalysis.PHPErrorReporting.DefineWP_DEBUG_LOG -- Stub constant for an isolated CLI test, never loaded by WordPress.
 define('WP_DEBUG_LOG', sys_get_temp_dir() . '/rrze-msm-external-debug-' . getmypid() . '.log');
 define('DAY_IN_SECONDS', 86400);
 

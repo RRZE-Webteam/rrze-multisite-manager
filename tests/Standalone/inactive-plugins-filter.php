@@ -9,8 +9,13 @@
  */
 declare(strict_types=1);
 
-if (PHP_SAPI !== 'cli') {
-    exit;
+// Standalone CLI code: no direct web access, never inside a WordPress request.
+if (!defined('ABSPATH')) {
+    if (PHP_SAPI !== 'cli') {
+        exit;
+    }
+} else {
+    exit(1);
 }
 
 // hydrateRuntimeState() loads wp-admin/includes/plugin.php from ABSPATH.
