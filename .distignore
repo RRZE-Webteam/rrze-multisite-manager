@@ -1,0 +1,45 @@
+# Files and folders that do not belong on a web server.
+# Read by "wp dist-archive" (WP-CLI) and usable with
+# "rsync --exclude-from=.distignore". The plugin needs only:
+# rrze-multisite-manager.php, uninstall.php, includes/, templates/,
+# build/ (without source maps), languages/, readme.txt, LICENSE.
+
+# Version control and CI
+/.git
+/.github
+/.gitignore
+/.gitattributes
+/.distignore
+
+# Local tools, editors and LLM work files
+/.claude
+/nbproject
+/.vscode
+/.idea
+.DS_Store
+/LLM-WORKBOOK.md
+/LLM-CHANGELOG.md
+
+# Dependencies and package managers (development only)
+/vendor
+/node_modules
+/composer.json
+/composer.lock
+/package.json
+/package-lock.json
+
+# Sources, build scripts, tests and quality tools
+/src
+/scripts
+/tests
+/phpcs.xml.dist
+/phpunit.xml.dist
+*.map
+
+# Developer documentation (users read readme.txt)
+/doc
+/README.md
+/CONTRIBUTING.md
+
+# Translation work files (WordPress loads the .mo files)
+*.po~

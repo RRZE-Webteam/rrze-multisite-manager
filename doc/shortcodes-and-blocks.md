@@ -6,7 +6,7 @@ The page determines which shortcodes and blocks occur in a site's content. In ad
 
 ## Access
 
-Super admins access the network-wide page in Multisite Manager. Local administrators have a restricted page under **Tools > Shortcodes and blocks** when the website has a planned or saved analysis and they meet the requirements. The setting **Show analysis request notice to local administrators** can additionally expose the page for websites without an analysis and displays the network administrator contact; it is disabled by default.
+Super admins access the network-wide page in Multisite Manager. Local administrators have a restricted page under **Tools > Shortcodes and blocks** when the website has a planned or saved analysis and they meet the requirements. Editors see the same page read-only while the network setting **Editor access to the analyses of their website** is on (default), including the request notice; see [Storage analysis – Access for editors](storage-analysis.md#access-for-editors). The setting **Show analysis request notice on the websites** can additionally expose the page for websites without an analysis and shows the address from **Email address for analysis requests** (default: network administrator email); the notice starts nothing. It is disabled by default.
 
 ## Usage
 
@@ -36,4 +36,4 @@ The result limit (**Settings > Monitoring > Shortcode and block analysis**, `mon
 
 The detail page filters and sorts in the database and shows up to 50 findings per page. Locations are grouped within that page; a block or shortcode may therefore appear on several pages. Summary counts cover the entire completed generation. Monitoring does not load the findings.
 
-The central-storage upgrade deliberately removes old analyses and requests reanalysis, retaining schedules and unrelated settings. A failed new run keeps the last successful result created with the new storage format. [Runtime state and scheduler](runtime-state.md#central-analysis-tables) documents the schema and cleanup lifecycle.
+A failed new run keeps the last successful result. [Runtime state and scheduler](runtime-state.md#central-analysis-tables) documents the schema and cleanup lifecycle.

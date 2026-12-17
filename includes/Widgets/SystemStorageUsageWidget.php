@@ -154,10 +154,7 @@ class SystemStorageUsageWidget extends Widgets {
 
         // Scan time, file count and the origin of the upload values are in the
         // info log (SystemStorageScanService) and the documentation; the page
-        // header shows the date of the data.
-        if (!empty($usage['is_running'])) {
-            $notes[] = __('A new measurement is running.', 'rrze-multisite-manager');
-        }
+        // header shows the date of the data and whether a measurement runs.
 
         if ($uploadsUnknown > 0) {
             $notes[] = sprintf(

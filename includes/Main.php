@@ -23,13 +23,16 @@ class Main {
     }
 
     public function onLoaded(): void {
+        // Independent of the analysis storage, so it is registered first.
+        (new SiteDeletionLog())->onLoaded();
+
         $analysisLifecycle = new Analysis\AnalysisLifecycle();
         try {
             $analysisLifecycle->register();
         } catch (\Throwable $error) {
             add_action('admin_notices', [$analysisLifecycle, 'unavailableNotice']);
             add_action('network_admin_notices', [$analysisLifecycle, 'unavailableNotice']);
-            do_action('rrze.log.error', 'RRZE-MSM: Analysis storage initialization failed', ['message' => $error->getMessage()]);
+            LoggingService::error('RRZE-MSM: Analysis storage initialization failed', ['message' => $error->getMessage()]);
             return;
         }
         $settings = new Settings($this->plugin);

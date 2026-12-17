@@ -426,9 +426,26 @@
     border-color: var(--rrze-msm-table-border);
 }
 
+// Long paths without break points (hashes, long file names) must wrap
+// anywhere, otherwise the table grows wider than its widget. The background
+// is repeated per line so wrapped paths keep a tidy box on every line.
 .rrze-msm-table code {
     background: var(--rrze-msm-surface-alt);
     color: var(--rrze-msm-text);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+// File names are <code> inside a link: keep the link colour, so they read as links.
+.rrze-msm-table a code {
+    color: var(--rrze-msm-link);
+}
+
+.rrze-msm-table a:hover code,
+.rrze-msm-table a:focus code {
+    color: var(--rrze-msm-link-hover);
 }
 
 .rrze-msm-table td ul {
@@ -509,6 +526,12 @@
 .rrze-msm-table-wrap:focus-visible {
     outline: 2px solid var(--rrze-msm-link);
     outline-offset: 2px;
+}
+
+// Heading of the capacity table below the list of running processes.
+.rrze-msm-process-capacity-title {
+    margin: var(--rrze-msm-space-20) 0 var(--rrze-msm-space-12);
+    font-size: 1em;
 }
 
 .rrze-msm-site-hover-actions-table .rrze-msm-site-overview-site {
@@ -1285,13 +1308,6 @@ td.rrze-msm-plugin-col-active-sites {
     margin: 0;
 }
 
-.rrze-msm-site-action-state {
-    border: 1px solid var(--rrze-msm-border);
-    border-radius: var(--rrze-msm-widget-border-radius);
-    color: var(--rrze-msm-muted);
-    background: var(--rrze-msm-surface-alt);
-}
-
 .rrze-msm-status-user strong {
     display: block;
 }
@@ -2043,4 +2059,58 @@ a.rrze-msm-subtab.is-active:visited {
     .rrze-msm-widget-w-quarter {
         grid-column: span 12;
     }
+}
+
+/* Bulk deletion of the storage analysis: category, progress and result in the delete dialog. */
+.rrze-msm-modal-category {
+    margin: var(--rrze-msm-space-10) 0 0;
+    color: var(--rrze-msm-text);
+}
+
+.rrze-msm-progress {
+    overflow: hidden;
+    height: 10px;
+    margin: var(--rrze-msm-space-14) 0 var(--rrze-msm-space-10);
+    border: 1px solid var(--rrze-msm-border);
+    border-radius: var(--rrze-msm-badge-border-radius);
+    background: var(--rrze-msm-surface-alt);
+}
+
+.rrze-msm-progress-bar {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--rrze-msm-info);
+    transition: width 0.2s ease-out;
+}
+
+.rrze-msm-bulk-delete-status {
+    font-weight: 600;
+}
+
+.rrze-msm-bulk-delete-skipped {
+    max-height: 200px;
+    overflow: auto;
+    margin: 0 0 var(--rrze-msm-space-14);
+    padding: var(--rrze-msm-space-10) var(--rrze-msm-space-12);
+    border-left: 4px solid var(--rrze-msm-warning);
+}
+
+.rrze-msm-bulk-delete-skipped h4 {
+    margin: 0 0 var(--rrze-msm-space-6);
+}
+
+.rrze-msm-bulk-delete-skipped ul {
+    margin: 0;
+    padding-left: 1.2em;
+    list-style: disc;
+    word-break: break-all;
+}
+
+/* "Select all matches" above a file table of the cleanup tab. */
+.rrze-msm-select-matches {
+    margin: 0 0 var(--rrze-msm-space-10);
+    padding: var(--rrze-msm-space-8) var(--rrze-msm-space-12);
+    background: var(--rrze-msm-surface-alt);
+    text-align: center;
 }

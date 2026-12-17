@@ -68,6 +68,14 @@ function wp_get_upload_dir() { return ['basedir' => $GLOBALS['test_uploads'], 'b
 function is_multisite() { return true; }
 function is_main_site() { return get_current_blog_id() === 1; }
 class WP_Post { public int $ID = 7; public int $post_author = 21; public string $post_type = 'attachment'; public string $post_mime_type = 'application/pdf'; public string $post_title = 'Document'; public string $post_excerpt = ''; public string $post_content = ''; }
+function wp_get_post_parent_id($postId) {
+    return (int)($GLOBALS['test_post_parents'][(int)$postId] ?? 0);
+}
+
+function get_post_type($postId = null) {
+    return (string)($GLOBALS['test_post_types'][(int)$postId] ?? 'attachment');
+}
+
 function get_post($id) { check($id === 7, 'Debug loaded an unrelated post.'); return new WP_Post(); }
 function get_post_meta($id, $key, $single = false) { check($id === 7, 'Debug loaded unrelated metadata.'); return $key === '_wp_attached_file' ? 'document.pdf' : []; }
 function get_post_types($args = [], $output = 'names') {
@@ -92,7 +100,7 @@ function add_option($key, $value, $deprecated = '', $autoload = true) {
     return true;
 }
 function delete_option($key) { unset($GLOBALS['test_options'][get_current_blog_id()][$key]); return true; }
-function get_blog_option($id, $key, $default = false) { if ($key === 'rrze_msm_analysis_storage_version') { return 1; } return $GLOBALS['test_options'][$id][$key] ?? $default; }
+function get_blog_option($id, $key, $default = false) { return $GLOBALS['test_options'][$id][$key] ?? $default; }
 function update_blog_option($id, $key, $value) { $GLOBALS['test_options'][$id][$key] = $value; return true; }
 function get_site_option($key, $default = false) { return $GLOBALS['test_network_options'][$key] ?? $default; }
 function update_site_option($key, $value) { $GLOBALS['test_network_options'][$key] = $value; return true; }
@@ -355,7 +363,8 @@ final class SliceAnalysis extends RRZE\MultisiteManager\Metrics\StorageAnalysisS
     public function __construct() {}
     public function clearProcessStates(int $siteId): void { $this->clears++; }
     public function getProgressContext(int $siteId, string $phase): array { return []; }
-    public function getProcessStatus(int $siteId): array { return []; }
+    public array $processStatus = [];
+    public function getProcessStatus(int $siteId): array { return $this->processStatus; }
     public function runBaseBatch(int $siteId, string $assignmentMode = 'batch'): array {
         if ($this->batchDelayMicroseconds > 0) { usleep($this->batchDelayMicroseconds); }
         if ($this->busy) { throw new RRZE\MultisiteManager\Metrics\StorageAnalysisBusyException('Simulated occupied worker'); }
@@ -384,12 +393,31 @@ class SliceScheduler extends RRZE\MultisiteManager\StorageAnalysisSchedulerServi
     protected function isTaskRemovalInProgress(): bool { return false; }
     protected function isSiteSchedulingRemoved(int $id): bool { return parent::isSiteSchedulingRemoved($id); }
     protected function updateCompletedRunAssignment(int $id, float $duration): void {}
-    protected function logSiteInfo(string $label, int $id, string $mode = 'unassigned', array $context = [], bool $fineGrained = false): void {}
+    protected function logSiteInfo(string $label, int $id, string $mode = 'unassigned', array $context = [], bool $fineGrained = false): void {
+        $GLOBALS['test_site_logs'][] = ['label' => $label, 'site_id' => $id, 'context' => $context, 'fine_grained' => $fineGrained];
+    }
     protected function logStorageAnalysisError(int $id, string $phase, string $message, array $status = []): void {}
 }
 
+/** Last "slice ended" reason logged for a website (info channel, not fine-grained). */
+function sliceEndReason(int $siteId): string {
+    $reason = '';
+    foreach ((array)($GLOBALS['test_site_logs'] ?? []) as $log) {
+        if ($log['label'] === 'Speicherplatzanalyse-Teilstück beendet' && $log['site_id'] === $siteId && !$log['fine_grained']) {
+            $reason = (string)($log['context']['reason'] ?? '');
+        }
+    }
+    return $reason;
+}
+
+final class MemoryBudgetScheduler extends SliceScheduler {
+    private int $checks = 0;
+    // The pre-loop check passes; the check after the first step reports the budget as reached.
+    protected function isRequestMemoryBudgetReached(int $baseline): bool { return ++$this->checks > 1; }
+}
+
 final class ExpiredDeadlineScheduler extends SliceScheduler {
-    protected function getAnalysisRequestDeadline(): float { return microtime(true) - 1; }
+    protected function getAnalysisRequestDeadline(string $assignmentMode = 'site'): float { return microtime(true) - 1; }
 }
 
 final class RestartScheduler extends SliceScheduler {
@@ -412,7 +440,7 @@ final class ReinitializeScheduler extends SliceScheduler {
 }
 
 final class ShortDeadlineScheduler extends SliceScheduler {
-    protected function getAnalysisRequestDeadline(): float { return microtime(true) + 0.02; }
+    protected function getAnalysisRequestDeadline(string $assignmentMode = 'site'): float { return microtime(true) + 0.02; }
 }
 
 final class LockedSliceScheduler extends SliceScheduler {
@@ -439,10 +467,13 @@ mkdir($temporary);
 $GLOBALS['test_uploads'] = $temporary;
 try {
     file_put_contents($temporary . '/new.pdf', 'unused media');
-    // 'featured' marks the attachment as featured image (_thumbnail_id) without any URL reference.
-    foreach (['', 'https://example.org/uploads/new.pdf', 'https:\/\/example.org\/uploads\/new.pdf', 'wp-image-30', '[gallery ids="30"]', 'featured'] as $referenceValue) {
+    // 'featured' marks the attachment as featured image (_thumbnail_id), 'siteicon' as site icon (option site_icon), both without any URL reference.
+    foreach (['', 'https://example.org/uploads/new.pdf', 'https:\/\/example.org\/uploads\/new.pdf', 'wp-image-30', '[gallery ids="30"]', 'featured', 'siteicon'] as $referenceValue) {
         $orphanRows = new OrphanRows();
-        if ($referenceValue === 'featured') {
+        $GLOBALS['test_options'][get_current_blog_id()]['site_icon'] = $referenceValue === 'siteicon' ? 30 : 0;
+        if ($referenceValue === 'siteicon') {
+            $orphanRows->referenceValue = '';
+        } elseif ($referenceValue === 'featured') {
             $orphanRows->featuredImageId = 30;
         } else {
             $orphanRows->referenceValue = $referenceValue;
@@ -471,6 +502,7 @@ try {
         } while (($state['media_usage_stage'] ?? '') !== 'complete');
         check((int)$state['unused_attachment_file_count'] === ($referenceValue !== '' ? 0 : 1), 'Media library reference classification is incorrect for ' . $referenceValue . ': ' . $state['unused_attachment_file_count']);
         check(count($state['unused_attachment_files']) === ($referenceValue !== '' ? 0 : 1), 'Unused media detail list is incorrect.');
+        check(array_sum(array_column((array)$state['unused_attachment_media_types'], 'count')) === ($referenceValue !== '' ? 0 : 1), 'Unused media library files must be counted per media type.');
         if ($referenceValue === '') {
             check(str_contains((string)($state['unused_attachment_files'][0]['media_edit_url'] ?? ''), 'post=30&action=edit'), 'Unused media entry has no attachment detail URL.');
         }
@@ -487,6 +519,7 @@ try {
         check((int)($metrics->saved['unused_attachment_file_count'] ?? -1) === ($referenceValue !== '' ? 0 : 1), 'Completed analysis did not publish unused media totals.');
         check(count((array)($metrics->saved['unused_attachment_files'] ?? [])) === ($referenceValue !== '' ? 0 : 1), 'Completed analysis did not publish unused media rows.');
     }
+    unset($GLOBALS['test_options'][get_current_blog_id()]['site_icon']);
     unlink($temporary . '/new.pdf');
     (new RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService())->clearSite(1);
     for ($id = 1; $id <= 252; $id++) {
@@ -627,7 +660,7 @@ try {
     (new RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService())->clearSite(1);
 
     $states = new RRZE\MultisiteManager\Metrics\StorageAnalysisStateService();
-    check($states->getBaseStateKey(1, 10) === $states->getBaseStateKey(1, 11), 'Detail cache invalidation must not lose an active storage run.');
+    check($states->getBaseStateKey(1) === 'rrze_msm_site_storage_analysis_base_state_resumable_v2_1', 'Detail cache invalidation must not lose an active storage run: the state key does not depend on the cache version.');
     check($states->getAttachmentIndexBucketKey(1, 10, 'aa') === $states->getAttachmentIndexBucketKey(1, 11, 'aa'), 'Index keys must remain stable during a run.');
 
     // Continuation diagnostics are fine-grained debugging output.
@@ -636,6 +669,21 @@ try {
     $silentAnalysis->baseBatchesUntilComplete = 2;
     (new SliceScheduler($silentAnalysis))->runSlice(3);
     check(array_filter($GLOBALS['test_actions'], static fn($action) => ($action[0] ?? '') === 'rrze.log.info') === [], 'Continuation diagnostics were logged without fine-grained debugging.');
+    // Memory brake (1.4.15-49): 18 MB growth, as logged on 15.12.2026, must not end a slice when memory_limit is -1.
+    $memoryProbe = new class(new SliceAnalysis()) extends SliceScheduler {
+        public function reached(int $baseline): bool { return $this->isRequestMemoryBudgetReached($baseline); }
+    };
+    $previousLimit = ini_set('memory_limit', '-1');
+    $usage = memory_get_usage(true);
+    check(!$memoryProbe->reached($usage - 18 * MB_IN_BYTES), 'A slice must not stop after 18 MB memory growth.');
+    check($memoryProbe->reached($usage - 250 * MB_IN_BYTES), 'A slice must stop near its configured memory growth cap.');
+    ini_set('memory_limit', (string)$previousLimit);
+    check(sliceEndReason(3) === 'completed', 'A slice that finishes the run logs "completed": ' . sliceEndReason(3));
+    $memoryAnalysis = new SliceAnalysis();
+    $memoryAnalysis->baseBatchesUntilComplete = 50;
+    (new MemoryBudgetScheduler($memoryAnalysis))->runSlice(18);
+    check($memoryAnalysis->calls['base'] === 1 && sliceEndReason(18) === 'memory_budget', 'A slice stopped by the memory budget logs "memory_budget": ' . sliceEndReason(18));
+    unset($GLOBALS['test_network_options']['rrze_msm_storage_analysis_continuation_queue'][18]);
     $GLOBALS['test_network_options']['rrze-multisite-manager'] = array_merge(
         (array)($GLOBALS['test_network_options']['rrze-multisite-manager'] ?? []),
         ['debugging_logging' => 1, 'debugging_fine_grained' => 1]
@@ -647,6 +695,7 @@ try {
     $scheduler = new SliceScheduler($analysis);
     $scheduler->runSlice(2);
     check(array_sum($analysis->calls) === 1000 && !empty($scheduler->getStatus(2)['is_running']), 'The first Cron slice must use its emergency cap and remain resumable.');
+    check(sliceEndReason(2) === 'batch_limit', 'A slice stopped by the step cap logs "batch_limit": ' . sliceEndReason(2));
     $startedLogs = array_filter($GLOBALS['test_actions'], static fn($action) => ($action[0] ?? '') === 'rrze.log.info' && ($action[2]['event'] ?? '') === 'batch_started' && ($action[2]['site_id'] ?? 0) === 2);
     $completedLogs = array_filter($GLOBALS['test_actions'], static fn($action) => ($action[0] ?? '') === 'rrze.log.info' && ($action[2]['event'] ?? '') === 'batch_completed' && ($action[2]['site_id'] ?? 0) === 2);
     check(count($startedLogs) === 63 && count($completedLogs) === 63, 'A long slice must sample batch diagnostics without logging every step.');
@@ -661,10 +710,21 @@ try {
     $shortAnalysis->batchDelayMicroseconds = 3000;
     (new ShortDeadlineScheduler($shortAnalysis))->runSlice(17);
     check($shortAnalysis->calls['base'] >= 1 && $shortAnalysis->calls['base'] < 1000, 'A slice must yield at its time budget before the emergency step cap.');
+    check(sliceEndReason(17) === 'time_budget', 'A slice stopped by its time budget logs "time_budget": ' . sliceEndReason(17));
     unset($GLOBALS['test_network_options']['rrze_msm_storage_analysis_continuation_queue'][17]);
+    $budgetProbe = new class(new SliceAnalysis()) extends SliceScheduler {
+        public function budget(string $mode): float { return $this->getAnalysisRequestDeadline($mode) - microtime(true); }
+    };
+    check(abs($budgetProbe->budget('small-batch') - RRZE\MultisiteManager\Config::STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS) < 1 && abs($budgetProbe->budget('site') - RRZE\MultisiteManager\Config::STORAGE_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS) < 1, 'A slice must use the batch budget in shared batches and the individual budget otherwise.');
     $first = $scheduler->getStatus(2);
     check(!empty($first['is_running']) && !empty($first['run_id']), 'A partial run must persist its identity.');
     check(!$scheduler->recover(2), 'A pending continuation must not be treated as interrupted.');
+    // Between metadata slices base and orphan results already exist: monitoring must not finish the run.
+    $metadataAnalysis = new SliceAnalysis();
+    $metadataAnalysis->processStatus = ['has_cached_analysis' => true, 'cached_generated_at' => current_time('mysql', true), 'base' => ['status' => 'complete'], 'orphan' => ['status' => 'complete']];
+    update_blog_option(18, 'rrze_msm_storage_analysis_scheduler_status', ['is_running' => true, 'run_id' => 'metadata-run', 'metadata_pending' => true, 'last_started_at' => gmdate('Y-m-d H:i:s', time() - 60), 'phases' => ['metadata' => ['status' => 'running']]]);
+    check(!(new SliceScheduler($metadataAnalysis))->recover(18) && !empty(get_blog_option(18, 'rrze_msm_storage_analysis_scheduler_status')['is_running']), 'A run in its metadata phase was marked finished by recovery.');
+    unset($GLOBALS['test_network_options']['rrze_msm_storage_analysis_continuation_queue'][18]);
     $oldRunId = $first['run_id'];
     $queueHook = 'rrze_msm_continue_storage_analysis';
     $siteContinuationHook = 'rrze_msm_run_site_storage_analysis';
@@ -704,6 +764,7 @@ try {
     check(empty(get_site_option('rrze_msm_storage_analysis_continuation_queue', [])), 'An individual capacity wait kept occupying the central continuation queue.');
     $capacityWaitLogs = array_filter($GLOBALS['test_actions'], static fn($action) => ($action[0] ?? '') === 'rrze.log.info' && ($action[2]['event'] ?? '') === 'capacity_wait' && ($action[2]['site_id'] ?? 0) === 12);
     check(count($capacityWaitLogs) === 1, 'The first capacity wait did not record its retry in the info log.');
+    check(sliceEndReason(12) === 'capacity_wait', 'A slice blocked by capacity logs "capacity_wait": ' . sliceEndReason(12));
     $busyStatus['resource_wait_started_at'] = time() - DAY_IN_SECONDS - 301;
     update_blog_option(12, 'rrze_msm_storage_analysis_scheduler_status', $busyStatus);
     unset($GLOBALS['test_events'][$individualRetryHook][serialize([12, 'scheduled', false])]);
@@ -897,7 +958,7 @@ try {
     check(!empty(get_option('rrze_msm_storage_resource_slot_site_0', [])['buckets']['03']), 'Replaying an interrupted group must reserve its completed segment.');
     $reservation = get_option('rrze_msm_storage_resource_slot_site_0', []);
     $fullReservation = $reservation;
-    $fullReservation['buckets']['ff'] = RRZE\MultisiteManager\Metrics\StorageAnalysisResourceService::MAX_INDEX_BYTES;
+    $fullReservation['buckets']['ff'] = \RRZE\MultisiteManager\Config::STORAGE_ANALYSIS_INDEX_MAX_BYTES;
     update_option('rrze_msm_storage_resource_slot_site_0', $fullReservation);
     $wroteOverBudget = false;
     $blocked = false;
@@ -920,15 +981,15 @@ try {
     foreach (range(40, 43) as $siteId) {
         $resources->release($siteId);
     }
-    $GLOBALS['test_network_options']['rrze-multisite-manager']['monitoring_storage_analysis_max_concurrent_runs'] = 1;
-    check((new RRZE\MultisiteManager\Config())->getStorageAnalysisMaxConcurrentRuns() === 4, 'A saved one-site limit must not starve an existing network.');
-    $GLOBALS['test_network_options']['rrze-multisite-manager']['monitoring_storage_analysis_max_concurrent_runs'] = 100;
-    check((new RRZE\MultisiteManager\Config())->getStorageAnalysisMaxConcurrentRuns() === 8, 'Old large concurrency values must be clamped to eight.');
-    foreach (range(40, 47) as $siteId) {
+    // The former setting is ignored; the limit is fixed in Config.
+    $GLOBALS['test_network_options']['rrze-multisite-manager']['monitoring_storage_analysis_max_concurrent_runs'] = 8;
+    check((new RRZE\MultisiteManager\Config())->getStorageAnalysisMaxConcurrentRuns() === RRZE\MultisiteManager\Config::STORAGE_ANALYSIS_CONCURRENT_RUNS, 'A value saved by the removed setting must be ignored.');
+    unset($GLOBALS['test_network_options']['rrze-multisite-manager']['monitoring_storage_analysis_max_concurrent_runs']);
+    foreach (range(40, 43) as $siteId) {
         $resources->acquire($siteId);
     }
     $blocked = false;
-    try { $resources->acquire(48); } catch (RRZE\MultisiteManager\Metrics\StorageAnalysisBusyException $exception) { $blocked = true; }
+    try { $resources->acquire(44); } catch (RRZE\MultisiteManager\Metrics\StorageAnalysisBusyException $exception) { $blocked = true; }
     check($blocked, 'Network temporary indexes exceeded the hard admission cap.');
     $resources->run(40, function () use ($resources): void {
         $blocked = false;
@@ -949,6 +1010,7 @@ try {
             }
         });
     });
+    check($resources->run(41, 'max', 'site', [3, 9]) === 9, 'run() must pass its arguments to a named callback.');
     $staleKey = 'rrze_msm_site_storage_attachment_index_bucket_resumable_v2_40_ab';
     $GLOBALS['test_transients'][$staleKey] = str_repeat('x', 3000000);
     $GLOBALS['test_forbidden_reads'][$staleKey] = true;
@@ -960,10 +1022,9 @@ try {
     $resources->maintain();
     check(!isset($GLOBALS['test_transients'][$staleKey]), 'Abandoned-run cleanup left its payload behind.');
     $resources->acquire(48); // The expired reservation must have been reclaimed.
-    foreach (range(41, 48) as $siteId) {
+    foreach ([41, 42, 43, 48] as $siteId) {
         $resources->release($siteId);
     }
-    $GLOBALS['test_network_options']['rrze-multisite-manager']['monitoring_storage_analysis_max_concurrent_runs'] = 4;
     foreach (['small-batch', 'medium-batch', 'large-batch', 'site'] as $offset => $mode) {
         $firstSiteId = 200 + ($offset * 10);
         foreach (range($firstSiteId, $firstSiteId + 3) as $siteId) {
@@ -999,6 +1060,10 @@ try {
     $resources->maintain();
     check(get_site_option('rrze_msm_storage_resource_maintenance_offset') === 0 && !empty($GLOBALS['test_options'][125][$legacyKey]['requires_reanalysis']) && get_current_blog_id() === 1, 'Maintenance must resume, repair legacy rows without full reads, and restore blog context.');
     unset($GLOBALS['test_forbidden_option_reads'][$legacyKey]);
+    // Potentially orphaned files are shown in the key figures; no duplicate
+    // page warning. The warnings no longer receive the scan result at all.
+    $warningsMethod = new ReflectionMethod(ResourceMetrics::class, 'buildStorageAnalysisWarnings');
+    check($warningsMethod->getNumberOfParameters() === 3 && $warningsMethod->invoke(new ResourceMetrics(), null, 100 * 1048576, []) === [], 'Potentially orphaned files must not add a page warning.');
     echo "PASS: resource/result/state caps, admission/worker limits, stale cleanup without payload reads, failed writes, and previous scanner/scheduler regressions.\n";
 } finally {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

@@ -5,6 +5,7 @@
 .DS_Store
 .vscode/sftp.json
 node_modules
+/vendor/
 nbproject
 *.map
 *.po~

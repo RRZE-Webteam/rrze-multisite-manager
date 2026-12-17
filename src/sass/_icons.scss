@@ -101,15 +101,13 @@
     pointer-events: none;
 }
 
-.rrze-msm-site-action.button.button-small,
-.rrze-msm-site-action-state {
+.rrze-msm-site-action.button.button-small {
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
-.rrze-msm-site-action-icon.button.button-small,
-.rrze-msm-site-action-state {
+.rrze-msm-site-action-icon.button.button-small {
     width: 42px;
     min-width: 42px;
     height: 42px;
@@ -209,8 +207,7 @@
     color: var(--rrze-msm-status-info-bg);
 }
 
-.rrze-msm-site-action .dashicons,
-.rrze-msm-site-action-state .dashicons {
+.rrze-msm-site-action .dashicons {
     font-size: var(--rrze-msm-font-size-xl);
     width: 16px;
     height: 16px;

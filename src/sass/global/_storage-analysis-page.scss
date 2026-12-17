@@ -1,0 +1,132 @@
+// Storage analysis page (StorageAnalysisPage): status line,
+// underline tabs with counters, overview widgets in the dashboard grid.
+// Tabs, stat tiles, notices, badges and ranked bars come from the shared
+// design-system styles; only the page layout is defined here.
+
+// Header: the controls take the free width so search, back button and
+// colour mode fit on one line; back button and colour mode wrap together.
+.rrze-msm-storage-page .rrze-msm-header-controls {
+    flex: 1 1 auto;
+}
+
+.rrze-msm-storage-header-buttons {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: stretch;
+    gap: 10px;
+}
+
+// Stat tiles of the overview: value and unit stay on one line.
+.rrze-msm-storage-overview .rrze-msm-stat-value {
+    white-space: nowrap;
+}
+
+.rrze-msm-storage-status {
+    margin: var(--rrze-msm-space-8) 0 0;
+    color: var(--rrze-msm-muted);
+    font-size: var(--rrze-msm-font-size-sm);
+}
+
+.rrze-msm-storage-notices {
+    display: grid;
+    gap: var(--rrze-msm-space-8);
+    margin: var(--rrze-msm-space-16) 0 0;
+}
+
+// Counter after the tab label (files to clean up, missing metadata).
+.rrze-msm-subtab-count {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: var(--rrze-msm-space-6);
+    padding: 0 var(--rrze-msm-space-6);
+    border-radius: var(--rrze-msm-badge-border-radius);
+    background: var(--rrze-msm-surface-alt);
+    color: var(--rrze-msm-text);
+    font-size: var(--rrze-msm-font-size-2xs);
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+}
+
+.rrze-msm-storage-tab-panel {
+    margin: var(--rrze-msm-space-20) 0 0;
+}
+
+// "What you can do": one row per category, value right-aligned.
+.rrze-msm-storage-actions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rrze-msm-storage-actions li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--rrze-msm-space-12);
+    margin: 0;
+    padding: var(--rrze-msm-space-8) 0;
+    border-top: 1px solid var(--rrze-msm-border);
+}
+
+.rrze-msm-storage-actions li:first-child {
+    border-top: 0;
+}
+
+.rrze-msm-storage-actions-label .rrze-msm-badge {
+    margin-left: var(--rrze-msm-space-4);
+}
+
+.rrze-msm-storage-actions-value {
+    color: var(--rrze-msm-muted);
+    font-size: var(--rrze-msm-font-size-sm);
+    white-space: nowrap;
+}
+
+.rrze-msm-storage-widget-link {
+    margin: var(--rrze-msm-space-12) 0 0;
+}
+
+.rrze-msm-storage-back {
+    margin: 0 0 var(--rrze-msm-space-12);
+}
+
+// Clean up: filter links (WordPress subsubsub) above the current category.
+.rrze-msm-cleanup-filters {
+    display: flow-root;
+    margin: var(--rrze-msm-space-16) 0 0;
+}
+
+.rrze-msm-cleanup-filters .subsubsub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rrze-msm-space-4);
+    float: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rrze-msm-cleanup-filters .subsubsub li {
+    margin: 0;
+}
+
+.rrze-msm-cleanup-filters .current {
+    font-weight: 600;
+}
+
+.rrze-msm-cleanup-category h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rrze-msm-space-8);
+    margin: var(--rrze-msm-space-20) 0 var(--rrze-msm-space-8);
+}
+
+.rrze-msm-storage-request-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rrze-msm-space-8);
+    margin: var(--rrze-msm-space-8) 0 var(--rrze-msm-space-16);
+}

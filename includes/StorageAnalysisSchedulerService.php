@@ -18,11 +18,6 @@ class StorageAnalysisSchedulerService {
     protected const SCHEDULED_PHASE = 'scheduled';
     protected const CONTINUATION_HOOK = 'rrze_msm_continue_storage_analysis';
     protected const CONTINUATION_QUEUE_OPTION = 'rrze_msm_storage_analysis_continuation_queue';
-    protected const REQUEST_BUDGET_SECONDS = 5;
-    // The time and memory budgets normally stop a slice; this only bounds zero-cost loops.
-    protected const MAX_BATCHES_PER_REQUEST = 1000;
-    protected const REQUEST_LOCK_TTL = 120;
-    protected const RESOURCE_WAIT_TIMEOUT = DAY_IN_SECONDS + (5 * MINUTE_IN_SECONDS);
     // Only retained to remove obsolete continuation events from older releases.
     protected const LEGACY_ACTIVE_PHASE = 'active';
     protected const SCHEDULE_SIGNATURE_OPTION = 'rrze_msm_storage_analysis_schedule_signature';
@@ -82,8 +77,10 @@ class StorageAnalysisSchedulerService {
         add_action($this->config->getStorageAnalysisMediumBatchHook(), [$this, 'runMediumBatchScheduledAnalysis'], 10, 2);
         add_action($this->config->getStorageAnalysisLargeBatchHook(), [$this, 'runLargeBatchScheduledAnalysis'], 10, 2);
         add_action(self::CONTINUATION_HOOK, [$this, 'runAnalysisContinuation']);
+        // Priority 5: WordPress drops the site tables at priority 10.
+        add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
     }
 
@@ -223,6 +220,34 @@ class StorageAnalysisSchedulerService {
         $position = max(0, (int)($queue['position'] ?? 0));
 
         return !empty($siteIds) && $position < count($siteIds) && absint($queue['current_site_id'] ?? 0) > 0;
+    }
+
+    /**
+     * Websites of a running shared batch that have not finished yet, from the
+     * current queue position on, for the process overview widgets. Reads the
+     * queue only, unlike getSiteProcess(), which also recovers interrupted runs.
+     *
+     * @return array<int, int>
+     */
+    public function getPendingBatchSiteIds(string $mode): array {
+        $queue = [];
+        $siteIds = [];
+
+        if (!$this->isBatchRunning($mode)) {
+            return [];
+        }
+
+        $queue = get_site_option($this->getBatchQueueOptionName($mode), []);
+        $siteIds = array_values(array_filter(array_map('absint', (array)($queue['site_ids'] ?? []))));
+
+        return array_slice($siteIds, max(0, (int)($queue['position'] ?? 0)));
+    }
+
+    /** True while the stored schedule status of a website marks a started, unfinished run. */
+    public function isSiteRunMarkedRunning(int $siteId): bool {
+        $status = $siteId > 0 ? get_blog_option($siteId, self::OPTION_STATUS, []) : [];
+
+        return is_array($status) && !empty($status['is_running']);
     }
 
     /** Stops the complete shared batch while retaining its site assignment. */
@@ -705,12 +730,6 @@ class StorageAnalysisSchedulerService {
         $total = count((array)($state['site_ids'] ?? []));
         $processed = min($total, max(0, (int)($state['processed'] ?? 0)));
 
-        $statusKey = $batchRunState === 'stopped'
-            ? 'stopped'
-            : ($isWaitingForCurrentBatch
-                ? 'scheduled'
-                : $this->getSiteProcessStatusKey($isEligible, $isDue, $analysisStatus, $scheduleStatus));
-
         return [
             'run_id' => (string)($state['run_id'] ?? ''),
             'initialized' => max(0, (int)($state['initialized'] ?? 0)),
@@ -876,6 +895,18 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
 
         return true;
+    }
+
+    /** Removes schedules and runtime states while the site's tables still exist. */
+    public function forgetUninitializedSite(\WP_Site $site): void {
+        $siteId = (int)$site->blog_id;
+
+        if ($siteId <= 0) {
+            return;
+        }
+
+        $this->unscheduleSite($siteId);
+        $this->storageAnalysis->clearProcessStates($siteId);
     }
 
     public static function clearScheduledEvents(?Config $config = null, bool $acrossNetwork = true): int {
@@ -1180,6 +1211,8 @@ class StorageAnalysisSchedulerService {
             'is_running' => is_array($storedStatus) && !empty($storedStatus['is_running']),
             'metadata_pending' => is_array($storedStatus) && !empty($storedStatus['metadata_pending']),
             'metadata_started' => is_array($storedStatus) && !empty($storedStatus['metadata_started']),
+            // Media library entries the last assignment was based on (since 1.4.15-46); null before.
+            'assignment_media_count' => is_array($storedStatus) && isset($storedStatus['assignment_media_count']) ? max(0, (int)$storedStatus['assignment_media_count']) : null,
             'phases' => $phases,
         ];
     }
@@ -1253,7 +1286,6 @@ class StorageAnalysisSchedulerService {
                 return;
             }
 
-            \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
             $this->runSingleProcessAnalysis($siteId);
         } catch (StorageAnalysisBusyException $exception) {
             $this->recordRunWait($siteId, $exception->getMessage());
@@ -1353,7 +1385,7 @@ class StorageAnalysisSchedulerService {
             }
             $this->scheduleContinuationQueueEvent();
             if (empty(get_site_option(self::CONTINUATION_QUEUE_OPTION, []))) {
-                    foreach (['small-batch', 'medium-batch', 'large-batch'] as $mode) {
+                foreach (['small-batch', 'medium-batch', 'large-batch'] as $mode) {
                     if ((int)get_site_option($this->getBatchLastSiteOptionName($mode), 0) > 0) {
                         $this->scheduleBatchContinuation(time() + 1, $mode);
                     }
@@ -2073,6 +2105,31 @@ class StorageAnalysisSchedulerService {
         LoggingService::info($this->config, $message, $context);
     }
 
+    /**
+     * Why a slice of the analysis ended: completed, time_budget, memory_budget,
+     * batch_limit or capacity_wait. Sent to the info channel (rrze.log.info)
+     * whenever info logging is on, so the cause of several Cron starts per
+     * website can be read without fine-grained debugging.
+     */
+    protected function logSliceEnd(int $siteId, string $phase, string $reason, string $assignmentMode, int $started, int $batchesProcessed, int $memoryBaseline, string $detail = ''): void {
+        $context = [
+            'reason' => $reason,
+            'phase' => $phase,
+            'elapsed_seconds' => round((hrtime(true) - $started) / 1000000000, 3),
+            'budget_seconds' => $this->isBatchAssignmentMode($assignmentMode)
+                ? Config::STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS
+                : Config::STORAGE_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS,
+            'batches_processed' => $batchesProcessed,
+            'memory_growth_mb' => round(max(0, memory_get_usage(true) - $memoryBaseline) / MB_IN_BYTES, 1),
+        ];
+
+        if ($detail !== '') {
+            $context['detail'] = $detail;
+        }
+
+        $this->logSiteInfo('Speicherplatzanalyse-Teilstück beendet', $siteId, $assignmentMode, $context);
+    }
+
     /** Per-slice continuation details belong to fine-grained debugging. */
     protected function logContinuationDiagnostic(string $event, int $siteId, string $runId, array $context = []): void {
         LoggingService::debug($this->config, __('Storage analysis continuation diagnostic.', 'rrze-multisite-manager'), array_merge([
@@ -2231,9 +2288,12 @@ class StorageAnalysisSchedulerService {
         $status = is_array($status) ? $status : [];
         $memoryBaseline = memory_get_usage(true);
         $started = hrtime(true);
-        $deadline = $this->getAnalysisRequestDeadline();
         $phase = (string)($status['run_phase'] ?? self::BASE_PHASE);
         $assignmentMode = $this->getSiteAssignmentMode($siteId);
+        $deadline = $this->getAnalysisRequestDeadline($assignmentMode);
+        $endReason = '';
+        $batchesProcessed = 0;
+        $this->extendRuntimeLimit($deadline);
 
         if (empty($status['is_running']) || empty($status['run_id'])) {
             $this->storageAnalysis->clearProcessStates($siteId);
@@ -2280,8 +2340,11 @@ class StorageAnalysisSchedulerService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('Not enough PHP memory is available to start another analysis step.', 'rrze-multisite-manager'));
             }
-            $batchesProcessed = 0;
-            for ($batch = 0; $batch < self::MAX_BATCHES_PER_REQUEST && ($batch === 0 || microtime(true) < $deadline); $batch++) {
+            for ($batch = 0; $batch < Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST; $batch++) {
+                if ($batch > 0 && microtime(true) >= $deadline) {
+                    break;
+                }
+
                 if ((float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000 >= $this->getTimeoutSeconds($assignmentMode)) {
                     $this->abortSingleProcessAnalysis($siteId, $phase, __('The storage analysis was aborted because it exceeded the configured runtime limit.', 'rrze-multisite-manager'));
                     return;
@@ -2333,6 +2396,7 @@ class StorageAnalysisSchedulerService {
                     $this->markPhaseFinished($siteId, $phase);
                     if ($phase === self::METADATA_PHASE) {
                         $duration = (float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000;
+                        $this->logSliceEnd($siteId, $phase, 'completed', $assignmentMode, $started, $batchesProcessed, $memoryBaseline);
                         $this->markRunFinished($siteId, $duration);
                         if ($this->isBatchAssignmentMode($assignmentMode)) {
                             $this->advanceBatchQueue($assignmentMode, $siteId);
@@ -2353,9 +2417,14 @@ class StorageAnalysisSchedulerService {
                     update_blog_option($siteId, self::OPTION_STATUS, $current);
                 }
                 if ($this->isRequestMemoryBudgetReached($memoryBaseline)) {
+                    $endReason = 'memory_budget';
                     break;
                 }
             }
+            if ($endReason === '') {
+                $endReason = $batchesProcessed >= Config::STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST ? 'batch_limit' : 'time_budget';
+            }
+            $this->logSliceEnd($siteId, $phase, $endReason, $assignmentMode, $started, $batchesProcessed, $memoryBaseline);
             $current = get_blog_option($siteId, self::OPTION_STATUS, []);
             $current['active_duration_seconds'] = (float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000;
             update_blog_option($siteId, self::OPTION_STATUS, $current);
@@ -2370,13 +2439,14 @@ class StorageAnalysisSchedulerService {
                 'progress' => $this->storageAnalysis->getProgressContext($siteId, $phase),
             ]);
         } catch (StorageAnalysisBusyException $exception) {
+            $this->logSliceEnd($siteId, $phase, 'capacity_wait', $assignmentMode, $started, $batchesProcessed, $memoryBaseline, $exception->getMessage());
             $current = get_blog_option($siteId, self::OPTION_STATUS, []);
             $current['active_duration_seconds'] = (float)($status['active_duration_seconds'] ?? 0) + (hrtime(true) - $started) / 1000000000;
             $waitingSince = max(0, (int)($current['resource_wait_started_at'] ?? 0));
             $current['resource_wait_started_at'] = $waitingSince > 0 ? $waitingSince : time();
             $current['last_error'] = $exception->getMessage();
             update_blog_option($siteId, self::OPTION_STATUS, $current);
-            if (time() - $current['resource_wait_started_at'] >= self::RESOURCE_WAIT_TIMEOUT) {
+            if (time() - $current['resource_wait_started_at'] >= Config::STORAGE_ANALYSIS_RESOURCE_WAIT_TIMEOUT) {
                 $message = __('Storage analysis remained blocked for more than 24 hours. Check the network-wide reservations before restarting it.', 'rrze-multisite-manager');
                 $this->markRunFailed($siteId, $message);
                 $this->markPhaseFailed($siteId, $phase, $message);
@@ -2411,16 +2481,28 @@ class StorageAnalysisSchedulerService {
         }
     }
 
-    protected function getAnalysisRequestDeadline(): float {
-        return microtime(true) + self::REQUEST_BUDGET_SECONDS;
+    protected function getAnalysisRequestDeadline(string $assignmentMode = 'site'): float {
+        return microtime(true) + ($this->isBatchAssignmentMode($assignmentMode)
+            ? Config::STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS
+            : Config::STORAGE_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS);
+    }
+
+    /** Lets PHP finish a slice that uses its full budget, plus a margin for the last step. */
+    protected function extendRuntimeLimit(float $deadline): void {
+        if (!function_exists('set_time_limit')) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- hosting policy may refuse the change with a warning; the run still stops at its own deadline.
+        @set_time_limit(max(1, (int)ceil($deadline - microtime(true)) + MINUTE_IN_SECONDS));
     }
 
     /** Stop before another step when PHP allocations approach the configured limit. */
     protected function isRequestMemoryBudgetReached(int $baseline): bool {
         $value = trim((string)ini_get('memory_limit'));
         $limit = $value === '' || $value === '-1' ? PHP_INT_MAX : wp_convert_hr_to_bytes($value);
-        $budget = min($baseline + 32 * MB_IN_BYTES, (int)($limit * 0.7));
-        return memory_get_usage(true) + 16 * MB_IN_BYTES > $budget;
+        $budget = min($baseline + Config::STORAGE_ANALYSIS_SLICE_MEMORY_GROWTH_MB * MB_IN_BYTES, (int)($limit * 0.7));
+        return memory_get_usage(true) + Config::STORAGE_ANALYSIS_SLICE_MEMORY_MARGIN_MB * MB_IN_BYTES > $budget;
     }
 
     protected function abortSingleProcessAnalysis(int $siteId, string $phase, string $message): void {
@@ -2435,8 +2517,7 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
         $this->markRunAborted($siteId, $startedAt, $duration, $message);
         $this->markPhaseAborted($siteId, $phase, $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Storage analysis aborted because of its runtime limit',
             [
                 'site_id' => $siteId,
@@ -2649,6 +2730,7 @@ class StorageAnalysisSchedulerService {
         $nextRunTimestamp = $isEligible ? (int)($scheduleStatus['next_recurring_run_timestamp'] ?? 0) : 0;
         $isWaitingForCurrentBatch = false;
         $isCurrentBatchSite = false;
+        $isNextBatchSite = false;
         $waitingForSiteName = '';
         $batchRunState = '';
         $queuePosition = false;
@@ -2670,7 +2752,12 @@ class StorageAnalysisSchedulerService {
             $currentQueuePosition = max(0, (int)($queue['position'] ?? 0));
             $queuePosition = array_search($siteId, (array)($queue['site_ids'] ?? []), true);
             $isCurrentBatchSite = $currentSiteId > 0 && $siteId === $currentSiteId;
-            if (empty($scheduleStatus['is_running']) && $queuePosition !== false && $queuePosition > $currentQueuePosition) {
+            // The queue head waits for the next Cron request after its
+            // predecessor finished; later websites wait for their predecessor.
+            if (empty($scheduleStatus['is_running']) && $queuePosition !== false && $queuePosition === $currentQueuePosition && $isCurrentBatchSite) {
+                $isWaitingForCurrentBatch = true;
+                $isNextBatchSite = true;
+            } elseif (empty($scheduleStatus['is_running']) && $queuePosition !== false && $queuePosition > $currentQueuePosition) {
                 $isWaitingForCurrentBatch = true;
                 $previousSiteId = absint($queue['site_ids'][$queuePosition - 1] ?? 0);
                 $waitingForSiteName = (string)wp_parse_url(get_home_url($previousSiteId, '/'), PHP_URL_HOST);
@@ -2715,6 +2802,12 @@ class StorageAnalysisSchedulerService {
             $this->deactivateIneligibleSite($siteId);
         }
 
+        $statusKey = $batchRunState === 'stopped'
+            ? 'stopped'
+            : ($isWaitingForCurrentBatch
+                ? 'scheduled'
+                : $this->getSiteProcessStatusKey($isEligible, $isDue, $analysisStatus, $scheduleStatus));
+
         $canRestartBatchSite = $isEligible
             && $this->isBatchAssignmentMode($assignmentMode)
             && empty($scheduleStatus['is_running'])
@@ -2750,16 +2843,19 @@ class StorageAnalysisSchedulerService {
             'last_duration_seconds' => (int)($scheduleStatus['last_duration_seconds'] ?? 0),
             'last_was_aborted' => !empty($scheduleStatus['last_was_aborted']),
             'can_restart_batch_site' => $canRestartBatchSite,
-            'last_error' => $isWaitingForCurrentBatch
+            'last_error' => $isNextBatchSite
+                ? __('Starts with the next Cron request of the batch.', 'rrze-multisite-manager')
+                : ($isWaitingForCurrentBatch
                 ? sprintf(
                     /* translators: %s: domain of the currently processed website. */
                     __('Waiting for completion of website %s.', 'rrze-multisite-manager'),
                     $waitingForSiteName
                 )
-                : (string)($scheduleStatus['last_error'] ?? ''),
+                : (string)($scheduleStatus['last_error'] ?? '')),
             'last_attempt_at' => (string)($scheduleStatus['last_attempt_at'] ?? ''),
             'phases' => is_array($scheduleStatus['phases'] ?? null) ? $scheduleStatus['phases'] : [],
             'base_progress' => is_array($analysisStatus['base'] ?? null) ? $analysisStatus['base'] : [],
+            'media_count' => isset($scheduleStatus['assignment_media_count']) ? max(0, (int)$scheduleStatus['assignment_media_count']) : null,
             'can_start_now' => $isEligible && !$this->isBatchAssignmentMode($assignmentMode) && !$isDue && !$this->isSiteRunRunning($siteId, $analysisStatus, $scheduleStatus),
         ];
     }
@@ -3169,7 +3265,7 @@ class StorageAnalysisSchedulerService {
             $slots = is_array($slots) ? $slots : [];
             $mode = $this->getSiteAssignmentMode($siteId);
             $modeSlots = is_array($slots[$mode] ?? null) ? $slots[$mode] : [];
-            $expiresBefore = time() - self::REQUEST_LOCK_TTL;
+            $expiresBefore = time() - Config::STORAGE_ANALYSIS_REQUEST_LOCK_TTL;
 
             foreach ($modeSlots as $lockedSiteId => $startedAt) {
                 if ((int)$startedAt <= $expiresBefore) {
@@ -3336,7 +3432,9 @@ class StorageAnalysisSchedulerService {
         $runId = is_array($stored) ? (string)($stored['run_id'] ?? '') : '';
         $startedTimestamp = !empty($scheduleStatus['last_started_at']) ? (int)strtotime((string)$scheduleStatus['last_started_at'] . ' UTC') : 0;
 
-        if ($this->isCompletedAnalysisFromCurrentRun($analysisStatus, $startedTimestamp)) {
+        // Base and orphan results are already saved while the metadata phase
+        // still runs; only a run without pending metadata check is finished.
+        if (empty($stored['metadata_pending']) && $this->isCompletedAnalysisFromCurrentRun($analysisStatus, $startedTimestamp)) {
             $completedTimestamp = (int)strtotime((string)$analysisStatus['cached_generated_at'] . ' UTC');
             $duration = $startedTimestamp > 0 && $completedTimestamp > 0
                 ? max(0.0, (float)($completedTimestamp - $startedTimestamp))
@@ -3370,8 +3468,7 @@ class StorageAnalysisSchedulerService {
         $this->storageAnalysis->clearProcessStates($siteId);
         $this->markRunAborted($siteId, $startedAt, $duration, $message);
         $this->markPhaseAborted($siteId, $this->getRunningPhase($scheduleStatus), $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Storage analysis interrupted unexpectedly',
             [
                 'site_id' => $siteId,
@@ -3668,6 +3765,7 @@ class StorageAnalysisSchedulerService {
         $currentMode = $this->getSiteAssignmentMode($siteId);
         $mediaCount = $this->getSiteAttachmentCount($siteId);
         $targetMode = $this->getCompletedRunAssignmentMode($durationSeconds, $mediaCount);
+        $this->saveAssignmentMediaCount($siteId, $mediaCount);
 
         if ($currentMode === $targetMode) {
             $this->logSiteInfo('Speicherplatzanalyse-Zuordnung beibehalten', $siteId, $currentMode, [
@@ -3722,6 +3820,22 @@ class StorageAnalysisSchedulerService {
             self::SCHEDULED_PHASE,
             __('The storage analysis completed, but its next scheduled run could not be created.', 'rrze-multisite-manager')
         );
+    }
+
+    /**
+     * Keeps the number of media library entries the assignment was based on,
+     * so the monitoring table can show it without counting every website.
+     */
+    protected function saveAssignmentMediaCount(int $siteId, int $mediaCount): void {
+        $status = get_blog_option($siteId, self::OPTION_STATUS, []);
+        $status = is_array($status) ? $status : [];
+
+        if (($status['assignment_media_count'] ?? null) === $mediaCount) {
+            return;
+        }
+
+        $status['assignment_media_count'] = $mediaCount;
+        update_blog_option($siteId, self::OPTION_STATUS, $status);
     }
 
     protected function markRunAborted(int $siteId, string $startedAt, int $duration, string $message): void {

@@ -26,8 +26,12 @@ class RecentlyUpdatedSitesWidget extends Widgets {
     }
 
     protected function getTemplateData(array $dashboardData): array {
+        $overview = is_array($dashboardData['site_overview'] ?? null) ? $dashboardData['site_overview'] : [];
+        $threshold = (int)strtotime('-' . $this->config->getInactiveHighlightMonths() . ' months');
+        $sites = SiteLists::limit(SiteLists::sortByActivity($overview, false, $threshold));
+
         return [
-            'sites' => $dashboardData['recently_updated_sites'] ?? [],
+            'sites' => $sites,
             'default_per_page' => (int)($dashboardData['site_table_default_limit'] ?? 10),
         ];
     }

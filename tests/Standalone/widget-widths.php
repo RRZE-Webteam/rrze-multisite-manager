@@ -200,6 +200,9 @@ $expected = [
     'TopPagesSitesWidget' => ['full', 'half', 'third'],
     'TopPostsSitesWidget' => ['full', 'half', 'third'],
     'TopContentSitesWidget' => ['full', 'half', 'third'],
+    // Running and waiting processes (15.12.2026), 50 % by default.
+    'RunningProcessesWidget' => ['full', 'half', 'third'],
+    'WaitingProcessesWidget' => ['full', 'half', 'third'],
 ];
 $seen = [];
 

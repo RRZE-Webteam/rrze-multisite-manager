@@ -3,8 +3,8 @@
 /**
  * Plugin Name:     RRZE Multisite Manager
  * Plugin URI:      https://github.com/RRZE-Webteam/rrze-multisite-manager
- * Description:     Multisite management for WordPress 
- * Version:         1.4.13
+ * Description:     Multisite management for WordPress
+ * Version:         1.4.21
  * Requires at least: 6.9.4
  * Requires PHP:      8.3
  * Author:          RRZE-Webteam
@@ -26,16 +26,16 @@ use RRZE\MultisiteManager\Metrics\StorageAnalysisService;
 
 spl_autoload_register(__NAMESPACE__ . '\autoload');
 
-function autoload(string $class): void {
+function autoload(string $className): void {
     $prefix = __NAMESPACE__;
     $baseDir = __DIR__ . '/includes/';
     $len = strlen($prefix);
 
-    if (strncmp($prefix, $class, $len) !== 0) {
+    if (strncmp($prefix, $className, $len) !== 0) {
         return;
     }
 
-    $relativeClass = substr($class, $len);
+    $relativeClass = substr($className, $len);
     $relativeClass = ltrim($relativeClass, '\\');
     $file = $baseDir . str_replace('\\', '/', $relativeClass) . '.php';
 
@@ -116,7 +116,9 @@ function loaded(): void {
 
     $config = new Config();
 
-    if ($error = systemRequirements($config)) {
+    $error = systemRequirements($config);
+
+    if ($error) {
         $GLOBALS['rrze_multisite_manager_system_requirement_error'] = $error;
         add_action('admin_init', __NAMESPACE__ . '\registerSystemRequirementNotice');
         return;
@@ -179,7 +181,7 @@ function showSystemRequirementNotice(): void {
     );
 }
 
-function activate(bool $networkWide = false): void {
+function activate(): void {
     // The four central tables are independent of individual sites. Create or
     // update them before this activation completes, rather than on first use.
     (new Analysis\AnalysisStore())->install();
@@ -200,7 +202,7 @@ function activate(bool $networkWide = false): void {
     (new ShortcodeBlockAnalysisSchedulerService($config))->markScheduleConfigurationCurrent();
 }
 
-function deactivate(bool $networkWide = false): void {
+function deactivate(): void {
     Analysis\AnalysisLifecycle::unschedule();
     MonitoringService::disableScheduledChecks();
     (new MetricsService())->disableDashboardScheduling();

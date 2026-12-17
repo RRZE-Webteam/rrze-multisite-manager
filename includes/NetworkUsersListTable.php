@@ -20,7 +20,6 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     public const FILTER_WITHOUT_MEMBERSHIP = 'without-site-membership';
     public const FILTER_ORPHANED = 'orphaned';
     public const PER_PAGE_PARAMETER = 'rrze_msm_users_per_page';
-    public const DEFAULT_PER_PAGE = 10;
 
     /**
      * User meta keys in which Wordfence Login Security may store the last
@@ -51,7 +50,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
      * @param int $loginCutoff Unix timestamp; a login at or after it keeps an account active
      * @param string $registeredCutoff UTC date (Y-m-d H:i:s); only accounts registered before it can be orphaned
      */
-    public function __construct(string $filter = self::FILTER_ALL, int $loginCutoff = 0, string $registeredCutoff = '', int $defaultPerPage = self::DEFAULT_PER_PAGE) {
+    public function __construct(string $filter = self::FILTER_ALL, int $loginCutoff = 0, string $registeredCutoff = '', int $defaultPerPage = Config::NETWORK_USERS_PER_PAGE) {
         $this->filter = in_array($filter, [self::FILTER_WITHOUT_MEMBERSHIP, self::FILTER_ORPHANED], true) ? $filter : self::FILTER_ALL;
         $this->loginCutoff = $loginCutoff;
         $this->registeredCutoff = $registeredCutoff;
@@ -69,12 +68,12 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
         return $this->perPage;
     }
 
-    public function get_items_per_page($option, $default = 20) {
+    public function get_items_per_page($option, $fallback = 20) {
         if ($option === 'users_network_per_page') {
             return $this->perPage;
         }
 
-        return parent::get_items_per_page($option, $default);
+        return parent::get_items_per_page($option, $fallback);
     }
 
     protected function extra_tablenav($which) {
@@ -89,6 +88,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
         foreach ($this->getPerPageOptions() as $option) {
             echo '<option value="' . esc_attr((string)$option) . '"' . selected($option, $this->perPage, false) . '>';
             echo $option === $this->defaultPerPage
+                /* translators: %d: default number of rows per page. */
                 ? esc_html(sprintf(__('Default (%d)', 'rrze-multisite-manager'), $option))
                 : esc_html((string)$option);
             echo '</option>';
@@ -105,9 +105,11 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     }
 
     private function getRequestedPerPage(): int {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only display parameter (rows per page), checked against the offered values.
         $perPage = isset($_GET[self::PER_PAGE_PARAMETER])
             ? absint(wp_unslash($_GET[self::PER_PAGE_PARAMETER]))
             : $this->defaultPerPage;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         return in_array($perPage, $this->getPerPageOptions(), true) ? $perPage : $this->defaultPerPage;
     }
@@ -141,11 +143,13 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     public function sortUserQuery(\WP_User_Query $query): void {
         global $wpdb;
 
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only sort parameters of the user list; only known values change the query.
         $orderby = isset($_GET['orderby'])
             ? sanitize_key((string)wp_unslash($_GET['orderby']))
             : (string)$query->get('orderby');
         $requestedOrder = isset($_GET['order']) ? sanitize_key((string)wp_unslash($_GET['order'])) : '';
         $order = $requestedOrder === 'desc' ? 'DESC' : 'ASC';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         if (in_array($orderby, ['name', 'display_name'], true)) {
             if (!str_contains($query->query_from, 'rrze_msm_first_name_meta')) {
@@ -170,10 +174,12 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
             : 'rrze_msm_last_login_meta';
 
         if (!str_contains($query->query_from, $alias)) {
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the alias is one of two fixed names chosen above; the meta key is prepared.
             $query->query_from .= $wpdb->prepare(
                 " LEFT JOIN {$wpdb->usermeta} AS {$alias} ON ({$alias}.user_id = {$wpdb->users}.ID AND {$alias}.meta_key = %s)",
                 'rrze_last_login'
             );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
 
         if (!str_contains($query->query_from, 'rrze_msm_legacy_login_meta')) {
@@ -226,10 +232,11 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     public static function getUsersWithoutWebsiteMembershipCount(): int {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The condition is built with $wpdb->prepare(); table names are trusted identifiers.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The condition is built with $wpdb->prepare(); table names are trusted identifiers.
         $count = $wpdb->get_var(
             "SELECT COUNT(1) FROM {$wpdb->users} AS rrze_msm_users WHERE " . self::getWithoutMembershipCondition('rrze_msm_users.ID', 'rrze_msm_users.user_login')
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         return absint($count);
     }
@@ -238,12 +245,13 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     public static function getOrphanedUsersCount(int $loginCutoff, string $registeredCutoff): int {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The conditions are built with $wpdb->prepare(); table names are trusted identifiers.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The conditions are built with $wpdb->prepare(); table names are trusted identifiers.
         $count = $wpdb->get_var(
             "SELECT COUNT(1) FROM {$wpdb->users} AS rrze_msm_users WHERE "
             . self::getWithoutMembershipCondition('rrze_msm_users.ID', 'rrze_msm_users.user_login')
             . ' AND ' . self::getOrphanedCondition('rrze_msm_users.ID', 'rrze_msm_users.user_registered', $loginCutoff, $registeredCutoff)
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         return absint($count);
     }
@@ -287,18 +295,20 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
     protected static function getWithoutMembershipCondition(string $userIdColumn, string $loginColumn): string {
         global $wpdb;
         $superAdmins = function_exists('get_super_admins') ? array_values(array_filter(array_map('strval', (array)get_super_admins()))) : [];
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Column and table names are trusted identifiers.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Column and table names are trusted identifiers.
         $condition = $wpdb->prepare(
             "NOT EXISTS (SELECT 1 FROM {$wpdb->usermeta} AS rrze_msm_site_membership WHERE rrze_msm_site_membership.user_id = {$userIdColumn} AND rrze_msm_site_membership.meta_key LIKE %s)",
             $wpdb->esc_like($wpdb->base_prefix) . '%capabilities'
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         if (!empty($superAdmins)) {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Column name is a trusted identifier; one placeholder per super admin login.
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Column name is a trusted identifier; one placeholder per super admin login.
             $condition .= $wpdb->prepare(
                 " AND {$loginColumn} NOT IN (" . implode(', ', array_fill(0, count($superAdmins), '%s')) . ')',
                 $superAdmins
             );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         }
 
         return $condition;
@@ -317,7 +327,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
         global $wpdb;
         $placeholders = implode(', ', array_fill(0, count(self::LAST_LOGIN_META_KEYS), '%s'));
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Column and table names are trusted identifiers; the placeholder list matches LAST_LOGIN_META_KEYS.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Column and table names are trusted identifiers; the placeholder list matches LAST_LOGIN_META_KEYS.
         $condition = $wpdb->prepare(
             "{$registeredColumn} < %s AND NOT EXISTS (SELECT 1 FROM {$wpdb->usermeta} AS rrze_msm_last_login WHERE rrze_msm_last_login.user_id = {$userIdColumn} AND rrze_msm_last_login.meta_key IN ({$placeholders}) AND ((rrze_msm_last_login.meta_value REGEXP '^[0-9]+$' AND CAST(rrze_msm_last_login.meta_value AS UNSIGNED) >= %d) OR (rrze_msm_last_login.meta_value NOT REGEXP '^[0-9]+$' AND rrze_msm_last_login.meta_value >= %s)))",
             array_merge(
@@ -326,8 +336,9 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
                 [$loginCutoff, gmdate('Y-m-d H:i:s', $loginCutoff)]
             )
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Column and table names are trusted identifiers.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Column and table names are trusted identifiers.
         $condition .= $wpdb->prepare(
             " AND NOT EXISTS (SELECT 1 FROM {$wpdb->usermeta} AS rrze_msm_legacy_activity WHERE rrze_msm_legacy_activity.user_id = {$userIdColumn} AND rrze_msm_legacy_activity.meta_key = %s AND rrze_msm_legacy_activity.meta_value LIKE %s AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(rrze_msm_legacy_activity.meta_value, %s, -1), ';', 1) AS UNSIGNED) >= %d)",
             self::LEGACY_ACTIVITY_META_KEY,
@@ -335,6 +346,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
             self::LEGACY_ACTIVITY_TIMESTAMP_TOKEN,
             $loginCutoff
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         return $condition;
     }
@@ -387,8 +399,8 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
 
         // Network Admin Core applies wpmu_users_columns. Plugins can add
         // columns to either the regular or the network-specific screen.
-        $columns = apply_filters('manage_users_columns', $columns);
-        $columns = apply_filters('manage_users-network_columns', $columns);
+        $columns = apply_filters('manage_users_columns', $columns); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook of the user list.
+        $columns = apply_filters('manage_users-network_columns', $columns); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores -- WordPress core hook (screen ID users-network).
 
         // This is an MSM-specific overview, not a copy of Network Admin's
         // user table. Keep only the Core columns needed here and the single
@@ -475,7 +487,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
             $siteId = (int)$site->userblog_id;
             $path = $site->path === '/' ? '' : $site->path;
             $siteClasses = ['site-' . (int)$site->site_id];
-            $siteClasses = apply_filters('ms_user_list_site_class', $siteClasses, $siteId, (int)$site->site_id, $user);
+            $siteClasses = apply_filters('ms_user_list_site_class', $siteClasses, $siteId, (int)$site->site_id, $user); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook of the network user list.
             $siteClasses = is_array($siteClasses) && !empty($siteClasses)
                 ? array_map('sanitize_html_class', array_unique($siteClasses))
                 : [];
@@ -486,7 +498,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
                 'view' => '<a href="' . esc_url(get_home_url($siteId)) . '">' . esc_html__('View', 'rrze-multisite-manager') . '</a>',
             ];
 
-            $actions = apply_filters('ms_user_list_site_actions', $actions, $siteId);
+            $actions = apply_filters('ms_user_list_site_actions', $actions, $siteId); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook of the network user list.
 
             echo '<span' . (!empty($siteClasses) ? ' class="' . esc_attr(implode(' ', $siteClasses)) . '"' : '') . '>';
             echo '<a href="' . esc_url(network_admin_url('site-info.php?id=' . $siteId)) . '">' . esc_html($siteLabel) . '</a>';

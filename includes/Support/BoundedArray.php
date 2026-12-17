@@ -25,6 +25,7 @@ class BoundedArray {
             $length = strlen($value);
             $remaining -= $length + strlen((string)$length) + 6;
         } elseif (is_scalar($value) || $value === null) {
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- measures the byte size of the value as WordPress stores it (serialized).
             $remaining -= strlen(serialize($value));
         } else {
             return false;

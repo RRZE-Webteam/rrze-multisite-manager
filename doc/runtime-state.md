@@ -32,8 +32,6 @@ A lower configured limit applies to new admissions; requests already executing f
 
 Every admission refusal and every released slot is recorded best effort in the bounded network option `rrze_msm_worker_runtime_stats` (see [Environment](environment.md)).
 
-During rollout, drain old Cron workers before starting workers with the new code: old requests using option-based locks cannot participate in the new coordination protocol. Checkpoints and recurring schedules do not need a schema migration or reset. Test two independent MySQL/MariaDB connections and normal editing under concurrent analysis before production rollout.
-
 ## Central dashboard metrics
 
 | Element | Name |
@@ -205,21 +203,58 @@ Indexes are `PRIMARY KEY (id)`, unique `entry (network_id, blog_id, run_id, entr
 | `websites_total`, `websites_active`, `websites_archived`, `websites_blocked`, `websites_deleted` | `int(10) unsigned`, default `0` | Counts by status in the network-summary row |
 | `media_bytes`, `database_bytes` | `bigint(20) unsigned`, nullable | Measured media storage and site-specific database-table footprint; `NULL` means unavailable |
 | `space_used_bytes` | `bigint(20) unsigned`, nullable | Used storage space of the upload directory, recorded by the dashboard metric run: the storage analysis value if available and the website is still assigned to the analysis, otherwise the value WordPress counts (`get_space_used()`). Basis of the *Network storage usage* widget and the network storage totals. `NULL` means it could not be determined (schema 10; schema 11 drops the obsolete development column `wp_space_used_bytes`) |
-| `plugin_count`, `theme_count`, `user_count`, `page_count`, `post_count`, `media_count`, `custom_post_type_count` | `int(10) unsigned`, default `0` | Per-website dashboard metrics |
+| `filesystem_bytes` | `bigint(20) unsigned`, nullable | Network row only (schema 12): files of the WordPress installation from the system storage measurement (core, plugins, themes, logs, other files) plus the uploads of all websites; `NULL` while the measurement has no result or the uploads of a website are unknown, so the history shows a gap instead of a value that is too low |
+| `volume_total_bytes`, `volume_free_bytes` | `bigint(20) unsigned`, nullable | Network row only (schema 12): size and free space of the storage volume as PHP reports it (`disk_total_space()`, `disk_free_space()`) |
+| `plugin_count`, `theme_count`, `user_count`, `page_count`, `post_count`, `media_count`, `custom_post_type_count` | `int(10) unsigned`, default `0` | Per-website dashboard metrics. In the network row `plugin_count` and `theme_count` are the numbers of installed plugins and themes (schema 12), the other counts are 0 |
 
 Indexes are `PRIMARY KEY (id)`, unique `entry (network_id, blog_id, entry_key)`, `snapshots (network_id, snapshot_status, recorded_at, id)`, and `site_snapshots (network_id, blog_id, snapshot_status, recorded_at, id)`. The current row survives every history compaction; only a copied statistic is cadence-limited.
+
+In the network row `database_bytes` is the size of the whole active database (all tables, including the global ones that no website row contains, `Support\DatabaseSize::totalBytes()`); in a website row it is the footprint of that website's tables.
+
+#### Known limits of the metric history
+
+Read the statistics with these limits in mind; none of them is a measurement error that a single run could correct:
+
+* **Resolution:** one statistic per statistics cycle (**Settings > Monitoring > Dashboard metrics**, weekly by default). Changes between two statistics are not visible; a value is the state at the end of the dashboard run, not an average.
+* **Net values:** page, post, media and user counts are the totals at snapshot time. Creating and deleting within one cycle cancel each other out. Page, post and media counts include every status except trash and auto-drafts, so drafts, pending and private entries count as well (`MetricsImplementationService::countContentItems()`). `user_count` is the number of users with a role on the website (`count_users()`). The per-website values come from the website metrics cache and can be up to `Config::DETAIL_CACHE_TTL` (15 minutes) older than `recorded_at`.
+* **Unknown is stored as 0:** the count columns are not nullable. A count that could not be determined is stored as 0, e.g. `plugin_count` while the plugin and theme usage index is not complete (`PluginThemeUsageMetricsService::getPluginCountForSite()`). A drop to 0 can therefore be a missing measurement. The byte columns are nullable and use `NULL` for unavailable values.
+* **`theme_count` in website rows** stores the number of themes installed in the whole installation, the same value for every website. It says nothing about a single website; use the network row instead.
+* **Method change in `space_used_bytes`:** the value comes from the storage analysis while the website is assigned to one and has a result, otherwise from WordPress (`get_space_used()`, `SiteSpaceUsageService`). The source is not stored per row, so a jump can be a change of method rather than growth.
+* **Database sizes** come from `information_schema.tables` (`data_length + index_length`). For InnoDB these are estimates that the server updates with a delay (`information_schema_stats_expiry`, shown under **Environment**); free space inside tables is included.
+* **New columns** have values only from the schema version that introduced them (`space_used_bytes` schema 10, network storage and installed counts schema 12); older rows hold `NULL` or 0.
+
+Nullable counts, `NULL` instead of the website `theme_count` and a stored `space_used_bytes` source are planned; until they ship, evaluations must apply these limits themselves.
 
 The shortcode and block phases share a generation, but their findings, cursors and counters remain in their own tables. Findings and checkpoints commit in one transaction. Publication replaces the retained completed generation atomically; a failed publication retains the previous result. Old generations are marked obsolete and removed in bounded batches. Removing a website's analysis marks every generation of that analysis obsolete immediately, hides it from all result views and schedules the same bounded deletion. Status and scheduling options remain small. Monitoring reads only the completed summary, never the findings. Detail views query at most 50 findings plus one continuation probe, applying filtering and sorting in SQL. Grouped locations describe the current page only.
 
 Checkpoints expire explicitly after 24 hours of inactivity; media-index runs have a seven-day expiry. No running analysis depends on an evictable transient. Storage states are limited to 1 MiB; each content checkpoint row to 8 KiB. Findings have an 8-KiB row limit, a 256-KiB pending-buffer limit, and a 4-MiB cumulative payload budget **per phase**, plus the configurable entry limit `monitoring_shortcode_block_result_entry_limit` (default 1,000, range 100–5,000 per website and type). A shortcode finding is one occurrence; a block finding is one block type in one post with its `occurrences` count. When the entry limit is reached, the first affected post is recorded once and further findings are only counted (`<kind>_limit_omitted` in the summary). Post content is size-gated in SQL at the configured input size (`monitoring_shortcode_block_analysis_value_max_kilobytes`, default 256 KiB). Only `post_content` of posts and pages is read; post metadata is not analysed. Display strings are bounded before persistence; truncation or omitted input is explicitly reported as incomplete results.
 
-Schema version: network option `rrze_msm_analysis_schema` (currently 11). The independent `AnalysisStore::DATA_VERSION` stays at 1, so additive schema repairs do not repeat the destructive legacy-data migration. Site upgrade marker: non-autoloaded option `rrze_msm_analysis_storage_version`. The upgrade intentionally discards all previous analysis results and working states, without reading their large payloads. Network cursor `rrze_msm_analysis_upgrade_cursor` traverses ten sites per maintenance invocation (`-1` means done). The same per-site preparation runs before a site's first new analysis. It preserves schedules/settings and sets `rrze_msm_analysis_reanalysis` flags for previously analysed sites. Successful new storage/content results clear their respective flag. Existing live-worker protection applies when clearing legacy reservations. MySQL connection-scoped named locks serialize schema creation and each site's upgrade; failed writes do not mark the site migrated.
+Schema version: network option `rrze_msm_analysis_schema` (currently 12). MySQL connection-scoped named locks serialize schema creation.
 
-Maintenance hook `rrze_msm_analysis_maintenance` runs on the network's main site, first after one minute and then hourly. Continuations with `[true]` run after at least one minute while work remains. It deletes at most 250 legacy network transient rows and handles at most ten expired runs per invocation, deleting at most 250 child rows per table/run before deleting an empty run. Website deletion marks its runs obsolete. The existing full-data cleanup also removes central data in network-scoped batches. Completed current content results have no expiry; the last successful result is retained until a replacement or explicit cleanup.
+Maintenance hook `rrze_msm_analysis_maintenance` runs on the network's main site, first after one minute and then hourly. Continuations with `[true]` run after at least one minute while work remains. It handles at most ten expired runs per invocation, deleting at most 250 child rows per table/run before deleting an empty run. Website deletion marks its runs obsolete. The existing full-data cleanup also removes central data in network-scoped batches. Completed current content results have no expiry; the last successful result is retained until a replacement or explicit cleanup.
 
-Network deactivation removes every plugin-owned Cron hook but keeps the central tables. WordPress plugin deletion runs `uninstall.php`, which removes all nine central tables, the obsolete tables of earlier schema versions and the schema marker. Schema 9 drops the former `potential_shortcodes` catalog; schema 8 dropped the four static source-analysis tables.
+Network deactivation removes every plugin-owned Cron hook but keeps the central tables.
 
-Known legacy external-cache keys are invalidated in bulk. Old versioned keys that exist only in an external cache and cannot be enumerated expire under their original cache policy; they are never read by the new implementation. The plugin never flushes unrelated cache contents.
+### Plugin deletion
+
+WordPress plugin deletion runs `uninstall.php`, which calls `Uninstaller::run()`. Each step is one query, independent of the number of websites:
+
+| Removed | Where |
+| --- | --- |
+| All 14 central tables `rrze_msm_analysis_*` | own tables |
+| Main settings `rrze-multisite-manager` and every network option and site transient starting with `rrze_msm_` or `rrze_multisite_manager_`, in all networks (schema marker, scheduler, queue, lock, status and cache options, dashboard views, full-cleanup state) | `sitemeta` |
+| Site meta with these prefixes: monitoring values and history, operational status, detail cache version | `blogmeta` |
+| User meta with these prefixes (widget order) | `usermeta` |
+
+Deliberately kept:
+
+* **Manual website status records** (`Config::UNINSTALL_RETAINED_SITE_META`): archived/deleted/spam since, status note, editing user and the monitoring note. They document manual decisions about websites and stay as an operating record.
+* **Options in the options table of each website** (storage-analysis results and states, registered image sizes, scheduler status, MSM transients). Removing them would take one query per website, which plugin deletion must not do synchronously in large networks. Run **Delete MSM analysis and metrics data** in the settings before deleting the plugin; it removes them in bounded Cron batches.
+* Data of other plugins that MSM only reads (e.g. login times in user meta) and the browser cookies for colour mode and widget widths.
+
+The result (rows per area) is logged through `rrze.log.info`; a failed step through `rrze.log.error`.
+
+The plugin never flushes unrelated cache contents.
 
 ![Central analysis storage lifecycle](analysis-storage-lifecycle.svg)
 
@@ -239,6 +274,7 @@ Known legacy external-cache keys are invalidated in bulk. Old versioned keys tha
 | Medium-batch continuation argument | `['rrze_msm_storage_analysis_medium_batch' => true]` |
 | Large-batch continuation argument | `['rrze_msm_storage_analysis_large_batch' => true]` |
 | Site lock | `rrze_msm_storage_analysis_lock_<site-id>` |
+| Registered image sizes per website | Site option `rrze_msm_registered_image_sizes` (slugs, since 1.4.15-44 also width/height/crop per size, theme, time; autoloaded, written on `admin_init` and in individual runs only when changed) |
 | Small/medium/large collective-batch locks | `rrze_msm_storage_analysis_batch_lock`, `rrze_msm_storage_analysis_medium_batch_lock`, `rrze_msm_storage_analysis_large_batch_lock` |
 | Network-wide execution slots | `rrze_msm_storage_analysis_run_slots` |
 | Lock for slot/queue updates | Non-autoloaded main-site option `rrze_msm_storage_analysis_run_slots_lock`; token and 60-second lease |
@@ -249,19 +285,23 @@ Assignment modes are `small-batch`, `medium-batch`, `large-batch`, and `site`. T
 
 Storage runtime key strings remain internal adapter identifiers: `rrze_msm_site_storage_analysis_base_state_resumable_v2_<site-id>`, `rrze_msm_site_storage_analysis_orphan_state_resumable_v2_<site-id>`, and `rrze_msm_site_storage_attachment_index_bucket_resumable_v2_<site-id>_<hex-bucket>`. They are **not transient storage locations**. `StorageRuntimeStore` maps them to the central run slots `storage_base`, `storage_orphan`, and `storage_media`; media metadata uses `storage_metadata`. Detail-cache invalidation does not lose progress. Base state holds bounded attachment/index/statistics cursors, directory cursors, accumulated statistics and the selected page/segment-write limits. Referenced attachment IDs live in media-index segments, not in an ever-growing checkpoint array.
 
-A scheduled slice keeps processing until its five-second soft budget or memory budget is reached. A 1,000-step emergency cap prevents a faulty step from looping indefinitely; the ordinary stop is the time or memory budget. The incremental PHP memory budget is 32 MiB, with at least 16 MiB below 70% of PHP's configured memory limit. Central index reads/writes do not prime the WordPress object cache. The scanner keeps only its bounded in-process bucket cache. Blocking calls may exceed the soft budget. Site, batch and execution-slot leases last 120 seconds; the slot/queue mutex uses the unique main-site `wp_options.option_name` index and a token to protect release.
+A scheduled slice keeps processing until its soft time budget (60 seconds in shared batches and individual tasks, until 1.4.15-49 20 seconds in shared batches; `Config::STORAGE_ANALYSIS_*_REQUEST_BUDGET_SECONDS`, until 1.4.15-36 five seconds; `set_time_limit` is extended by one minute beyond it) or memory budget is reached. A 1,000-step emergency cap prevents a faulty step from looping indefinitely; the ordinary stop is the time or memory budget. The incremental PHP memory budget is 32 MiB, with at least 16 MiB below 70% of PHP's configured memory limit. Central index reads/writes do not prime the WordPress object cache. The scanner keeps only its bounded in-process bucket cache. Blocking calls may exceed the soft budget. Site, batch and execution-slot leases last 120 seconds; the slot/queue mutex uses the unique main-site `wp_options.option_name` index and a token to protect release.
 
 The first batch of a slice runs even when reserving the next Cron event consumes the soft time budget. The scheduler emits `rrze.log.info` diagnostics with `event`, `site_id`, and `run_id`: `dispatched`, `slice_started`, `next_slice_reserved`, sampled `batch_started`/`batch_completed`, and `slice_yielded`. Batch samples are logged for the first and every sixteenth step, plus phase completion; the yielded event contains the final progress. A `batch_started` without `batch_completed` narrows a stalled run to the scanner or a fatal interruption. Completed base batches include the last attachment ID and pending index-bucket count in `progress`; no file paths or URLs are logged. These continuation diagnostics are fine-grained debugging output: they are emitted only when **Logging** and **Fine-grained debugging** are both enabled (see [Settings](settings.md#logging)).
 
+Since 1.4.15-48 every slice also ends with one `rrze.log.info` entry "Speicherplatzanalyse-Teilstück beendet" whenever **Logging** is enabled (no fine-grained debugging needed). Its context names `reason` — `completed` (run finished), `time_budget` (soft budget of `Config::STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS` or `…_INDIVIDUAL_…` reached), `memory_budget` (request memory brake), `batch_limit` (emergency cap of 1,000 steps) or `capacity_wait` (worker or reservation busy; `detail` carries the reason) — plus `phase`, `elapsed_seconds`, `budget_seconds`, `batches_processed` and `memory_growth_mb`. It shows why a website needed several Cron starts.
+
+Memory brake: a slice yields once its allocated memory (`memory_get_usage(true)`) plus a margin of `Config::STORAGE_ANALYSIS_SLICE_MEMORY_MARGIN_MB` (16 MB) exceeds the baseline at slice start plus `Config::STORAGE_ANALYSIS_SLICE_MEMORY_GROWTH_MB` (256 MB), or 70 % of `memory_limit`. With `memory_limit` -1 in the Cron CLI the growth cap is the only bound. Until 1.4.15-48 the cap was 32 MB, so medium-batch slices stopped after about 18 MB growth and 4 s (`memory_budget` in the log of 15.12.2026) and needed one Cron start each.
+
 Batch numbers in those diagnostics start again at one for each Cron slice. The monitoring table displays the last indexed attachment ID and outstanding index-segment count while the file index is active. A stable attachment ID is expected while segments from the current attachment page are being written; the pending count should fall before the next attachment page is read.
 
-The scheduler status stores `run_id`, `run_phase` and `active_duration_seconds`. The configured profile-specific runtime limit counts active processing, not waiting between Cron requests; a seven-day wall-clock limit also bounds abandoned runs. Individual tasks permit a configured limit up to twelve hours. Index segments use a seven-day TTL; base/orphan state and idle index reservations expire after 24 hours. Expired reservations delete their segments without loading payloads. Completion, handled errors and explicit aborts clear temporary state. The next event is reserved before processing, and queue items remain until completion, so an interrupted PHP process does not silently lose its continuation. Continuation queue entries are checked against the current run ID and assignment before executing; task removal also removes the continuation hook and queue. A brief mutex collision retries through the existing individual/targeted collective Cron path instead of discarding saved progress.
+The scheduler status stores `run_id`, `run_phase` and `active_duration_seconds`. The configured profile-specific runtime limit counts active processing, not waiting between Cron requests; a seven-day wall-clock limit also bounds abandoned runs. Individual tasks permit a configured limit up to twelve hours. Index segments use a seven-day TTL; base/orphan state and idle index reservations expire after 24 hours. Expired reservations delete their segments without loading payloads. Completion, handled errors and explicit aborts clear temporary state. The next event is reserved before processing, and queue items remain until completion, so an interrupted PHP process does not silently lose its continuation. Recovery of a run without completion marker (`recoverInterruptedRun()`, also triggered by the monitoring page) finishes it from saved results only when `metadata_pending` is empty; base and orphan results already exist during the metadata phase. Continuation queue entries are checked against the current run ID and assignment before executing; task removal also removes the continuation hook and queue. A brief mutex collision retries through the existing individual/targeted collective Cron path instead of discarding saved progress.
 
 Resource contention is recorded on the scheduler status without marking a phase as started before a successful slice. The capacity message names the site IDs holding network-wide temporary-index reservations. An individual assignment retries through a single event on its own site after about one minute, without occupying the central continuation queue; Monitoring displays that retry timestamp. A successful retry clears the waiting reason. If contention persists for more than 24 hours, the run stops with an explicit final error instead of continuing to promise a retry.
-Continuation hooks left in a subsite's Cron table by an older installation switch to the network's main site before processing the central queue. Normal scheduler updates retain the run identity; the central-storage migration is an explicit exception and requires fresh analyses.
+Scheduler updates retain the run identity.
 The storage monitoring row shows the current wait reason and the next scheduled continuation or individual retry. A site waiting behind other sites in an active small, medium or large shared batch is labelled **Current shared batch** instead of showing only the later regular cycle; that regular timestamp remains visible as the next regular cycle. A paused maintenance or schedule migration reschedules the continuation after one minute.
 
-The `monitoring_storage_analysis_max_concurrent_runs` option retains the per-type storage/index reservation limit (default/minimum four, maximum eight). All actually executing storage slices additionally share `monitoring_max_concurrent_workers` with the other analysis types, including browser and metadata requests. The central continuation queue processes one website per invocation. Runtime helpers retain their old method signatures for compatibility, but the cache-version argument no longer changes active state keys. Legacy `rrze_msm_site_storage_analysis_v3_<cache-version>_<site-id>` result caches and `rrze_msm_site_storage_attachment_index_v2_<cache-version>_<site-id>` monolithic indexes are only relevant to compatibility cleanup.
+The per-type storage/index reservation limit is fixed at `Config::STORAGE_ANALYSIS_CONCURRENT_RUNS` (four) since 1.4.15-36; a value saved by the former setting `monitoring_storage_analysis_max_concurrent_runs` is ignored, and reservations in slots up to eight are still cleaned up. All actually executing storage slices additionally share `monitoring_max_concurrent_workers` (Monitoring > General) with the other analysis types, including metadata requests. The central continuation queue processes one website per invocation. Runtime helpers retain their old method signatures for compatibility, but the cache-version argument no longer changes active state keys. Legacy `rrze_msm_site_storage_analysis_v3_<cache-version>_<site-id>` result caches and `rrze_msm_site_storage_attachment_index_v2_<cache-version>_<site-id>` monolithic indexes are only relevant to compatibility cleanup.
 
 Resource reservations use non-autoloaded main-site options `rrze_msm_storage_resource_slot_0` through `_7`, guarded by the connection-owned `rrze_msm_storage_resource_mutex` lock. Limits are 32 MiB per temporary index, 128 KiB per segment and 1 MiB per state. The active worker options are `rrze_msm_storage_worker_0` through `_7`. Tokens, host and PID prevent expiry alone from overbooking a still-blocked worker. Only verified stopped local processes or a reused non-threaded current PID without a live token can be reclaimed. Unverifiable remote/stale reservations fail closed and log once after 24 hours; operator verification is required before clearing them.
 
@@ -303,12 +343,21 @@ Reverse image search is a user-initiated browser action: the link to TinEye pass
 
 ## Browser state and cookies
 
-The plugin uses neither `localStorage` nor `sessionStorage`. JavaScript in `src/js/rrze-multisite-manager.js` sets cookies with `Path=/` and `SameSite=Lax`:
+All browser-side state is set by `src/js/rrze-multisite-manager.js` and only holds display preferences of the signed-in user; none of it contains credentials, personal data of others or tracking identifiers. The plugin uses no `localStorage`.
 
-| Cookie | Content | Lifetime |
+Cookies (`Path=/`, `SameSite=Lax`, set and read only by the plugin's JavaScript and the admin pages):
+
+| Cookie | Content | Purpose | Lifetime |
+| --- | --- | --- | --- |
+| `rrze_msm_color_mode` | `light` or `dark` | Admin colour mode of the Manager pages | 365 days |
+| `rrze_msm_widget_order_<view>` | JSON list of widget IDs | Individual widget order for a dashboard view | 365 days |
+| `rrze_msm_widget_widths_<view>` | JSON map widget ID → width | Individual widget widths for a dashboard view | 365 days |
+
+`sessionStorage` (deleted by the browser when the tab is closed):
+
+| Key | Content | Purpose |
 | --- | --- | --- |
-| `rrze_msm_color_mode` | Selected admin colour mode | 365 days |
-| `rrze_msm_widget_order_<view>` | Individual widget order for a dashboard view | 365 days |
+| `rrze-msm-table-state:<page>:<site_id>:<table id>` | JSON: current page, sort key and direction, rows per page, folder filter, upload author filter | Tables with `data-remember-state` (file and folder tables of the storage analysis, `FileTable`, `DistributionTab`, `MetadataTab`) show the same rows again after returning from the file details (`saveSiteTableState()`, `restoreSiteTableState()`). If storage is unavailable or full, the table starts on page 1. |
 
 Cookie values contain no credentials. The widget order is additionally stored as user meta `rrze_msm_widget_orders` so that server-rendered order is retained independently of the browser.
 

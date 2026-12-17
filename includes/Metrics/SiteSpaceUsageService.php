@@ -87,7 +87,7 @@ class SiteSpaceUsageService {
     }
 
     protected function getCurrentSiteSpaceUsedBytes(float $timeLimitSeconds): ?int {
-        $filteredMegabytes = apply_filters('pre_get_space_used', false);
+        $filteredMegabytes = apply_filters('pre_get_space_used', false); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- same WordPress core filter as get_space_used().
         $uploads = [];
         $baseDir = '';
         $cachedBytes = null;

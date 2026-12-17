@@ -68,7 +68,7 @@ check($views['websites']['widgets'] === ['summary', 'website_status', 'website_s
 check($views['monitoring']['widgets'] === ['summary', 'system_storage_usage', 'website_status_history', 'storage_history', 'problem_sites'], 'Monitoring gets both trend charts after system_storage_usage: ' . json_encode($views['monitoring']['widgets']));
 check(!in_array('storage_analysis_monitoring', $views['websites']['widgets'], true), 'Version 2 additions are not applied again.');
 check($views['default']['widgets'] === ['summary', 'website_status'], 'The saved Default view stays unchanged.');
-check($GLOBALS['site_options'][$versionOption] === 9 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
+check($GLOBALS['site_options'][$versionOption] === 10 && $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] === $views['monitoring']['widgets'], 'Version and views are saved.');
 
 // 2. Removing a trend chart afterwards is permanent.
 $GLOBALS['site_options'][$viewsOption]['monitoring']['widgets'] = ['summary', 'system_storage_usage', 'problem_sites'];
@@ -143,6 +143,20 @@ $GLOBALS['site_options'] = [
 ];
 $views = $manager->getViews($rankedAvailable);
 check($views['websites']['widgets'] === ['summary', 'network_storage_usage', 'top_storage_sites', 'top_pages_sites', 'top_posts_sites', 'top_content_sites', 'problem_sites'], 'Websites gets the ranked bars after the network storage chart: ' . json_encode($views['websites']['widgets']));
+
+// 10. Version 10: running and waiting processes at the top of a saved Monitoring view.
+$processAvailable = ['summary', 'running_processes', 'waiting_processes', 'problem_sites'];
+$GLOBALS['site_options'] = [
+    $versionOption => 9,
+    $viewsOption => ['monitoring' => ['widgets' => ['summary', 'problem_sites']]],
+];
+$views = $manager->getViews($processAvailable);
+check($views['monitoring']['widgets'] === ['running_processes', 'waiting_processes', 'summary', 'problem_sites'], 'Monitoring gets both process widgets in front of the summary: ' . json_encode($views['monitoring']['widgets']));
+$views = $manager->getViews($processAvailable);
+check($views['monitoring']['widgets'] === ['running_processes', 'waiting_processes', 'summary', 'problem_sites'], 'Version 10 is applied only once.');
+$GLOBALS['site_options'] = [];
+$views = $manager->getViews($processAvailable);
+check(array_slice($views['monitoring']['widgets'], 0, 2) === ['running_processes', 'waiting_processes'], 'The default Monitoring view starts with both process widgets.');
 
 echo "PASS: plugin key figures (version 4) and system environment charts (version 5) added once to saved views.\n";
 echo "PASS: trend charts added once to saved Websites and Monitoring views, removal stays, Default view without trend charts.\n";

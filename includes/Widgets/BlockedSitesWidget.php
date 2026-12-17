@@ -26,8 +26,11 @@ class BlockedSitesWidget extends Widgets {
     }
 
     protected function getTemplateData(array $dashboardData): array {
+        $overview = is_array($dashboardData['site_overview'] ?? null) ? $dashboardData['site_overview'] : [];
+        $sites = SiteLists::limit(SiteLists::filterByFlag($overview, 'is_spam'));
+
         return [
-            'sites' => $dashboardData['blocked_sites'] ?? [],
+            'sites' => $sites,
             'default_per_page' => (int)($dashboardData['site_table_default_limit'] ?? 10),
         ];
     }

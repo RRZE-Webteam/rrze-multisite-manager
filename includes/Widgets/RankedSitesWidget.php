@@ -4,6 +4,7 @@ namespace RRZE\MultisiteManager\Widgets;
 
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Support\SiteUrlLabel;
+use RRZE\MultisiteManager\Support\WidgetMarkup;
 
 defined('ABSPATH') || exit;
 
@@ -110,15 +111,7 @@ abstract class RankedSitesWidget extends Widgets {
      * @return array{color: string, color_dark: string}
      */
     protected function getBarColors(float $share): array {
-        $step = [];
-
-        foreach (Config::RANKED_BARS_SCALE as $step) {
-            if ($share >= (float)$step['min_share']) {
-                break;
-            }
-        }
-
-        return ['color' => (string)($step['color'] ?? ''), 'color_dark' => (string)($step['color_dark'] ?? '')];
+        return WidgetMarkup::barColors($share);
     }
 
     /** @param array<string, mixed> $left @param array<string, mixed> $right */

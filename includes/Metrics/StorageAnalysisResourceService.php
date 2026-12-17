@@ -2,6 +2,7 @@
 
 namespace RRZE\MultisiteManager\Metrics;
 
+use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Support\BoundedArray;
 
@@ -9,9 +10,6 @@ defined('ABSPATH') || exit;
 
 /** Owns the bounded temporary storage budget and its cleanup lifecycle. */
 class StorageAnalysisResourceService {
-    public const MAX_INDEX_BYTES = 33554432;
-    public const MAX_BUCKET_BYTES = 131072;
-    public const MAX_STATE_BYTES = 1048576;
     public const MAINTENANCE_HOOK = 'rrze_msm_storage_resource_maintenance';
     private const SLOT_PREFIX = 'rrze_msm_storage_resource_slot_';
     private const WORKER_PREFIX = 'rrze_msm_storage_worker_';
@@ -76,7 +74,6 @@ class StorageAnalysisResourceService {
     }
 
     public function acquire(int $siteId, string $assignmentMode = 'site'): void {
-        \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
         $mode = $this->normalizeAssignmentMode($assignmentMode);
         $this->locked(function () use ($siteId, $mode): void {
             $available = -1;
@@ -128,20 +125,29 @@ class StorageAnalysisResourceService {
         $this->ensureMaintenance();
     }
 
-    public function run(int $siteId, callable $callback, string $assignmentMode = 'site'): mixed {
+    /**
+     * Runs a callback for one website inside the worker budget and a worker slot.
+     *
+     * @param int $siteId Website ID.
+     * @param callable $callback Work to run; receives $arguments.
+     * @param string $assignmentMode Slot assignment mode.
+     * @param array $arguments Arguments passed to $callback, so callers can use a named method instead of a closure.
+     * @return mixed Return value of $callback.
+     */
+    public function run(int $siteId, callable $callback, string $assignmentMode = 'site', array $arguments = []): mixed {
         $budget = new \RRZE\MultisiteManager\Support\WorkerBudget();
         if (!$budget->acquire($siteId)) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new StorageAnalysisBusyException(esc_html__('Background processes are busy. The analysis will be retried.', 'rrze-multisite-manager'));
         }
         try {
-            return $this->runAdmitted($siteId, $callback, $assignmentMode);
+            return $this->runAdmitted($siteId, $callback, $assignmentMode, $arguments);
         } finally {
             $budget->release();
         }
     }
 
-    private function runAdmitted(int $siteId, callable $callback, string $assignmentMode): mixed {
+    private function runAdmitted(int $siteId, callable $callback, string $assignmentMode, array $arguments = []): mixed {
         $token = wp_generate_uuid4();
         $selected = -1;
         $mode = $this->normalizeAssignmentMode($assignmentMode);
@@ -173,7 +179,7 @@ class StorageAnalysisResourceService {
         self::$liveWorkerTokens[$token] = true;
         try {
             $this->ensureMaintenance();
-            return $callback();
+            return $callback(...$arguments);
         } finally {
             unset(self::$liveWorkerTokens[$token]);
             $this->locked(function () use ($selected, $token, $mode): void {
@@ -227,10 +233,11 @@ class StorageAnalysisResourceService {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('Invalid media index reservation.', 'rrze-multisite-manager'));
             }
-            if (!BoundedArray::fits($entries, self::MAX_BUCKET_BYTES)) {
+            if (!BoundedArray::fits($entries, Config::STORAGE_ANALYSIS_INDEX_BUCKET_MAX_BYTES)) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                 throw new \RuntimeException(esc_html__('The media index exceeded its segment limit. The analysis was stopped without classifying additional files as orphaned.', 'rrze-multisite-manager'));
             }
+            // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- measures the byte size of the value as WordPress stores it (serialized).
             $sizes[$bucket] = strlen(serialize($entries)); // Each input is already bounded to 128 KiB.
         }
         $this->locked(function () use ($siteId, $sizes, $write): void {
@@ -240,7 +247,7 @@ class StorageAnalysisResourceService {
                     continue;
                 }
                 $record['buckets'] = array_replace((array)($record['buckets'] ?? []), $sizes);
-                if (array_sum($record['buckets']) > self::MAX_INDEX_BYTES) {
+                if (array_sum($record['buckets']) > Config::STORAGE_ANALYSIS_INDEX_MAX_BYTES) {
                     // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
                     throw new \RuntimeException(esc_html__('The media index exceeded the temporary storage budget. The previous completed result is preserved.', 'rrze-multisite-manager'));
                 }
@@ -275,7 +282,7 @@ class StorageAnalysisResourceService {
     }
 
     public static function saveState(string $key, array $state, int $ttl): void {
-        if (!BoundedArray::fits($state, self::MAX_STATE_BYTES)) {
+        if (!BoundedArray::fits($state, Config::STORAGE_ANALYSIS_STATE_MAX_BYTES)) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new \RuntimeException(esc_html__('The analysis working state exceeded its storage limit. The previous completed result is preserved.', 'rrze-multisite-manager'));
         }
@@ -372,7 +379,7 @@ class StorageAnalysisResourceService {
                 $names[] = '_site_transient_timeout_' . $key;
             }
             $placeholders = implode(', ', array_fill(0, count($names), '%s'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Exact owned keys, bound placeholders and current-network scope; values are never loaded.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Exact owned keys, bound placeholders and current-network scope; values are never loaded.
             $deleted = $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE site_id = %d AND meta_key IN ({$placeholders})", ...array_merge([get_current_network_id()], $names)));
             if ($deleted === false) {
                 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
@@ -410,7 +417,7 @@ class StorageAnalysisResourceService {
                 } elseif ((int)($record['expires_at'] ?? 0) < time() && empty($record['reported'])) {
                     $record['reported'] = true;
                     update_option($key, $record, false);
-                    do_action('rrze.log.error', __('A stale storage worker cannot be verified as stopped. Its reservation remains occupied to prevent excess parallel work.', 'rrze-multisite-manager'), ['site_id' => (int)($record['site_id'] ?? 0), 'host' => (string)($record['host'] ?? ''), 'pid' => (int)($record['pid'] ?? 0)]);
+                    LoggingService::error(__('A stale storage worker cannot be verified as stopped. Its reservation remains occupied to prevent excess parallel work.', 'rrze-multisite-manager'), ['site_id' => (int)($record['site_id'] ?? 0), 'host' => (string)($record['host'] ?? ''), 'pid' => (int)($record['pid'] ?? 0)]);
                 }
             }
         });

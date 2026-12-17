@@ -5,6 +5,7 @@ namespace RRZE\MultisiteManager\Metrics;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Filesystem\FileLocator;
 use RRZE\MultisiteManager\Filesystem\Path;
+use RRZE\MultisiteManager\Filesystem\UploadPathGuard;
 use RRZE\MultisiteManager\Infrastructure\MultisiteContext;
 use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Presentation\StatusFormatter;
@@ -28,14 +29,13 @@ class MetricsImplementationService {
     use MetricsServicePluginTrait;
     use MetricsServiceThemeTrait;
 
-    protected const SITE_TABLE_MAX_ROWS = 100;
-    protected const DASHBOARD_REFRESH_HOOK = 'rrze_msm_refresh_dashboard_metrics';
-    protected const DASHBOARD_COMPOSE_HOOK = 'rrze_msm_compose_dashboard_metrics';
+    public const DASHBOARD_REFRESH_HOOK = 'rrze_msm_refresh_dashboard_metrics';
+    public const DASHBOARD_COMPOSE_HOOK = 'rrze_msm_compose_dashboard_metrics';
     protected const DASHBOARD_COMPOSITION_WATCHDOG_HOOK = 'rrze_msm_watch_dashboard_metrics_composition';
     protected const DASHBOARD_REFRESH_SCHEDULE = 'rrze_msm_dashboard_metrics_cycle';
     protected const DASHBOARD_HISTORY_COMPACTION_HOOK = 'rrze_msm_compact_dashboard_metrics_history';
     protected const DASHBOARD_HISTORY_COMPACTION_SCHEDULE = 'rrze_msm_dashboard_metrics_history_cycle';
-    protected const DASHBOARD_HISTORY_RUN_STATE_OPTION = 'rrze_msm_dashboard_metrics_history_run_state';
+    public const DASHBOARD_HISTORY_RUN_STATE_OPTION = 'rrze_msm_dashboard_metrics_history_run_state';
     protected const DASHBOARD_SCHEDULING_ENABLED_OPTION = 'rrze_msm_dashboard_metrics_scheduling_enabled';
     protected const DETAIL_CACHE_MAINTENANCE_HOOK = 'rrze_msm_maintain_detail_cache';
     protected const DASHBOARD_CACHE_VERSION = 6;
@@ -47,37 +47,11 @@ class MetricsImplementationService {
     protected const STORAGE_ANALYSIS_CLEANUP_OFFSET_OPTION = 'rrze_msm_storage_analysis_cleanup_offset';
     // Version 3 also removes completed legacy base/orphan work states that left timeout rows behind.
     protected const STORAGE_ANALYSIS_CLEANUP_VERSION = 3;
-    protected const STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE = 25;
-    protected const STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE = 250;
     protected const STORAGE_ANALYSIS_CLEANUP_LOCK_OPTION = 'rrze_msm_storage_analysis_cleanup_lock';
-    protected const STORAGE_ANALYSIS_CLEANUP_LOCK_TTL = 300;
-    protected const FULL_DATA_CLEANUP_HOOK = 'rrze_msm_run_full_data_cleanup';
-    protected const FULL_DATA_CLEANUP_STATE_OPTION = 'rrze_msm_full_data_cleanup_state';
+    public const FULL_DATA_CLEANUP_HOOK = 'rrze_msm_run_full_data_cleanup';
+    public const FULL_DATA_CLEANUP_STATE_OPTION = 'rrze_msm_full_data_cleanup_state';
     protected const FULL_DATA_CLEANUP_LOCK_OPTION = 'rrze_msm_full_data_cleanup_lock';
-    protected const FULL_DATA_CLEANUP_BATCH_SIZE = 25;
-    protected const FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE = 250;
-    protected const FULL_DATA_CLEANUP_LOCK_TTL = 300;
-    protected const DETAIL_CACHE_TTL = 900;
-    protected const DETAIL_SECTION_MAX_ROWS = 250;
-    protected const DETAIL_OPTION_VALUE_MAX_BYTES = 16384;
     protected const DETAIL_SECTION_CACHE_FORMAT_VERSION = 9;
-    protected const STORAGE_LARGEST_FILES_LIMIT = 200;
-    protected const STORAGE_ANALYSIS_BATCH_SIZE = 250;
-    protected const STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE = 250;
-    protected const STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE = 25;
-    protected const STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE = 16;
-    // Hash-bucket lookups are effectively random during a filesystem walk.
-    // Keeping 32 segments avoids a database read for nearly every file while
-    // retaining a strict 4 MiB serialized upper bound.
-    protected const STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS = 32;
-    protected const STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE = 10;
-    protected const STORAGE_MEDIA_METADATA_BATCH_SIZE = 50;
-    protected const STORAGE_MEDIA_METADATA_RESULT_LIMIT = 500;
-    protected const STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES = 262144;
-    protected const DASHBOARD_LOCK_TTL = 900;
-    protected const DASHBOARD_COMPOSITION_MAX_ATTEMPTS = 3;
-    // Site lists are embedded in every matching plugin and theme row.
-    protected const DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT = 20;
     protected const DASHBOARD_BATCH_EVENT_ARGS = ['rrze_msm_dashboard_metrics_batch' => true];
     protected ?Settings $settings;
     protected Config $config;
@@ -117,6 +91,12 @@ class MetricsImplementationService {
     protected array $currentSiteStorageAnalysisAttachmentIndexBucketCache = [];
     protected ?array $themeSiteAggregate = null;
     protected ?int $dashboardSiteCount = null;
+    /** True while deleteSiteStorageItems() runs: result updates are written once at the end. */
+    protected bool $deletionStepActive = false;
+    /** @var array<string, mixed>|null Updated analysis result not yet written during a deletion step. */
+    protected ?array $deletionPendingAnalysis = null;
+    /** @var array<string, array<string, int>> Per deletion step: directory => [path => attachment ID]. */
+    protected array $deletionPathOwnersCache = [];
 
     public function __construct(?Settings $settings = null, ?Config $config = null) {
         $this->settings = $settings;
@@ -139,7 +119,7 @@ class MetricsImplementationService {
             self::DETAIL_CACHE_VERSION_OPTION,
             self::SITE_DETAIL_CACHE_VERSION_META,
             self::DETAIL_SECTION_CACHE_FORMAT_VERSION,
-            self::DETAIL_CACHE_TTL
+            Config::DETAIL_CACHE_TTL
         );
         $this->mediaMetadataAnalysis = new MediaMetadataAnalysisService(
             $this->storageAnalysisState,
@@ -148,7 +128,7 @@ class MetricsImplementationService {
         );
         $this->dashboardRefresh = new DashboardMetricsRefreshService(
             self::DASHBOARD_CACHE_VERSION,
-            self::DASHBOARD_LOCK_TTL
+            Config::DASHBOARD_METRICS_LOCK_TTL
         );
         $this->dashboardBatch = new DashboardMetricsBatchService($this->dashboardRefresh);
         $this->dashboardHistory = new DashboardMetricsHistoryStore();
@@ -161,7 +141,7 @@ class MetricsImplementationService {
         $this->siteProcessMetrics = new SiteProcessMetricsService(
             $this->config,
             $this->metricsCache,
-            self::DETAIL_SECTION_MAX_ROWS
+            Config::DETAIL_SECTION_MAX_ROWS
         );
     }
 
@@ -182,7 +162,7 @@ class MetricsImplementationService {
         add_action(self::DASHBOARD_COMPOSE_HOOK, [$this, 'handleScheduledDashboardComposition'], 10, 1);
         add_action(self::DASHBOARD_COMPOSITION_WATCHDOG_HOOK, [$this, 'handleDashboardCompositionWatchdog'], 10, 1);
         add_action(self::DASHBOARD_HISTORY_COMPACTION_HOOK, [$this, 'handleScheduledDashboardHistoryCompaction']);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action(self::STORAGE_ANALYSIS_CLEANUP_HOOK, [$this, 'runLegacyStorageAnalysisCleanup']);
         add_action(self::FULL_DATA_CLEANUP_HOOK, [$this, 'runFullDataCleanup']);
         add_action(self::DETAIL_CACHE_MAINTENANCE_HOOK, [$this, 'maintainDetailCache']);
@@ -318,7 +298,7 @@ class MetricsImplementationService {
         $offset = max(0, (int)get_site_option(self::STORAGE_ANALYSIS_CLEANUP_OFFSET_OPTION, 0));
         $siteIds = get_sites([
             'fields' => 'ids',
-            'number' => self::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE,
+            'number' => Config::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE,
             'offset' => $offset,
             'orderby' => 'id',
             'order' => 'ASC',
@@ -326,7 +306,7 @@ class MetricsImplementationService {
 
         $hasRemainingTransients = $this->deleteLegacyStorageAnalysisTransients();
 
-        if (count($siteIds) < self::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE) {
+        if (count($siteIds) < Config::STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE) {
             if ($hasRemainingTransients) {
                 wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::STORAGE_ANALYSIS_CLEANUP_HOOK);
                 return;
@@ -364,12 +344,12 @@ class MetricsImplementationService {
             $timeoutKey = $wpdb->esc_like('_site_transient_timeout_') . $escapedPrefix;
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Old storage-analysis site transients have dynamic cache versions and are removed in bounded batches by their strictly scoped key prefixes.
-            $deletedValues = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $valueKey, self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedValues = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $valueKey, Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows are removed in a separate bounded batch.
-            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $timeoutKey, self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s LIMIT %d", $timeoutKey, Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             $hasRemainingRows = $hasRemainingRows
-                || $deletedValues >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
+                || $deletedValues >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
         }
 
         foreach ($statePrefixes as $prefix) {
@@ -395,7 +375,7 @@ class MetricsImplementationService {
                     $valueKey,
                     time(),
                     '%"status";s:8:"complete"%',
-                    self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                    Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
                 )
             );
             $stateIds = array_map('absint', wp_list_pluck($stateRows, 'meta_id'));
@@ -412,7 +392,7 @@ class MetricsImplementationService {
             if (!empty($stateIds)) {
                 $placeholders = implode(', ', array_fill(0, count($stateIds), '%d'));
 
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- IDs were selected above from the same strictly scoped transient family.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- IDs were selected above from the same strictly scoped transient family. Only fixed identifiers and generated placeholder lists are interpolated.
                 $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_id IN ({$placeholders})", ...$stateIds));
             }
 
@@ -422,16 +402,16 @@ class MetricsImplementationService {
                 $stateTimeoutKeys = array_values(array_unique($stateTimeoutKeys));
                 $placeholders = implode(', ', array_fill(0, count($stateTimeoutKeys), '%s'));
 
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows belong to completed or expired states selected above.
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Matching timeout rows belong to completed or expired states selected above. Only fixed identifiers and generated placeholder lists are interpolated.
                 $deletedStateTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key IN ({$placeholders})", ...$stateTimeoutKeys));
             }
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Expired timeout rows no longer belong to active states and are removed in a bounded batch.
-            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s AND CAST(meta_value AS UNSIGNED) < %d LIMIT %d", $timeoutKey, time(), self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
+            $deletedTimeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s AND CAST(meta_value AS UNSIGNED) < %d LIMIT %d", $timeoutKey, time(), Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE));
             $hasRemainingRows = $hasRemainingRows
-                || count($stateIds) >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedStateTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
-                || $deletedTimeouts >= self::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
+                || count($stateIds) >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedStateTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE
+                || $deletedTimeouts >= Config::STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE;
         }
 
         return $hasRemainingRows;
@@ -528,7 +508,7 @@ class MetricsImplementationService {
 
             $siteIds = get_sites([
                 'fields' => 'ids',
-                'number' => self::FULL_DATA_CLEANUP_BATCH_SIZE,
+                'number' => Config::FULL_DATA_CLEANUP_BATCH_SIZE,
                 'offset' => max(0, (int)($state['site_offset'] ?? 0)),
                 'orderby' => 'id',
                 'order' => 'ASC',
@@ -540,7 +520,7 @@ class MetricsImplementationService {
 
             $state['site_offset'] = max(0, (int)($state['site_offset'] ?? 0)) + count($siteIds);
 
-            if (count($siteIds) < self::FULL_DATA_CLEANUP_BATCH_SIZE && !$transientResult['has_more'] && !$centralRemaining && !$historyRemaining) {
+            if (count($siteIds) < Config::FULL_DATA_CLEANUP_BATCH_SIZE && !$transientResult['has_more'] && !$centralRemaining && !$historyRemaining) {
                 $this->clearDashboardDataCaches();
                 delete_site_transient('rrze_msm_database_usage_aggregation_v1');
                 delete_site_option(self::DASHBOARD_HISTORY_RUN_STATE_OPTION);
@@ -583,7 +563,7 @@ class MetricsImplementationService {
             $wpdb->esc_like('_site_transient_timeout_rrze_msm_') . '%',
             $wpdb->esc_like('_site_transient_timeout_rrze_multisite_manager_') . '%',
         ];
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The administrator explicitly requested an inventory of scoped, obsolete plugin transient rows.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The administrator explicitly requested an inventory of scoped, obsolete plugin transient rows. Only fixed identifiers and generated placeholder lists are interpolated.
         $row = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) AS row_count, COALESCE(SUM(OCTET_LENGTH(meta_value)), 0) AS byte_count FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s OR meta_key LIKE %s OR meta_key LIKE %s", ...array_merge($valueKeys, $timeoutKeys)), ARRAY_A);
 
         return [
@@ -604,15 +584,15 @@ class MetricsImplementationService {
             $wpdb->esc_like('_site_transient_timeout_rrze_msm_') . '%',
             $wpdb->esc_like('_site_transient_timeout_rrze_multisite_manager_') . '%',
         ];
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The cleanup is explicitly administrator-initiated and deletes only this plugin's transient namespace in bounded batches.
-        $values = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($valueKeys, [self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Matching timeout rows are part of the same scoped transient namespace.
-        $timeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($timeoutKeys, [self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The cleanup is explicitly administrator-initiated and deletes only this plugin's transient namespace in bounded batches. Only fixed identifiers and generated placeholder lists are interpolated.
+        $values = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($valueKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Matching timeout rows are part of the same scoped transient namespace. Only fixed identifiers and generated placeholder lists are interpolated.
+        $timeouts = (int)$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->sitemeta} WHERE (meta_key LIKE %s OR meta_key LIKE %s) LIMIT %d", ...array_merge($timeoutKeys, [Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE])));
 
         return [
             'values' => $values,
             'timeouts' => $timeouts,
-            'has_more' => $values >= self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE || $timeouts >= self::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE,
+            'has_more' => $values >= Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE || $timeouts >= Config::FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE,
         ];
     }
 
@@ -637,7 +617,7 @@ class MetricsImplementationService {
             $wpdb->esc_like('_transient_timeout_rrze_multisite_manager_') . '%',
         ];
         $conditions = implode(' OR ', array_fill(0, count($patterns), 'option_name LIKE %s'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- An explicit administrator cleanup deletes only MSM-owned option and transient prefixes from a validated WordPress options-table name.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- An explicit administrator cleanup deletes only MSM-owned option and transient prefixes from a validated WordPress options-table name. Only fixed identifiers and generated placeholder lists are interpolated.
         $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $optionsTable WHERE $conditions", ...$patterns));
         if ($deleted === false || $wpdb->last_error) {
             throw new \RuntimeException(esc_html__('MSM website data could not be removed.', 'rrze-multisite-manager'));
@@ -702,6 +682,7 @@ class MetricsImplementationService {
         $cached = $this->getStoredDashboardCache();
 
         if ($this->hasCompleteDashboardCache($cached)) {
+            $cached = $this->removeDeletedSitesFromDashboardCache($cached);
             if (!$this->isUsableDashboardCache($cached)) {
                 // Keep the previous result visible while a version-related
                 // recalculation runs in bounded Cron batches. This must only
@@ -738,6 +719,47 @@ class MetricsImplementationService {
      * persisted in the dashboard metric table must, however, always win for
      * the dashboard counters and per-site storage/content metrics.
      */
+    /**
+     * Removes rows of websites that no longer exist. A refresh run that had
+     * already collected a website can publish its row after the website was
+     * deleted; rendering such a row queries the dropped tables.
+     */
+    protected function removeDeletedSitesFromDashboardCache(array $cached): array {
+        $storedIds = [];
+        $existingIds = [];
+        $missingIds = [];
+
+        foreach ((array)($cached['data']['site_overview'] ?? []) as $row) {
+            $siteId = (int)($row['id'] ?? 0);
+            if ($siteId > 0) {
+                $storedIds[] = $siteId;
+            }
+        }
+
+        if (empty($storedIds)) {
+            return $cached;
+        }
+
+        $existingIds = array_map('intval', (array)get_sites([
+            'fields' => 'ids',
+            'number' => 0,
+            'site__in' => $storedIds,
+        ]));
+        $missingIds = array_values(array_diff($storedIds, $existingIds));
+
+        if (empty($missingIds)) {
+            return $cached;
+        }
+
+        foreach ($missingIds as $siteId) {
+            $this->refreshDashboardSiteStatus($siteId);
+        }
+
+        LoggingService::audit('RRZE-MSM: Deleted websites removed from the dashboard cache', ['site_ids' => $missingIds]);
+
+        return $this->getStoredDashboardCache();
+    }
+
     protected function hydrateDashboardMetricSnapshots(array $dashboardData): array {
         try {
             $snapshots = $this->dashboardHistory->getCurrentSnapshots();
@@ -1012,10 +1034,7 @@ class MetricsImplementationService {
         $siteOverview = array_values($siteOverview);
         $data['site_overview'] = $siteOverview;
         $data['archived_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_archived');
-        $data['blocked_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_spam');
         $data['deleted_sites'] = $this->filterFormattedSitesByFlag($siteOverview, 'is_deleted');
-        $data['problem_sites'] = $this->getProblemSites($siteOverview);
-        $data['new_monitoring_alerts'] = $this->getNewMonitoringAlerts($siteOverview);
         $data['provisioning_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'provisioning');
         $data['dns_missing_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'dns_missing');
         $data['unreachable_sites'] = $this->filterFormattedSitesByOperationalStatus($siteOverview, 'unreachable');
@@ -1032,9 +1051,6 @@ class MetricsImplementationService {
                 count($siteOverview)
             );
         }
-        $data['recent_sites'] = $this->replaceDashboardSiteInRows((array)($data['recent_sites'] ?? []), $updatedSite, $siteId);
-        $data['recently_updated_sites'] = $this->replaceDashboardSiteInRows((array)($data['recently_updated_sites'] ?? []), $updatedSite, $siteId);
-        $data['inactive_sites'] = $this->replaceDashboardSiteInRows((array)($data['inactive_sites'] ?? []), $updatedSite, $siteId);
 
         $cached['data'] = $data;
         $cached['version'] = self::DASHBOARD_CACHE_VERSION;
@@ -1077,12 +1093,18 @@ class MetricsImplementationService {
      */
     protected function refreshDashboardSummarySiteCounts(array $summary, array $sites): array {
         $totalSites = count($sites);
-        $archivedSites = count($this->filterFormattedSitesByFlag($sites, 'is_archived'));
-        $blockedSites = count($this->filterFormattedSitesByFlag($sites, 'is_spam'));
-        $deletedSites = count($this->filterFormattedSitesByFlag($sites, 'is_deleted'));
+        // Counted here, not with filterFormattedSitesByFlag(): that list is
+        // cut at Config::SITE_TABLE_MAX_ROWS rows.
+        $archivedSites = 0;
+        $blockedSites = 0;
+        $deletedSites = 0;
         $activeSites = 0;
 
         foreach ($sites as $site) {
+            $archivedSites += empty($site['is_archived']) ? 0 : 1;
+            $blockedSites += empty($site['is_spam']) ? 0 : 1;
+            $deletedSites += empty($site['is_deleted']) ? 0 : 1;
+
             if (empty($site['is_archived']) && empty($site['is_spam']) && empty($site['is_deleted'])) {
                 $activeSites++;
             }
@@ -1258,21 +1280,6 @@ class MetricsImplementationService {
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rows
-     * @param array<string, mixed> $updatedSite
-     * @return array<int, array<string, mixed>>
-     */
-    protected function replaceDashboardSiteInRows(array $rows, array $updatedSite, int $siteId): array {
-        foreach ($rows as $index => $row) {
-            if ((int)($row['id'] ?? 0) === $siteId) {
-                $rows[$index] = empty($updatedSite) ? [] : array_merge((array)$row, $updatedSite);
-            }
-        }
-
-        return array_values(array_filter($rows));
-    }
-
-    /**
      * Queues a bounded dashboard metrics refresh without calculating the
      * complete network during the current administrative request.
      */
@@ -1305,7 +1312,7 @@ class MetricsImplementationService {
     }
 
     /** Copies current snapshots to the configured historical cadence. */
-    public function handleScheduledDashboardHistoryCompaction(...$args): void {
+    public function handleScheduledDashboardHistoryCompaction(): void {
         if (!$this->isCentralNetworkCronSite() || self::isFullDataCleanupInProgress() || !$this->isDashboardSchedulingEnabled() || !$this->isDashboardHistoryCompactionEnabled()) {
             return;
         }
@@ -1482,8 +1489,7 @@ class MetricsImplementationService {
                 ['success' => true, 'checked_sites' => count((array)$state['site_overview'])]
             );
         } catch (\Throwable $exception) {
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Fehler beim Zusammenführen der Dashboard-Metriken',
                 ['message' => $exception->getMessage()]
             );
@@ -1495,7 +1501,7 @@ class MetricsImplementationService {
             $runState = $this->dashboardRefresh->getBatchState();
             $runState['composition_error'] = $exception->getMessage();
 
-            if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+            if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
                 $this->markDashboardCompositionFailed($runState);
                 return;
             }
@@ -1523,7 +1529,7 @@ class MetricsImplementationService {
             return;
         }
 
-        if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+        if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
             $this->markDashboardCompositionFailed($runState);
             return;
         }
@@ -1552,7 +1558,7 @@ class MetricsImplementationService {
             return true;
         }
 
-        if ((int)($runState['composition_attempts'] ?? 0) >= self::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
+        if ((int)($runState['composition_attempts'] ?? 0) >= Config::DASHBOARD_COMPOSITION_MAX_ATTEMPTS) {
             $this->markDashboardCompositionFailed($runState);
             return true;
         }
@@ -1576,11 +1582,11 @@ class MetricsImplementationService {
         $this->clearDashboardCompositionEvents((string)($runState['run_id'] ?? ''));
     }
 
-    public function invalidateCaches(...$args): void {
+    public function invalidateCaches(): void {
         $this->markAllCachesDirty();
     }
 
-    public function invalidateCurrentSiteCaches(...$args): void {
+    public function invalidateCurrentSiteCaches(): void {
         $siteId = get_current_blog_id();
 
         if ($siteId > 0) {
@@ -1590,7 +1596,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateCurrentSiteAndGlobalCaches(...$args): void {
+    public function invalidateCurrentSiteAndGlobalCaches(): void {
         $siteId = get_current_blog_id();
 
         if ($siteId > 0) {
@@ -1601,7 +1607,7 @@ class MetricsImplementationService {
         $this->bumpDetailCacheVersion();
     }
 
-    public function invalidateSiteCachesFromHook(int $siteId, ...$args): void {
+    public function invalidateSiteCachesFromHook(int $siteId): void {
         if ($siteId > 0) {
             $this->invalidateSiteDetailCaches($siteId);
         }
@@ -1609,7 +1615,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateSiteAndGlobalCachesFromHook(int $siteId, ...$args): void {
+    public function invalidateSiteAndGlobalCachesFromHook(int $siteId): void {
         if ($siteId > 0) {
             $this->invalidateSiteDetailCaches($siteId);
         }
@@ -1634,7 +1640,7 @@ class MetricsImplementationService {
         $this->markDashboardCacheDirty();
     }
 
-    public function invalidateDashboardCacheOnly(...$args): void {
+    public function invalidateDashboardCacheOnly(): void {
         $this->markDashboardCacheDirty();
     }
 
@@ -1790,9 +1796,6 @@ class MetricsImplementationService {
         $siteOverview = is_array($state['site_overview'] ?? null) ? (array)$state['site_overview'] : [];
         $networkStorageUsage = $this->finalizeDashboardBatchStorageUsage((array)($state['network_storage_usage'] ?? []));
         $editorUsage = $this->finalizeDashboardBatchEditorUsage((array)($state['editor_usage'] ?? []));
-        $recentSites = array_slice($siteOverview, 0, $this->getSiteTableMaxRows());
-        $recentlyUpdatedSites = $this->sortFormattedSitesByActivity($siteOverview, 'DESC');
-        $inactiveSites = $this->sortFormattedSitesByActivity($siteOverview, 'ASC');
 
         $this->themeSiteAggregate = null;
 
@@ -1802,23 +1805,15 @@ class MetricsImplementationService {
             'status_distribution' => $this->getStatusDistribution(),
             'operational_status_distribution' => $this->getOperationalStatusDistribution(),
             'network_storage_usage' => $networkStorageUsage,
-            'recent_sites' => $recentSites,
             'site_overview' => $siteOverview,
             'archived_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_archived'),
-            'blocked_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_spam'),
             'deleted_sites' => $this->filterFormattedSitesByFlag($siteOverview, 'is_deleted'),
-            'problem_sites' => $this->getProblemSites($siteOverview),
-            'new_monitoring_alerts' => $this->getNewMonitoringAlerts($siteOverview),
             'provisioning_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'provisioning'),
             'dns_missing_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'dns_missing'),
             'unreachable_sites' => $this->filterFormattedSitesByOperationalStatus($siteOverview, 'unreachable'),
             'themes' => $this->getThemes(),
-            'theme_usage' => $this->getThemeUsage(),
             'editor_usage' => $editorUsage,
             'plugin_usage' => $this->getPluginUsage(),
-            'inactive_themes' => $this->getInactiveThemes(),
-            'recently_updated_sites' => array_slice($recentlyUpdatedSites, 0, $this->getSiteTableMaxRows()),
-            'inactive_sites' => array_slice($inactiveSites, 0, $this->getSiteTableMaxRows()),
         ];
     }
 
@@ -2198,8 +2193,8 @@ class MetricsImplementationService {
             );
             $state['truncated'][$stylesheet] = !empty($state['truncated'][$stylesheet])
                 || !empty($partialState['truncated'][$stylesheet])
-                || count($combinedSites) > self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-            $state['usage_map'][$stylesheet] = array_slice($combinedSites, 0, self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
+                || count($combinedSites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+            $state['usage_map'][$stylesheet] = array_slice($combinedSites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
         }
     }
 
@@ -2229,8 +2224,8 @@ class MetricsImplementationService {
         $sites = array_merge((array)($target['active_sites'] ?? []), (array)($partial['active_sites'] ?? []));
         $target['active_sites_truncated'] = !empty($target['active_sites_truncated'])
             || !empty($partial['active_sites_truncated'])
-            || count($sites) > self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-        $target['active_sites'] = array_slice($sites, 0, self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
+            || count($sites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+        $target['active_sites'] = array_slice($sites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
     }
 
     /** @param array<string, mixed> $state */
@@ -2281,7 +2276,7 @@ class MetricsImplementationService {
             get_current_network_id()
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Aggregated dashboard metric query; result is persisted in the dashboard cache.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Aggregated dashboard metric query; result is persisted in the dashboard cache. Only fixed identifiers and generated placeholder lists are interpolated.
         $rows = $wpdb->get_results($sql);
 
         foreach ($rows as $row) {
@@ -2380,7 +2375,7 @@ class MetricsImplementationService {
         }
 
         if ($readmeMarkdownPath !== '' && is_readable($readmeMarkdownPath)) {
-            $readmeMarkdown = (string)file_get_contents($readmeMarkdownPath);
+            $readmeMarkdown = (string)file_get_contents($readmeMarkdownPath); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
             $sources[] = basename($readmeMarkdownPath);
         }
 
@@ -2450,7 +2445,9 @@ class MetricsImplementationService {
         }
 
         if (is_file($mainFile)) {
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $installTimestamp = max(0, (int)@filectime($directory !== '' ? $directory : $mainFile));
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $modifiedTimestamp = max(0, (int)@filemtime($mainFile));
         }
 
@@ -2502,13 +2499,14 @@ class MetricsImplementationService {
 
     /** Reads a metadata file of at most 512 KiB; larger or missing files are ignored. */
     protected function readSmallPluginFile(string $path): string {
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $size = is_file($path) && is_readable($path) ? (int)@filesize($path) : 0;
 
         if ($size <= 0 || $size > 524288) {
             return '';
         }
 
-        return (string)@file_get_contents($path);
+        return (string)@file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.NoSilencedErrors.Discouraged -- local file of an installed plugin; an unreadable file counts as empty.
     }
 
     /**
@@ -2746,7 +2744,7 @@ class MetricsImplementationService {
     }
 
     protected function parsePluginPackageJson(string $path): array {
-        return $this->parsePluginPackageJsonContent((string)file_get_contents($path));
+        return $this->parsePluginPackageJsonContent((string)file_get_contents($path)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
     }
 
     protected function parsePluginPackageJsonContent(string $content): array {
@@ -2798,7 +2796,7 @@ class MetricsImplementationService {
     }
 
     protected function parsePluginReadmeTxt(string $path): array {
-        return $this->parsePluginReadmeTxtContent((string)file_get_contents($path));
+        return $this->parsePluginReadmeTxtContent((string)file_get_contents($path)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of an installed plugin.
     }
 
     protected function parsePluginReadmeTxtContent(string $content): array {
@@ -3051,27 +3049,6 @@ class MetricsImplementationService {
         return $this->fileLocator->firstExisting($paths);
     }
 
-    protected function buildThemeUsageDistribution(array $themes): array {
-        $totalSites = $this->countSites();
-        $items = [];
-        $theme = [];
-
-        foreach ($themes as $theme) {
-            if ((int)($theme['site_count'] ?? 0) <= 0) {
-                continue;
-            }
-
-            $items[] = [
-                'label' => (string)($theme['name'] ?? ''),
-                'value' => (int)($theme['site_count'] ?? 0),
-            ];
-        }
-
-        usort($items, [self::class, 'compareUsageDistributionRows']);
-
-        return $this->finalizeUsageDistribution($items, $totalSites);
-    }
-
     protected function buildPluginUsageDistribution(array $pluginStats): array {
         $items = [];
         $plugin = [];
@@ -3096,7 +3073,6 @@ class MetricsImplementationService {
 
     protected function finalizeUsageDistribution(array $items, int $totalSites): array {
         $results = [];
-        $index = 0;
         $item = [];
         $value = 0;
 
@@ -3110,9 +3086,9 @@ class MetricsImplementationService {
                 'label' => (string)($item['label'] ?? ''),
                 'value' => $value,
                 'percent' => (int)round(($value / $totalSites) * 100),
-                'accent' => 'theme-' . (($index % 6) + 1),
+                // Colour slot by position, see Widgets::assignCategoryColors().
+                'accent' => 'category',
             ];
-            $index++;
         }
 
         return $results;
@@ -3146,13 +3122,13 @@ class MetricsImplementationService {
                 'label' => __('Classic Editor', 'rrze-multisite-manager'),
                 'value' => $classicSites,
                 'percent' => (int)round(($classicSites / $totalSites) * 100),
-                'accent' => 'warning',
+                'accent' => 'series-2',
             ],
             [
                 'label' => __('Block Editor', 'rrze-multisite-manager'),
                 'value' => $blockSites,
                 'percent' => (int)round(($blockSites / $totalSites) * 100),
-                'accent' => 'info',
+                'accent' => 'series-1',
             ],
         ];
     }
@@ -3223,7 +3199,7 @@ class MetricsImplementationService {
             $days
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Lightweight aggregate used for dashboard summary generation and covered by dashboard caching.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Lightweight aggregate used for dashboard summary generation and covered by dashboard caching. Only fixed identifiers and generated placeholder lists are interpolated.
         return (int)$wpdb->get_var($sql);
     }
 
@@ -3277,15 +3253,6 @@ class MetricsImplementationService {
         }
 
         return $results;
-    }
-
-    protected function getSitesSortedByActivity(string $direction): array {
-        $sites = get_sites([
-            'number' => 0,
-        ]);
-        $results = $this->formatSites($sites);
-
-        return $this->sortFormattedSitesByActivity($results, $direction);
     }
 
     protected function getSiteName(\WP_Site $site): string {
@@ -3542,11 +3509,12 @@ class MetricsImplementationService {
             $arguments = array_merge($arguments, $globalTables);
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Database table metadata is intentionally sampled by the dashboard metrics process and persisted as a historical snapshot.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Database table metadata is intentionally sampled by the dashboard metrics process and persisted as a historical snapshot. Only fixed identifiers and generated placeholder lists are interpolated.
         $size = $wpdb->get_var($wpdb->prepare(
             'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE ' . implode(' AND ', $where),
             ...$arguments
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
         return is_numeric($size) ? max(0, (int)$size) : null;
     }
@@ -3729,52 +3697,50 @@ class MetricsImplementationService {
         return $results;
     }
 
+    /**
+     * Image sizes of the current website for the tab "Image sizes" of the
+     * website details. That page runs in the network admin, where the theme
+     * and plugins of the main site are loaded, so the live list would show
+     * the main site's sizes. Outside the website's own context the list the
+     * website stored itself is used (RegisteredImageSizeStore); without one,
+     * or after a theme switch, the sizes are unknown. Not cached: one option.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, known: bool, is_live: bool, captured_at: int, theme: string}
+     */
     protected function getCurrentSiteImageSizes(): array {
-        $cached = $this->getCachedCurrentSiteDetailSection('image_sizes');
-
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        global $_wp_additional_image_sizes;
-
-        $registeredSizes = function_exists('wp_get_registered_image_subsizes')
-            ? wp_get_registered_image_subsizes()
-            : [];
+        $record = (new RegisteredImageSizeStore())->getSizesForCurrentSite();
         $rows = [];
         $slug = '';
         $sizeData = [];
-        $crop = '';
 
-        if (!is_array($registeredSizes)) {
-            $registeredSizes = [];
+        if ($record === null) {
+            return ['rows' => [], 'known' => false, 'is_live' => false, 'captured_at' => 0, 'theme' => ''];
         }
 
-        foreach ($registeredSizes as $slug => $sizeData) {
-            if (!is_string($slug) || !is_array($sizeData)) {
-                continue;
-            }
-
-
-            $crop = $this->formatImageSizeCropValue($sizeData['crop'] ?? false);
-
+        foreach ((array)$record['sizes'] as $slug => $sizeData) {
+            $slug = (string)$slug;
+            $sizeData = is_array($sizeData) ? $sizeData : [];
             $rows[] = [
                 'slug' => $slug,
                 'label' => $this->formatImageSizeLabel($slug),
+                // Records stored before 1.4.15-44 hold no dimensions.
+                'has_dimensions' => array_key_exists('width', $sizeData),
                 'width' => (int)($sizeData['width'] ?? 0),
                 'height' => (int)($sizeData['height'] ?? 0),
-                'crop' => $crop,
+                'crop' => array_key_exists('crop', $sizeData) ? $this->formatImageSizeCropValue($sizeData['crop']) : '',
                 'provider_type' => $this->determineImageSizeProviderType($slug),
-                'providers' => [],
-                'is_reserved' => !empty($sizeData['crop']) || isset($_wp_additional_image_sizes[$slug]) || in_array($slug, get_intermediate_image_sizes(), true),
             ];
         }
 
         usort($rows, [self::class, 'compareImageSizeRows']);
 
-        $this->setCachedCurrentSiteDetailSection('image_sizes', $rows);
-
-        return $rows;
+        return [
+            'rows' => $rows,
+            'known' => true,
+            'is_live' => !empty($record['is_live']),
+            'captured_at' => (int)$record['captured_at'],
+            'theme' => (string)$record['theme'],
+        ];
     }
 
     protected function getPluginAuthorLabel(array $pluginData): string {
@@ -3798,14 +3764,14 @@ class MetricsImplementationService {
     }
 
     protected function getPluginSettingsUrl(string $pluginFile, array $pluginData): string {
-        $actions = apply_filters('network_admin_plugin_action_links_' . $pluginFile, [], $pluginData, 'all');
+        $actions = apply_filters('network_admin_plugin_action_links_' . $pluginFile, [], $pluginData, 'all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook; reads the settings link a plugin registers.
         $url = $this->extractFirstActionUrl($actions, ['settings']);
 
         if ($url !== '') {
             return $url;
         }
 
-        $actions = apply_filters('plugin_action_links_' . $pluginFile, [], $pluginData, 'all');
+        $actions = apply_filters('plugin_action_links_' . $pluginFile, [], $pluginData, 'all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook; reads the settings link a plugin registers.
         return $this->extractFirstActionUrl($actions, ['settings']);
     }
 
@@ -4614,7 +4580,7 @@ class MetricsImplementationService {
         try {
             foreach (array_chunk($attachmentIds, 250) as $ids) {
                 $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One bounded display-only bulk lookup for attachment authors.
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded display-only bulk lookup for attachment authors. Only fixed identifiers and generated placeholder lists are interpolated.
                 $rows = $wpdb->get_results($wpdb->prepare(
                     "SELECT p.ID, p.post_author, u.display_name, u.user_login
                     FROM {$wpdb->posts} p
@@ -4622,6 +4588,7 @@ class MetricsImplementationService {
                     WHERE p.post_type = 'attachment' AND p.ID IN ($placeholders)",
                     ...$ids
                 ));
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
                 foreach ((array)$rows as $row) {
                     $attachmentId = (int)($row->ID ?? 0);
@@ -4837,6 +4804,10 @@ class MetricsImplementationService {
         return $this->mediaMetadataAnalysis->getAnalysis($siteId);
     }
 
+    public function getSiteMediaMetadataDisplayAnalysis(int $siteId): array {
+        return $this->mediaMetadataAnalysis->getDisplayAnalysis($siteId);
+    }
+
     public function runSiteMediaMetadataAnalysisBatch(int $siteId, bool $restart = false, string $assignmentMode = 'site'): array {
         return $this->mediaMetadataAnalysis->runBatch($siteId, $restart, $assignmentMode);
     }
@@ -4883,7 +4854,7 @@ class MetricsImplementationService {
         $scan = $this->scanUploadDirectory($baseDir, $baseUrl, $attachmentIndex, $excludedTopLevelDirectories);
         $actualBytes = (int)($scan['total_bytes'] ?? 0);
         $differenceBytes = isset($wordpressStorage['used_bytes']) ? $actualBytes - (int)$wordpressStorage['used_bytes'] : null;
-        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage, $scan);
+        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage);
         $summary = [
             [
                 'label' => __('Previously measured storage usage', 'rrze-multisite-manager'),
@@ -4943,6 +4914,7 @@ class MetricsImplementationService {
             'orphan_files_without_content_matches' => (array)($scan['orphan_files_without_content_matches'] ?? []),
             'unregistered_image_size_variant_count' => (int)($scan['unregistered_image_size_variant_count'] ?? 0),
             'unregistered_image_size_variant_total_bytes' => (int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0),
+            'image_sizes_unknown' => !empty($scan['image_sizes_unknown']),
             'unregistered_image_size_variant_total_label' => $this->formatStorageAnalysisSize((int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0)),
             'largest_unregistered_image_size_variants' => (array)($scan['largest_unregistered_image_size_variants'] ?? []),
             'unregistered_image_size_variants_truncated' => !empty($scan['unregistered_image_size_variants_truncated']),
@@ -5086,7 +5058,7 @@ class MetricsImplementationService {
         $lastAttachmentId = max(0, (int)($state['attachment_index_last_id'] ?? 0));
         // Existing active states retain the former conservative limit until
         // they finish. New states persist their selected profile at startup.
-        $attachmentBatchSize = max(5, min(100, (int)($state['attachment_index_batch_size'] ?? self::STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE)));
+        $attachmentBatchSize = max(5, min(100, (int)($state['attachment_index_batch_size'] ?? Config::STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE)));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- A bounded, paginated attachment index cannot use the unbounded post and post-meta object caches.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -5108,6 +5080,7 @@ class MetricsImplementationService {
         );
         $bucketEntries = [];
         $registeredImageSizeSlugs = $this->getCurrentSiteRegisteredImageSizeSlugs();
+        $state['image_sizes_unknown'] = $registeredImageSizeSlugs === null || !empty($state['image_sizes_unknown']);
 
         foreach ($rows as $row) {
             if ((int)($row->path_bytes ?? 0) > 1024 || (int)($row->metadata_bytes ?? 0) > 262144) {
@@ -5136,7 +5109,7 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('An attachment exceeded the permitted number of image variants.', 'rrze-multisite-manager'));
             }
             if (is_array($metadata)) {
-                $this->collectAttachmentIndexPathsFromMetadata($paths, $baseEntry, $metadata, $registeredImageSizeSlugs);
+                $this->collectAttachmentIndexPathsFromMetadata($paths, $baseEntry, $metadata, $registeredImageSizeSlugs, $attachedPath);
             }
 
             $category = $this->getStorageAttachmentMediaCategory((string)($row->post_mime_type ?? ''));
@@ -5158,7 +5131,7 @@ class MetricsImplementationService {
             }
         }
 
-        if (!\RRZE\MultisiteManager\Support\BoundedArray::fits($bucketEntries, intdiv(StorageAnalysisResourceService::MAX_STATE_BYTES, 2))) {
+        if (!\RRZE\MultisiteManager\Support\BoundedArray::fits($bucketEntries, intdiv(Config::STORAGE_ANALYSIS_STATE_MAX_BYTES, 2))) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped when displayed.
             throw new \RuntimeException(esc_html__('The pending media index exceeded its working-state budget.', 'rrze-multisite-manager'));
         }
@@ -5173,7 +5146,7 @@ class MetricsImplementationService {
     protected function saveCurrentSiteStorageIndexBuckets(array $state): array {
         $siteId = get_current_blog_id();
         $storedBuckets = [];
-        $indexWriteBatchSize = max(4, min(32, (int)($state['index_write_batch_size'] ?? self::STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE)));
+        $indexWriteBatchSize = max(4, min(32, (int)($state['index_write_batch_size'] ?? Config::STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE)));
 
         foreach ((array)$state['pending_index_buckets'] as $bucket => $entries) {
             if (count($storedBuckets) >= $indexWriteBatchSize) {
@@ -5255,7 +5228,8 @@ class MetricsImplementationService {
         if (isset($paths[$baseFile])) {
             $paths[$baseFile]['stats_base'] = true;
         }
-        $directory = dirname($baseFile);
+        // Documents (PDF) have no "file" in the metadata; their previews lie next to the attached file.
+        $directory = dirname($baseFile !== '' ? $baseFile : $attachedPath);
         $prefix = $directory === '.' || $directory === DIRECTORY_SEPARATOR ? '' : $directory . '/';
         foreach ((array)($metadata['sizes'] ?? []) as $size) {
             if (is_array($size) && is_string($size['file'] ?? null)) {
@@ -5278,7 +5252,7 @@ class MetricsImplementationService {
         $processed = 0;
         $scannedBuckets = 0;
         $stats = &$state['attachment_stats'];
-        while ((int)$state['attachment_stats_bucket'] < 256 && $processed < self::STORAGE_ANALYSIS_BATCH_SIZE && $scannedBuckets < 16) {
+        while ((int)$state['attachment_stats_bucket'] < 256 && $processed < Config::STORAGE_ANALYSIS_BATCH_SIZE && $scannedBuckets < 16) {
             $bucketNumber = (int)$state['attachment_stats_bucket'];
             $bucket = str_pad(dechex($bucketNumber), 2, '0', STR_PAD_LEFT);
             $stored = $this->readStorageIndexBucket($this->storageAnalysisState->getAttachmentIndexBucketKey((int)$state['site_id'], $this->getDetailCacheVersion(), $bucket));
@@ -5291,7 +5265,7 @@ class MetricsImplementationService {
                 if ($position++ < $offset) {
                     continue;
                 }
-                if ($processed >= self::STORAGE_ANALYSIS_BATCH_SIZE) {
+                if ($processed >= Config::STORAGE_ANALYSIS_BATCH_SIZE) {
                     break;
                 }
                 $processed++;
@@ -5342,7 +5316,7 @@ class MetricsImplementationService {
             $stored = $this->readStorageIndexBucket(
                 $this->storageAnalysisState->getAttachmentIndexBucketKey($siteId, $this->getDetailCacheVersion(), $bucket)
             );
-            if (count($this->currentSiteStorageAnalysisAttachmentIndexBucketCache) >= self::STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS) {
+            if (count($this->currentSiteStorageAnalysisAttachmentIndexBucketCache) >= Config::STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS) {
                 array_shift($this->currentSiteStorageAnalysisAttachmentIndexBucketCache);
             }
             $this->currentSiteStorageAnalysisAttachmentIndexBucketCache[$cacheKey] = is_array($stored) ? $stored : [];
@@ -5386,10 +5360,10 @@ class MetricsImplementationService {
         }
 
         while (
-            $processedInBatch < self::STORAGE_ANALYSIS_BATCH_SIZE
+            $processedInBatch < Config::STORAGE_ANALYSIS_BATCH_SIZE
             && !empty($state['queue_directories'])
         ) {
-            $processedInBatch += $this->processCurrentSiteStorageAnalysisDirectory($state, self::STORAGE_ANALYSIS_BATCH_SIZE - $processedInBatch);
+            $processedInBatch += $this->processCurrentSiteStorageAnalysisDirectory($state, Config::STORAGE_ANALYSIS_BATCH_SIZE - $processedInBatch);
         }
 
         $state['processed_steps'] = (int)($state['processed_steps'] ?? 0) + $processedInBatch;
@@ -5404,7 +5378,7 @@ class MetricsImplementationService {
         return $state;
     }
 
-    protected function processCurrentSiteStorageAnalysisDirectory(array &$state, int $maxEntries = self::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE): int {
+    protected function processCurrentSiteStorageAnalysisDirectory(array &$state, int $maxEntries = Config::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE): int {
         $directory = array_shift($state['queue_directories']);
         $directory = is_array($directory) ? $directory : [];
         $normalizedRelativeDirectory = (string)($directory['path'] ?? '.');
@@ -5436,13 +5410,13 @@ class MetricsImplementationService {
         }
 
         // foreach would rewind a previously positioned FilesystemIterator.
-        for (; $iterator->valid(); $iterator->next()) {
+        for (; $iterator->valid(); $iterator->next()) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall.NotAllowed -- iterator protocol, valid() must run per step.
             $fileInfo = $iterator->current();
             if (!$fileInfo instanceof \SplFileInfo) {
                 continue;
             }
 
-            if ($processedEntries >= min(self::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE, max(1, $maxEntries))) {
+            if ($processedEntries >= min(Config::STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE, max(1, $maxEntries))) {
                 $hasMoreEntries = true;
                 break;
             }
@@ -5495,7 +5469,9 @@ class MetricsImplementationService {
             return;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $sizeBytes = (int)@filesize($absolutePath);
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $modifiedTimestamp = (int)@filemtime($absolutePath);
         $attachmentEntry = $this->getCurrentSiteStorageAnalysisAttachmentEntry($state, $relativePath);
         $attachmentIndex = $attachmentEntry === [] ? [] : [$this->normalizeRelativeUploadPath($relativePath) => $attachmentEntry];
@@ -5536,6 +5512,7 @@ class MetricsImplementationService {
             'unregistered_image_size_variant_total_bytes' => (int)($state['unregistered_image_size_variant_total_bytes'] ?? 0),
             'largest_unregistered_image_size_variants' => (array)($state['largest_unregistered_image_size_variants'] ?? []),
             'unregistered_image_size_variants_truncated' => (int)($state['unregistered_image_size_variant_count'] ?? 0) > $this->config->getStorageAnalysisOrphanFilesLimit(),
+            'image_sizes_unknown' => !empty($state['image_sizes_unknown']),
             'unregistered_image_size_variants_found_in_content' => [],
             'unregistered_image_size_variants_without_content_matches' => [],
             'largest_orphan_files' => (array)($state['largest_orphan_files'] ?? []),
@@ -5549,7 +5526,7 @@ class MetricsImplementationService {
                 (array)($state['largest_files'] ?? []),
                 $actualBytes
             ),
-            'largest_files' => array_slice((array)($state['largest_files'] ?? []), 0, self::STORAGE_LARGEST_FILES_LIMIT),
+            'largest_files' => array_slice((array)($state['largest_files'] ?? []), 0, Config::STORAGE_LARGEST_FILES_LIMIT),
             'uploads_are_empty' => (int)($state['processed_files'] ?? 0) === 0,
         ];
 
@@ -5620,6 +5597,8 @@ class MetricsImplementationService {
             'media_attachment_total' => max(0, (int)($analysis['attachment_stats']['attachment_count'] ?? 0)),
             'unused_attachment_file_count' => 0,
             'unused_attachment_total_bytes' => 0,
+            // Per media type; missing in states of runs started before 1.4.15-31.
+            'unused_attachment_media_types' => [],
             'unused_attachment_files' => [],
             'upload_basedir' => (string)($analysis['upload_basedir'] ?? ''),
             'normalized_base_dir' => trailingslashit(wp_normalize_path((string)($analysis['upload_basedir'] ?? ''))),
@@ -5766,11 +5745,13 @@ class MetricsImplementationService {
         $unregisteredImageSizeIndex = 0;
         $unregisteredImageSizeCandidate = [];
 
+        $variantCandidateCount = count((array)($state['unregistered_image_size_variant_candidates'] ?? []));
+
         while (
-            $processed < self::STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE
+            $processed < Config::STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE
             && (
                 $index < (int)($state['total'] ?? 0)
-                || (int)($state['unregistered_image_size_variant_index'] ?? 0) < count((array)($state['unregistered_image_size_variant_candidates'] ?? []))
+                || (int)($state['unregistered_image_size_variant_index'] ?? 0) < $variantCandidateCount
             )
         ) {
             if ($index < (int)($state['total'] ?? 0)) {
@@ -5894,7 +5875,7 @@ class MetricsImplementationService {
                 $state['attachment_usage_post_cursor'] = $postId;
             }
 
-            if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+            if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
                 $stage = 'meta';
             }
         } elseif ($stage === 'meta') {
@@ -5931,7 +5912,7 @@ class MetricsImplementationService {
                 $state['attachment_usage_meta_cursor'] = $metaId;
             }
 
-            if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+            if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
                 $stage = 'options';
             }
         } elseif ($stage === 'options') {
@@ -6091,10 +6072,11 @@ class MetricsImplementationService {
             ORDER BY ID ASC
             LIMIT %d";
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
-            $wpdb->prepare($query, ...array_merge([$lastPostId], array_values($postTypes), [self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, self::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
+            $wpdb->prepare($query, ...array_merge([$lastPostId], array_values($postTypes), [Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -6120,10 +6102,11 @@ class MetricsImplementationService {
             ORDER BY p.ID ASC, pm.meta_id ASC
             LIMIT %d";
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Internally generated placeholders are bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Internally generated placeholders are bound via $wpdb->prepare().
         return (array)$wpdb->get_results(
-            $wpdb->prepare($query, ...array_merge(array_values($postTypes), [$lastPostId, $lastPostId, $lastMetaId, self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, self::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
+            $wpdb->prepare($query, ...array_merge(array_values($postTypes), [$lastPostId, $lastPostId, $lastMetaId, Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES, Config::STORAGE_MEDIA_METADATA_BATCH_SIZE]))
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -6132,14 +6115,15 @@ class MetricsImplementationService {
     protected function getCurrentSiteAttachmentUsageOptionRows(): array {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- A small, explicit set of widget and theme options is inspected once per storage analysis.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- A small, explicit set of widget and theme options is inspected once per storage analysis. Only fixed identifiers and generated placeholder lists are interpolated.
         return (array)$wpdb->get_results(
             "SELECT option_name, option_value
             FROM {$wpdb->options}
             WHERE (option_name IN ('widget_block', 'widget_media_audio', 'widget_media_gallery', 'widget_media_image', 'widget_media_video')
             OR option_name LIKE 'theme_mods\\_%')
-            AND OCTET_LENGTH(option_value) <= " . self::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES
+            AND OCTET_LENGTH(option_value) <= " . Config::STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     protected function collectCurrentSiteAttachmentUsageMatches(string $value, array $location, array $attachmentPathIndex, string $baseUrl, array &$usageMatches, array &$state): void {
@@ -6353,6 +6337,7 @@ class MetricsImplementationService {
         global $wpdb;
 
         $siteId = get_current_blog_id();
+        $category = '';
         $cursor = max(1, (int)($state['media_attachment_cursor'] ?? PHP_INT_MAX));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Attachment usage is scanned in bounded cursor pages; complete source data must not enter the object cache.
         $rows = (array)$wpdb->get_results($wpdb->prepare(
@@ -6364,11 +6349,12 @@ class MetricsImplementationService {
             WHERE p.post_type = 'attachment' AND p.ID < %d
             ORDER BY p.ID DESC LIMIT %d",
             $cursor,
-            self::STORAGE_MEDIA_METADATA_BATCH_SIZE
+            Config::STORAGE_MEDIA_METADATA_BATCH_SIZE
         ));
         $limit = min(250, $this->config->getStorageAnalysisOrphanFilesLimit());
         $baseUrl = (string)($state['upload_baseurl'] ?? '');
         $featuredImageIds = $this->getCurrentSiteFeaturedImageIds($rows);
+        $identityImageIds = $this->getCurrentSiteIdentityImageIds();
 
         foreach ($rows as $row) {
             $id = (int)($row->ID ?? 0);
@@ -6381,20 +6367,27 @@ class MetricsImplementationService {
                 throw new \RuntimeException(esc_html__('Attachment metadata exceeded the analysis input limit. The analysis was stopped to avoid incorrect orphan classifications.', 'rrze-multisite-manager'));
             }
             $path = $this->normalizeRelativeUploadPath((string)($row->attached_file ?? ''));
-            if ($path === '' || isset($featuredImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
+            if ($path === '' || isset($featuredImageIds[$id]) || isset($identityImageIds[$id]) || (new \RRZE\MultisiteManager\Analysis\StorageRuntimeStore())->isUsed($siteId, $id)) {
                 continue;
             }
             $absolutePath = $this->getCurrentSiteStorageAbsolutePathFromRelative($state, $path);
             if ($absolutePath === '' || is_link($absolutePath) || !is_file($absolutePath) || !is_readable($absolutePath)) {
                 continue;
             }
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $size = max(0, (int)@filesize($absolutePath));
             $state['unused_attachment_file_count']++;
             $state['unused_attachment_total_bytes'] += $size;
+            if (isset($state['unused_attachment_media_types']) && is_array($state['unused_attachment_media_types'])) {
+                $category = $this->getStorageAttachmentMediaCategory((string)($row->post_mime_type ?? ''));
+                $state['unused_attachment_media_types'][$category]['count'] = (int)($state['unused_attachment_media_types'][$category]['count'] ?? 0) + 1;
+                $state['unused_attachment_media_types'][$category]['bytes'] = (int)($state['unused_attachment_media_types'][$category]['bytes'] ?? 0) + $size;
+            }
             if (count($state['unused_attachment_files']) < $limit) {
                 $entry = $this->buildStorageFileEntry(
                     $path,
                     $size,
+                    // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
                     (int)@filemtime($absolutePath),
                     $baseUrl,
                     [$path => [
@@ -6408,7 +6401,7 @@ class MetricsImplementationService {
         }
         $state['media_attachment_processed'] += count($rows);
 
-        if (count($rows) < self::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
+        if (count($rows) < Config::STORAGE_MEDIA_METADATA_BATCH_SIZE) {
             $state['media_usage_stage'] = 'complete';
             unset($state['used_attachment_ids']);
         }
@@ -6444,11 +6437,12 @@ class MetricsImplementationService {
         }
 
         $placeholders = implode(', ', array_fill(0, count($ids), '%s'));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One bounded lookup per attachment batch; the IN list consists only of placeholders bound via $wpdb->prepare().
         $values = (array)$wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value IN ($placeholders)",
             ...$ids
         ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         foreach ($values as $value) {
             if ((int)$value > 0) {
@@ -6459,6 +6453,16 @@ class MetricsImplementationService {
         return $featured;
     }
 
+    /**
+     * Site icon and logo are stored as a bare attachment ID as well; see
+     * SiteIdentityImageService. Protected so tests can replace it.
+     *
+     * @return array<int, true>
+     */
+    protected function getCurrentSiteIdentityImageIds(): array {
+        return (new SiteIdentityImageService())->getAttachmentIds();
+    }
+
     protected function finalizeCurrentSiteStorageAnalysisOrphanState(int $siteId, array $analysis, array &$state): void {
         $analysis['orphan_files_found_in_content'] = array_values((array)($state['found_in_content'] ?? []));
         $analysis['orphan_files_without_content_matches'] = array_values((array)($state['without_matches'] ?? []));
@@ -6467,6 +6471,9 @@ class MetricsImplementationService {
         $analysis['unused_attachment_files'] = array_values((array)($state['unused_attachment_files'] ?? []));
         $analysis['unused_attachment_file_count'] = (int)($state['unused_attachment_file_count'] ?? 0);
         $analysis['unused_attachment_total_bytes'] = (int)($state['unused_attachment_total_bytes'] ?? 0);
+        if (isset($state['unused_attachment_media_types']) && is_array($state['unused_attachment_media_types'])) {
+            $analysis['unused_attachment_media_types'] = $state['unused_attachment_media_types'];
+        }
         $analysis['unregistered_image_size_variants_found_in_content'] = array_values((array)($state['unregistered_image_size_variants_found_in_content'] ?? []));
         $analysis['unregistered_image_size_variants_without_content_matches'] = array_values((array)($state['unregistered_image_size_variants_without_content_matches'] ?? []));
         $analysis['combined_flagged_file_count'] = (int)($analysis['orphan_file_count'] ?? 0) + $analysis['unused_attachment_file_count'];
@@ -6506,7 +6513,7 @@ class MetricsImplementationService {
         $unusedAttachmentTotalBytes = (int)($scan['unused_attachment_total_bytes'] ?? 0);
         $combinedFlaggedFileCount = (int)($scan['orphan_file_count'] ?? 0) + $unusedAttachmentFileCount;
         $combinedFlaggedTotalBytes = (int)($scan['orphan_total_bytes'] ?? 0) + $unusedAttachmentTotalBytes;
-        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage, $scan);
+        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage);
         $attachmentSummaryLabels = $this->getStorageAttachmentStatsSummaryLabels($attachmentStats);
         $summary = [
             [
@@ -6717,11 +6724,11 @@ class MetricsImplementationService {
     }
 
     protected function getSiteStorageAnalysisBaseStateKey(int $siteId): string {
-        return $this->storageAnalysisState->getBaseStateKey($siteId, $this->getDetailCacheVersion());
+        return $this->storageAnalysisState->getBaseStateKey($siteId);
     }
 
     protected function getSiteStorageAnalysisOrphanStateKey(int $siteId): string {
-        return $this->storageAnalysisState->getOrphanStateKey($siteId, $this->getDetailCacheVersion());
+        return $this->storageAnalysisState->getOrphanStateKey($siteId);
     }
 
     protected function getDefaultSiteStorageAnalysisBaseStatus(): array {
@@ -6906,7 +6913,7 @@ class MetricsImplementationService {
             'orphan_files_without_content_matches' => (array)($classifiedLargestOrphanFiles['without_matches'] ?? []),
             'top_level_directories' => $this->finalizeTopLevelDirectoryStats($topLevelDirectoryStats, $totalBytes),
             'top_consumers' => $topConsumers,
-            'largest_files' => array_slice($largestFiles, 0, self::STORAGE_LARGEST_FILES_LIMIT),
+            'largest_files' => array_slice($largestFiles, 0, Config::STORAGE_LARGEST_FILES_LIMIT),
         ];
     }
 
@@ -7008,7 +7015,7 @@ class MetricsImplementationService {
                 continue;
             }
 
-            $this->collectAttachmentIndexPathsFromMetadata($index, $baseEntry, $metadata, $registeredImageSizeSlugs);
+            $this->collectAttachmentIndexPathsFromMetadata($index, $baseEntry, $metadata, $registeredImageSizeSlugs, $attachedPath);
         }
 
         return $index;
@@ -7194,30 +7201,7 @@ class MetricsImplementationService {
     }
 
     protected function getStorageAttachmentMediaCategory(string $mimeType): string {
-        $mimeType = strtolower(trim($mimeType));
-
-        if (str_starts_with($mimeType, 'image/')) {
-            return 'images';
-        }
-
-        if (str_starts_with($mimeType, 'audio/')) {
-            return 'audio';
-        }
-
-        if (str_starts_with($mimeType, 'video/')) {
-            return 'video';
-        }
-
-        if (
-            $mimeType === 'text/csv'
-            || str_contains($mimeType, 'spreadsheet')
-            || str_contains($mimeType, 'excel')
-            || str_contains($mimeType, 'opendocument.spreadsheet')
-        ) {
-            return 'spreadsheets';
-        }
-
-        return 'documents';
+        return \RRZE\MultisiteManager\Support\MediaCategory::fromMimeType($mimeType);
     }
 
     protected function getStorageAttachmentFileSize(string $uploadBaseDir, string $relativePath): int {
@@ -7227,6 +7211,7 @@ class MetricsImplementationService {
             return 0;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         return max(0, (int)@filesize($absolutePath));
     }
 
@@ -7272,7 +7257,12 @@ class MetricsImplementationService {
         return $summaryLabels;
     }
 
-    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, array $registeredImageSizeSlugs = []): void {
+    /**
+     * @param string $attachedPath _wp_attached_file; gives the directory when
+     *        the metadata has no "file", as for PDF and other documents whose
+     *        preview images (<name>-pdf.jpg and sizes) are listed in "sizes".
+     */
+    protected function collectAttachmentIndexPathsFromMetadata(array &$index, array $baseEntry, array $metadata, ?array $registeredImageSizeSlugs = [], string $attachedPath = ''): void {
         $baseFile = '';
         $baseDir = '';
         $sizes = [];
@@ -7280,6 +7270,7 @@ class MetricsImplementationService {
         $sizeSlug = '';
         $sizeEntry = [];
         $originalImage = '';
+        $sourceFile = '';
 
         if (!empty($metadata['file']) && is_string($metadata['file'])) {
             $baseFile = $this->normalizeRelativeUploadPath((string)$metadata['file']);
@@ -7289,6 +7280,8 @@ class MetricsImplementationService {
             if ($baseDir === '.' || $baseDir === DIRECTORY_SEPARATOR) {
                 $baseDir = '';
             }
+        } elseif ($attachedPath !== '') {
+            $baseDir = $this->getUploadPathDirectory($this->normalizeRelativeUploadPath($attachedPath));
         }
 
         $sizes = is_array($metadata['sizes'] ?? null) ? $metadata['sizes'] : [];
@@ -7300,7 +7293,9 @@ class MetricsImplementationService {
 
             $sizeEntry = $baseEntry;
             $sizeEntry['image_size_slug'] = is_string($sizeSlug) ? $sizeSlug : '';
-            $sizeEntry['is_unregistered_image_size'] = str_starts_with((string)($baseEntry['mime_type'] ?? ''), 'image/')
+            // Null: the registered sizes of this website are unknown, nothing is flagged.
+            $sizeEntry['is_unregistered_image_size'] = $registeredImageSizeSlugs !== null
+                && str_starts_with((string)($baseEntry['mime_type'] ?? ''), 'image/')
                 && $sizeEntry['image_size_slug'] !== ''
                 && !isset($registeredImageSizeSlugs[$sizeEntry['image_size_slug']]);
 
@@ -7322,6 +7317,12 @@ class MetricsImplementationService {
             } else {
                 $index[$this->normalizeRelativeUploadPath($originalImage)] = $baseEntry;
             }
+        }
+
+        // Additional formats (e.g. WebP from Modern Image Formats) belong to
+        // the entry as well; the deletion check counts them, too.
+        foreach ((new AttachmentLeftoverFiles())->getSourceFiles($metadata) as $sourceFile) {
+            $index[$this->normalizeRelativeUploadPath($baseDir !== '' ? $baseDir . '/' . $sourceFile : $sourceFile)] = $baseEntry;
         }
     }
 
@@ -7363,51 +7364,6 @@ class MetricsImplementationService {
         ];
     }
 
-    protected function collectReferencedPathsFromAttachmentMetadata(array &$paths, array $metadata): void {
-        $baseFile = '';
-        $baseDir = '';
-        $sizes = [];
-        $sizeRow = [];
-        $originalImage = '';
-
-        if (!empty($metadata['file']) && is_string($metadata['file'])) {
-            $baseFile = $this->normalizeRelativeUploadPath((string)$metadata['file']);
-            $paths[$baseFile] = true;
-            $baseDir = dirname($baseFile);
-
-            if ($baseDir === '.' || $baseDir === DIRECTORY_SEPARATOR) {
-                $baseDir = '';
-            }
-        }
-
-        $sizes = is_array($metadata['sizes'] ?? null) ? $metadata['sizes'] : [];
-
-        foreach ($sizes as $sizeRow) {
-            if (!is_array($sizeRow) || empty($sizeRow['file']) || !is_string($sizeRow['file'])) {
-                continue;
-            }
-
-            if ($baseDir !== '') {
-                $paths[$this->normalizeRelativeUploadPath($baseDir . '/' . (string)$sizeRow['file'])] = true;
-                continue;
-            }
-
-            $paths[$this->normalizeRelativeUploadPath((string)$sizeRow['file'])] = true;
-        }
-
-        $originalImage = !empty($metadata['original_image']) && is_string($metadata['original_image'])
-            ? (string)$metadata['original_image']
-            : '';
-
-        if ($originalImage !== '') {
-            if ($baseDir !== '') {
-                $paths[$this->normalizeRelativeUploadPath($baseDir . '/' . $originalImage)] = true;
-            } else {
-                $paths[$this->normalizeRelativeUploadPath($originalImage)] = true;
-            }
-        }
-    }
-
     protected function normalizeRelativeUploadPath(string $path): string {
         return $this->path->normalizeRelative($path);
     }
@@ -7434,26 +7390,14 @@ class MetricsImplementationService {
         return !empty($attachmentEntry['is_unregistered_image_size']);
     }
 
-    protected function getCurrentSiteRegisteredImageSizeSlugs(): array {
-        $registeredSizes = function_exists('wp_get_registered_image_subsizes')
-            ? wp_get_registered_image_subsizes()
-            : [];
-        $registeredSizeSlugs = [];
-        $sizeSlug = '';
-
-        if (empty($registeredSizes) && function_exists('get_intermediate_image_sizes')) {
-            $registeredSizes = array_fill_keys((array)get_intermediate_image_sizes(), []);
-        }
-
-        foreach (array_keys((array)$registeredSizes) as $sizeSlug) {
-            if (!is_string($sizeSlug) || $sizeSlug === '') {
-                continue;
-            }
-
-            $registeredSizeSlugs[$sizeSlug] = true;
-        }
-
-        return $registeredSizeSlugs;
+    /**
+     * Registered image sizes of the current website, or null if unknown (see
+     * RegisteredImageSizeStore). Null marks no variant as unregistered.
+     *
+     * @return array<string, true>|null
+     */
+    protected function getCurrentSiteRegisteredImageSizeSlugs(): ?array {
+        return (new RegisteredImageSizeStore())->getSlugsForCurrentSite();
     }
 
     protected function getStorageFileTypeLabel(string $relativePath, string $mimeType = ''): string {
@@ -7470,12 +7414,9 @@ class MetricsImplementationService {
         return __('File', 'rrze-multisite-manager');
     }
 
-    protected function buildStorageAnalysisWarnings(?int $differenceBytes, int $actualBytes, array $wordpressStorage, array $scan): array {
+    protected function buildStorageAnalysisWarnings(?int $differenceBytes, int $actualBytes, array $wordpressStorage): array {
         $warnings = [];
         $differencePercent = $actualBytes > 0 && $differenceBytes !== null ? abs($differenceBytes) / $actualBytes : 0.0;
-        $orphanFileCount = (int)($scan['orphan_file_count'] ?? 0);
-        $orphanTotalBytes = (int)($scan['orphan_total_bytes'] ?? 0);
-
         if ($differenceBytes !== null && abs($differenceBytes) >= (50 * MB_IN_BYTES) && $differencePercent >= 0.2) {
             $warnings[] = [
                 'type' => $differenceBytes > 0 ? 'warning' : 'info',
@@ -7493,17 +7434,8 @@ class MetricsImplementationService {
             ];
         }
 
-        if ($orphanFileCount > 0 && $orphanTotalBytes >= (5 * MB_IN_BYTES)) {
-            $warnings[] = [
-                'type' => 'warning',
-                'message' => sprintf(
-                    /* translators: 1: orphan file count, 2: total orphan storage size. */
-                    __('%1$s potentially orphaned files with a total of %2$s were found. These are files in the uploads folder that are currently not referenced by attachment metadata.', 'rrze-multisite-manager'),
-                    number_format_i18n($orphanFileCount),
-                    size_format($orphanTotalBytes)
-                ),
-            ];
-        }
+        // No warning for potentially orphaned files: the storage analysis page
+        // shows them in the key figures and in "What you can do".
 
         if (!empty($wordpressStorage['is_unlimited'])) {
             $warnings[] = [
@@ -7589,6 +7521,50 @@ class MetricsImplementationService {
         return $result;
     }
 
+    /**
+     * One step of a bulk deletion: every entry runs through the checked
+     * single deletion, but the website is switched once and the stored
+     * analysis result is written once at the end instead of once per file.
+     *
+     * @param list<string> $items relative paths ($kind 'file') or attachment IDs ($kind 'attachment')
+     * @return list<array<string, mixed>> results in the order of $items
+     */
+    public function deleteSiteStorageItems(int $siteId, string $kind, array $items): array {
+        $results = [];
+        $item = '';
+
+        if ($siteId <= 0) {
+            return [];
+        }
+
+        switch_to_blog($siteId);
+        $this->deletionStepActive = true;
+        $this->deletionPendingAnalysis = null;
+        $this->deletionPathOwnersCache = [];
+
+        try {
+            foreach ($items as $item) {
+                $results[] = $kind === 'attachment'
+                    ? $this->deleteCurrentSiteUnusedAttachment(absint($item))
+                    : $this->deleteCurrentSiteOrphanFile((string)$item);
+            }
+        } finally {
+            // Written even if a deletion failed midway: files already deleted
+            // must leave the stored result.
+            $this->deletionStepActive = false;
+
+            if ($this->deletionPendingAnalysis !== null) {
+                $this->saveCurrentSiteStorageAnalysisResult($this->deletionPendingAnalysis);
+            }
+
+            $this->deletionPendingAnalysis = null;
+            $this->deletionPathOwnersCache = [];
+            restore_current_blog();
+        }
+
+        return $results;
+    }
+
     protected function searchCurrentSiteFileUsageMatches(string $fileUrl, string $relativePath, int $attachmentId = 0): array {
         global $wpdb;
 
@@ -7605,7 +7581,7 @@ class MetricsImplementationService {
             $contentParams[] = '%' . $wpdb->esc_like($needle) . '%';
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The post types and LIKE conditions are fixed internally; values are bound through $wpdb->prepare().
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- The post types and LIKE conditions are fixed internally; values are bound through $wpdb->prepare().
         $posts = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT ID, post_type, post_title
@@ -7617,6 +7593,7 @@ class MetricsImplementationService {
                 ...array_merge($contentParams, [$this->config->getStorageAnalysisContentUsageMatchesLimit()])
             )
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared
         $results = [];
 
         foreach ($posts as $post) {
@@ -7658,7 +7635,7 @@ class MetricsImplementationService {
         if ($normalizedPath !== '') {
             $attachmentIndex[$normalizedPath] = ['attachment_id' => $attachmentId, 'mime_type' => $mimeType];
             if (is_array($metadata)) {
-                $this->collectAttachmentIndexPathsFromMetadata($attachmentIndex, $attachmentIndex[$normalizedPath], $metadata, $this->getCurrentSiteRegisteredImageSizeSlugs());
+                $this->collectAttachmentIndexPathsFromMetadata($attachmentIndex, $attachmentIndex[$normalizedPath], $metadata, $this->getCurrentSiteRegisteredImageSizeSlugs(), $normalizedPath);
             }
         }
         $candidateEntry = [];
@@ -7779,6 +7756,7 @@ class MetricsImplementationService {
                 continue;
             }
 
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $sizeBytes = max(0, (int)@filesize($absolutePath));
 
             $results[] = [
@@ -7951,11 +7929,12 @@ class MetricsImplementationService {
     protected function deleteCurrentSiteOrphanFile(string $relativePath): array {
         $uploadDir = wp_get_upload_dir();
         $baseDir = is_array($uploadDir) && !empty($uploadDir['basedir']) ? (string)$uploadDir['basedir'] : '';
+        $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
         $normalizedBaseDir = trailingslashit(wp_normalize_path($baseDir));
         $normalizedRelativePath = $this->normalizeRelativeUploadPath($relativePath);
         $targetPath = $normalizedBaseDir . ltrim($normalizedRelativePath, '/');
-        $attachmentIndex = [];
         $sizeBytes = 0;
+        $ownerId = 0;
 
         if ($baseDir === '' || !is_dir($baseDir)) {
             return [
@@ -7987,6 +7966,15 @@ class MetricsImplementationService {
             ];
         }
 
+        // A symbolic link may point outside the uploads directory; it is
+        // never deleted here (checked before is_file(), which follows links).
+        if (is_link($targetPath)) {
+            return [
+                'deleted' => false,
+                'message' => __('This file is a symbolic link and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!is_file($targetPath)) {
             return [
                 'deleted' => false,
@@ -7994,12 +7982,28 @@ class MetricsImplementationService {
             ];
         }
 
-        $attachmentIndex = $this->getCurrentSiteUploadAttachmentIndex();
-
-        if (isset($attachmentIndex[$normalizedRelativePath])) {
+        // A folder on the way may have been replaced by a link since the
+        // analysis; the lexical check above does not notice that.
+        if (!(new UploadPathGuard())->isSafe($baseDir, $normalizedRelativePath)) {
             return [
                 'deleted' => false,
-                'message' => __('This file is still registered as an attachment and must not be deleted here.', 'rrze-multisite-manager'),
+                'message' => __('A folder in the path of this file is a symbolic link or leads outside the uploads directory; the file is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        // Only the media library entries of this directory, not the whole index.
+        $ownerId = (int)($this->getCurrentSiteAttachmentPathOwners($this->getUploadPathDirectory($normalizedRelativePath))[$normalizedRelativePath] ?? 0);
+
+        if ($ownerId > 0) {
+            return [
+                'deleted' => false,
+                'message' => sprintf(
+                    /* translators: 1: title of the media library entry, 2: its ID. */
+                    __('This file belongs to the media library entry “%1$s” (ID %2$s), for example as an image size or additional format, and can only be deleted together with it in the media library.', 'rrze-multisite-manager'),
+                    $this->getAttachmentTitleForMessage($ownerId),
+                    $ownerId
+                ),
+                'owner_attachment_id' => $ownerId,
             ];
         }
 
@@ -8010,16 +8014,30 @@ class MetricsImplementationService {
             ];
         }
 
-        if (!is_writable(dirname($targetPath))) {
+        // The stored analysis may be outdated: a post or page may link the
+        // file by now. Same content search as for media library entries.
+        if (!empty($this->searchCurrentSiteFileUsageMatches(trailingslashit($baseUrl) . $normalizedRelativePath, $normalizedRelativePath, 0))) {
+            return [
+                'deleted' => false,
+                'message' => __('This file is referenced in the content of a post or page and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
+        if (!wp_is_writable(dirname($targetPath))) {
             return [
                 'deleted' => false,
                 'message' => __('The upload directory is not writable.', 'rrze-multisite-manager'),
             ];
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
         $sizeBytes = max(0, (int)@filesize($targetPath));
+        // WordPress's file deletion (filter wp_delete_file) instead of unlink();
+        // its return value is not reliable in all versions, so check the file.
+        wp_delete_file($targetPath);
+        clearstatcache(true, $targetPath);
 
-        if (!@unlink($targetPath)) {
+        if (file_exists($targetPath)) {
             return [
                 'deleted' => false,
                 'message' => __('The file could not be deleted.', 'rrze-multisite-manager'),
@@ -8037,12 +8055,13 @@ class MetricsImplementationService {
 
     /**
      * Only files from the completed reference analysis may be deleted outside
-     * of WordPress's attachment deletion workflow. This avoids an expensive
-     * full content search for every selected file while keeping the request
-     * restricted to paths the analysis has already cleared.
+     * of WordPress's attachment deletion workflow. Before deleting, the
+     * content of posts and pages is searched again for the file
+     * (deleteCurrentSiteOrphanFile()); the other places the analysis checks
+     * (widgets, templates, selected meta fields) are not searched again.
      */
     protected function isCurrentSiteOrphanFileClearedForDeletion(string $relativePath): bool {
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
         $normalizedRelativePath = $this->normalizeRelativeUploadPath($relativePath);
         $entries = [];
         $entry = [];
@@ -8072,7 +8091,7 @@ class MetricsImplementationService {
     }
 
     protected function removeCurrentSiteOrphanFileFromAnalysis(string $relativePath, int $sizeBytes): void {
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
 
         if (!is_array($analysis) || empty($analysis)) {
             return;
@@ -8089,7 +8108,7 @@ class MetricsImplementationService {
         $analysis['combined_flagged_file_count'] = max(0, (int)($analysis['combined_flagged_file_count'] ?? 0) - 1);
         $analysis['combined_flagged_total_bytes'] = max(0, (int)($analysis['combined_flagged_total_bytes'] ?? 0) - max(0, $sizeBytes));
         $analysis['combined_flagged_total_label'] = $this->formatStorageAnalysisSize((int)$analysis['combined_flagged_total_bytes']);
-        $this->saveCurrentSiteStorageAnalysisResult($analysis);
+        $this->storeCurrentSiteStorageAnalysisAfterDeletion($analysis);
     }
 
     protected function deleteCurrentSiteUnusedAttachment(int $attachmentId): array {
@@ -8099,6 +8118,8 @@ class MetricsImplementationService {
         $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
         $normalizedPath = '';
         $fileUrl = '';
+        $metadata = [];
+        $leftovers = [];
 
         if (!$attachment instanceof \WP_Post || $attachment->post_type !== 'attachment') {
             return [
@@ -8143,6 +8164,13 @@ class MetricsImplementationService {
             ];
         }
 
+        if (isset($this->getCurrentSiteIdentityImageIds()[$attachmentId])) {
+            return [
+                'deleted' => false,
+                'message' => __('This media library entry is used as site icon or logo, or is the original of a cropped site icon or logo, and is therefore not deleted.', 'rrze-multisite-manager'),
+            ];
+        }
+
         if (!empty($this->searchCurrentSiteFileUsageMatches($fileUrl, $normalizedPath, $attachmentId))) {
             return [
                 'deleted' => false,
@@ -8151,6 +8179,9 @@ class MetricsImplementationService {
         }
 
         $moveToTrash = $this->isMediaTrashEnabled();
+        // Read before deleting: afterwards the metadata is gone.
+        $metadata = get_post_meta($attachmentId, '_wp_attachment_metadata', true);
+        $metadata = is_array($metadata) ? $metadata : [];
 
         if (!wp_delete_attachment($attachmentId, !$moveToTrash)) {
             return [
@@ -8160,14 +8191,190 @@ class MetricsImplementationService {
         }
 
         $this->removeCurrentSiteUnusedAttachmentFromAnalysis($attachmentId, $attachment);
+        // In the trash the files stay until the entry is deleted for good.
+        $leftovers = $moveToTrash ? ['removed' => [], 'kept' => []] : $this->deleteCurrentSiteAttachmentLeftoverFiles($attachmentId, $normalizedPath, $metadata);
 
         return [
             'deleted' => true,
-            'message' => $moveToTrash
+            'message' => ($moveToTrash
                 ? __('The media library entry has been moved to the trash.', 'rrze-multisite-manager')
-                : __('The media library entry has been deleted.', 'rrze-multisite-manager'),
+                : __('The media library entry has been deleted.', 'rrze-multisite-manager')) . $this->getLeftoverFilesMessage($leftovers),
             'path' => $normalizedPath,
+            'leftovers_removed' => $leftovers['removed'],
+            'leftovers_kept' => $leftovers['kept'],
         ];
+    }
+
+    /**
+     * Removes image files of a just deleted media library entry that its
+     * metadata did not list (see AttachmentLeftoverFiles). A file is kept if
+     * another entry owns it, it is a symbolic link or content references it.
+     *
+     * @param array<string, mixed> $metadata
+     * @return array{removed: list<string>, kept: list<array{path: string, message: string}>}
+     */
+    protected function deleteCurrentSiteAttachmentLeftoverFiles(int $attachmentId, string $normalizedPath, array $metadata): array {
+        $finder = new AttachmentLeftoverFiles();
+        $uploadDir = wp_get_upload_dir();
+        $baseDir = is_array($uploadDir) ? wp_normalize_path((string)($uploadDir['basedir'] ?? '')) : '';
+        $baseUrl = is_array($uploadDir) ? (string)($uploadDir['baseurl'] ?? '') : '';
+        $relativeDir = dirname($normalizedPath);
+        $result = ['removed' => [], 'kept' => []];
+        $owned = [];
+        $candidate = '';
+        $absolute = '';
+        $size = 0;
+
+        $relativeDir = ($relativeDir === '.' || $relativeDir === '/') ? '' : $relativeDir;
+
+        // No search in a directory reached through a link (see deleteCurrentSiteOrphanFile()).
+        if ($baseDir === '' || !(new UploadPathGuard())->isSafe($baseDir, $relativeDir)) {
+            return $result;
+        }
+
+        foreach ($finder->findCandidates(untrailingslashit($baseDir) . ($relativeDir !== '' ? '/' . $relativeDir : ''), $relativeDir, $finder->getBaseName($normalizedPath, $metadata)) as $candidate) {
+            if ($owned === []) {
+                $owned = $this->getCurrentSiteAttachmentOwnedPathsInDirectory($relativeDir, $attachmentId);
+            }
+
+            $absolute = trailingslashit($baseDir) . $candidate;
+
+            if (isset($owned[$candidate])) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('belongs to another media library entry', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            if (is_link($absolute)) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('is a symbolic link', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            if (!empty($this->searchCurrentSiteFileUsageMatches(trailingslashit($baseUrl) . $candidate, $candidate, 0))) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('is referenced in the content of a post or page', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            $size = is_file($absolute) ? (int)filesize($absolute) : 0;
+            wp_delete_file($absolute);
+            clearstatcache(true, $absolute);
+
+            if (file_exists($absolute)) {
+                $result['kept'][] = ['path' => $candidate, 'message' => __('could not be deleted', 'rrze-multisite-manager')];
+                continue;
+            }
+
+            $result['removed'][] = $candidate;
+            // The analysis counted these files as files without media library entry.
+            $this->removeCurrentSiteOrphanFileFromAnalysis($candidate, $size);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Paths owned by the other media library entries whose file lies in the
+     * directory.
+     *
+     * @return array<string, true>
+     */
+    protected function getCurrentSiteAttachmentOwnedPathsInDirectory(string $relativeDir, int $excludeAttachmentId): array {
+        $owned = ['' => true];
+        $path = '';
+        $ownerId = 0;
+
+        foreach ($this->getCurrentSiteAttachmentPathOwners($relativeDir) as $path => $ownerId) {
+            if ($ownerId !== $excludeAttachmentId) {
+                $owned[$path] = true;
+            }
+        }
+
+        return $owned;
+    }
+
+    /**
+     * Files of the media library entries whose attached file lies in the
+     * directory (or below it; a superset does no harm): attached file,
+     * original image, sizes and additional formats. One query per directory
+     * instead of the whole attachment index; cached for one deletion step.
+     *
+     * @return array<string, int> path => attachment ID
+     */
+    protected function getCurrentSiteAttachmentPathOwners(string $relativeDir): array {
+        global $wpdb;
+
+        $finder = new AttachmentLeftoverFiles();
+        $owners = [];
+        $rows = [];
+        $row = null;
+        $metadata = [];
+        $path = '';
+
+        if ($this->deletionStepActive && isset($this->deletionPathOwnersCache[$relativeDir])) {
+            return $this->deletionPathOwnersCache[$relativeDir];
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One directory, checked immediately before deleting; values are bound through $wpdb->prepare().
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT pm_file.post_id, pm_file.meta_value AS attached_file, pm_meta.meta_value AS attachment_metadata
+                FROM {$wpdb->postmeta} pm_file
+                INNER JOIN {$wpdb->posts} p
+                    ON p.ID = pm_file.post_id AND p.post_type = 'attachment'
+                LEFT JOIN {$wpdb->postmeta} pm_meta
+                    ON pm_meta.post_id = pm_file.post_id AND pm_meta.meta_key = '_wp_attachment_metadata'
+                WHERE pm_file.meta_key = '_wp_attached_file'
+                AND pm_file.meta_value LIKE %s",
+                ($relativeDir !== '' ? $wpdb->esc_like($relativeDir . '/') : '') . '%'
+            )
+        );
+
+        foreach ((array)$rows as $row) {
+            $metadata = $this->serializedValue->decode($row->attachment_metadata ?? '')['value'];
+
+            foreach (array_keys($finder->getOwnedPaths($this->normalizeRelativeUploadPath((string)($row->attached_file ?? '')), is_array($metadata) ? $metadata : [])) as $path) {
+                $owners[(string)$path] = (int)($row->post_id ?? 0);
+            }
+        }
+
+        if ($this->deletionStepActive) {
+            $this->deletionPathOwnersCache[$relativeDir] = $owners;
+        }
+
+        return $owners;
+    }
+
+    protected function getAttachmentTitleForMessage(int $attachmentId): string {
+        $title = trim(wp_strip_all_tags((string)get_the_title($attachmentId)));
+
+        return $title !== '' ? $title : __('(no title)', 'rrze-multisite-manager');
+    }
+
+    protected function getUploadPathDirectory(string $relativePath): string {
+        $dir = dirname($relativePath);
+
+        return ($dir === '.' || $dir === '/') ? '' : $dir;
+    }
+
+    /** @param array{removed: list<string>, kept: list<array{path: string, message: string}>} $leftovers */
+    protected function getLeftoverFilesMessage(array $leftovers): string {
+        $message = '';
+        $count = count($leftovers['removed']);
+        $removedText = '';
+        $keptText = '';
+
+        if ($count > 0) {
+            /* translators: %s: number of removed image files. */
+            $removedText = _n('%s further image file that the media library entry did not list was removed.', '%s further image files that the media library entry did not list were removed.', $count, 'rrze-multisite-manager');
+            $message .= ' ' . sprintf($removedText, number_format_i18n($count));
+        }
+
+        if (!empty($leftovers['kept'])) {
+            /* translators: %s: number of image files that were kept. */
+            $keptText = _n('%s further image file was kept.', '%s further image files were kept.', count($leftovers['kept']), 'rrze-multisite-manager');
+            $message .= ' ' . sprintf($keptText, number_format_i18n(count($leftovers['kept'])));
+        }
+
+        return $message;
     }
 
     /**
@@ -8192,7 +8399,22 @@ class MetricsImplementationService {
     }
 
     protected function getCurrentSiteStorageAnalysisForDeletion(): mixed {
-        return $this->storageAnalysisResults->getCurrentResult();
+        return $this->deletionPendingAnalysis ?? $this->storageAnalysisResults->getCurrentResult();
+    }
+
+    /**
+     * Writes an updated result after a deletion; during a deletion step only
+     * in memory, written once by deleteSiteStorageItems().
+     *
+     * @param array<string, mixed> $analysis
+     */
+    protected function storeCurrentSiteStorageAnalysisAfterDeletion(array $analysis): void {
+        if ($this->deletionStepActive) {
+            $this->deletionPendingAnalysis = $analysis;
+            return;
+        }
+
+        $this->saveCurrentSiteStorageAnalysisResult($analysis);
     }
 
     protected function isCurrentSiteAttachmentUsedAsFeaturedImage(int $attachmentId): bool {
@@ -8229,7 +8451,7 @@ class MetricsImplementationService {
             return;
         }
 
-        $analysis = $this->storageAnalysisResults->getCurrentResult();
+        $analysis = $this->getCurrentSiteStorageAnalysisForDeletion();
 
         if (!is_array($analysis) || empty($analysis)) {
             return;
@@ -8275,7 +8497,7 @@ class MetricsImplementationService {
 
         $attachmentStats['media_types'] = $mediaTypes;
         $analysis['attachment_stats'] = $attachmentStats;
-        $this->saveCurrentSiteStorageAnalysisResult($analysis);
+        $this->storeCurrentSiteStorageAnalysisAfterDeletion($analysis);
     }
 
     protected function buildFileUsageSearchNeedles(string $fileUrl, string $relativePath, int $attachmentId = 0): array {
@@ -8443,7 +8665,9 @@ class MetricsImplementationService {
                 continue;
             }
 
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $sizeBytes = (int)@filesize($absolutePath);
+            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
             $modifiedTimestamp = (int)@filemtime($absolutePath);
 
             $results[] = [
@@ -8506,7 +8730,7 @@ class MetricsImplementationService {
         $topLevelDirectoryStats[$topLevelKey]['file_count']++;
     }
 
-    protected function pushLargestFileEntry(array &$largestFiles, array $entry, int $limit = self::STORAGE_LARGEST_FILES_LIMIT): void {
+    protected function pushLargestFileEntry(array &$largestFiles, array $entry, int $limit = Config::STORAGE_LARGEST_FILES_LIMIT): void {
         $largestFiles[] = $entry;
         usort($largestFiles, [self::class, 'compareStorageEntries']);
         $largestFiles = array_slice($largestFiles, 0, max(1, $limit));
@@ -8629,7 +8853,7 @@ class MetricsImplementationService {
         $isTruncated = false;
 
         if (!empty($whereData['where'])) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Group-filtered option inspection is cached per site and group.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Group-filtered option inspection is cached per site and group. Only fixed identifiers and generated placeholder lists are interpolated.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT option_name, autoload, OCTET_LENGTH(option_value) AS value_bytes,
@@ -8638,9 +8862,10 @@ class MetricsImplementationService {
                     WHERE " . (string)$whereData['where'] . '
                     ORDER BY option_name ASC
                     LIMIT %d',
-                    ...array_merge([self::DETAIL_OPTION_VALUE_MAX_BYTES], (array)($whereData['params'] ?? []), [$limit])
+                    ...array_merge([Config::DETAIL_OPTION_VALUE_MAX_BYTES], (array)($whereData['params'] ?? []), [$limit])
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The detail view returns only bounded values, preventing large option payloads from entering PHP or its cache.
             $rows = $wpdb->get_results(
@@ -8650,7 +8875,7 @@ class MetricsImplementationService {
                 FROM {$wpdb->options}
                     ORDER BY option_name ASC
                     LIMIT %d",
-                    self::DETAIL_OPTION_VALUE_MAX_BYTES,
+                    Config::DETAIL_OPTION_VALUE_MAX_BYTES,
                     $limit
                 )
             );
@@ -8668,7 +8893,7 @@ class MetricsImplementationService {
             }
 
             $valueBytes = max(0, (int)($row->value_bytes ?? 0));
-            $isValueTooLarge = $valueBytes > self::DETAIL_OPTION_VALUE_MAX_BYTES;
+            $isValueTooLarge = $valueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES;
             $rawValue = !$isValueTooLarge && is_string($row->option_value ?? null) ? (string)$row->option_value : '';
             $options[] = [
                 'name' => $optionName,
@@ -8774,7 +8999,7 @@ class MetricsImplementationService {
     }
 
     protected function getDetailSectionMaxRows(): int {
-        return self::DETAIL_SECTION_MAX_ROWS;
+        return Config::DETAIL_SECTION_MAX_ROWS;
     }
 
     public function deleteSiteOption(int $siteId, string $optionName): bool {
@@ -8825,8 +9050,11 @@ class MetricsImplementationService {
             return null;
         }
 
-        if (is_serialized($rawValue) && preg_match('/^(O|C):\\d+:/', trim($rawValue)) !== 1) {
-            $decodedValue = @unserialize($rawValue, ['allowed_classes' => false]);
+        // The raw value is already loaded in full, so the size limit is its own length.
+        $decodedValue = $this->serializedValue->decode($rawValue, strlen($rawValue));
+
+        if ($decodedValue['serialized'] && $decodedValue['valid']) {
+            $decodedValue = $decodedValue['value'];
 
             if (is_array($decodedValue)) {
                 $jsonValue = wp_json_encode(
@@ -8874,7 +9102,7 @@ class MetricsImplementationService {
             )
         );
 
-        if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > self::DETAIL_OPTION_VALUE_MAX_BYTES) {
+        if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES) {
             restore_current_blog();
             return false;
         }
@@ -8992,7 +9220,7 @@ class MetricsImplementationService {
         $whereData = $this->getOptionGroupWhereData($groupKey);
 
         if (!empty($whereData['where'])) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group selection is a targeted admin delete action.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Option group selection is a targeted admin delete action. Only fixed identifiers and generated placeholder lists are interpolated.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT option_name
@@ -9002,6 +9230,7 @@ class MetricsImplementationService {
                     ...((array)($whereData['params'] ?? []))
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         } else {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group fallback selection is a targeted admin delete action.
             $rows = $wpdb->get_results(
@@ -9464,63 +9693,6 @@ class MetricsImplementationService {
         return $results;
     }
 
-    protected function getProblemSites(array $sites): array {
-        $results = [];
-        $site = [];
-        $status = '';
-
-        foreach ($sites as $site) {
-            $status = (string)($site['operational_status'] ?? '');
-
-            if (in_array($status, ['provisioning', 'dns_missing', 'unreachable'], true)) {
-                $results[] = $site;
-            }
-        }
-
-        return $results;
-    }
-
-    protected function getNewMonitoringAlerts(array $sites): array {
-        $results = [];
-        $site = [];
-        $previousRun = (string)get_site_option('rrze_msm_monitoring_previous_run', '');
-        $previousRunTimestamp = 0;
-        $changedTimestamp = 0;
-        $status = '';
-
-        if ($previousRun === '' || $previousRun === '0000-00-00 00:00:00') {
-            return [];
-        }
-
-        $previousRunTimestamp = (int)strtotime($previousRun . ' GMT');
-
-        if ($previousRunTimestamp <= 0) {
-            return [];
-        }
-
-        foreach ($sites as $site) {
-            $status = (string)($site['operational_status'] ?? '');
-
-            if (!in_array($status, ['dns_missing', 'unreachable'], true)) {
-                continue;
-            }
-
-            if ((string)($site['operational_status_source'] ?? '') !== 'auto') {
-                continue;
-            }
-
-            $changedTimestamp = (int)strtotime((string)($site['operational_status_changed_at'] ?? '') . ' GMT');
-
-            if ($changedTimestamp <= $previousRunTimestamp) {
-                continue;
-            }
-
-            $results[] = $site;
-        }
-
-        return $results;
-    }
-
     protected function countLocallyUsedPlugins(array $pluginStats): int {
         $count = 0;
         $plugin = [];
@@ -9632,32 +9804,6 @@ class MetricsImplementationService {
         }
 
         return (int)$right['site_count'] <=> (int)$left['site_count'];
-    }
-
-    protected function compareSitesByActivity(array $left, array $right): int {
-        if ((int)$left['last_updated_timestamp'] === (int)$right['last_updated_timestamp']) {
-            return strcmp((string)$left['name'], (string)$right['name']);
-        }
-
-        return (int)$right['last_updated_timestamp'] <=> (int)$left['last_updated_timestamp'];
-    }
-
-    protected function sortFormattedSitesByActivity(array $sites, string $direction): array {
-        $results = array_values($sites);
-        $thresholdTimestamp = $this->getInactiveThresholdTimestamp();
-        $site = [];
-
-        usort($results, [$this, 'compareSitesByActivity']);
-
-        if ($direction === 'ASC') {
-            $results = array_reverse($results);
-        }
-
-        foreach ($results as $index => $site) {
-            $results[$index]['highlight_inactive'] = ((int)($site['last_updated_timestamp'] ?? 0) > 0 && (int)($site['last_updated_timestamp'] ?? 0) <= $thresholdTimestamp);
-        }
-
-        return $results;
     }
 
     protected static function compareDetailedPlugins(array $left, array $right): int {
@@ -9801,22 +9947,15 @@ class MetricsImplementationService {
             'status_distribution',
             'operational_status_distribution',
             'network_storage_usage',
-            'recent_sites',
             'site_overview',
             'archived_sites',
-            'blocked_sites',
             'deleted_sites',
-            'problem_sites',
-            'new_monitoring_alerts',
             'provisioning_sites',
             'dns_missing_sites',
             'unreachable_sites',
             'themes',
-            'theme_usage',
             'editor_usage',
             'plugin_usage',
-            'recently_updated_sites',
-            'inactive_sites',
         ];
         $key = '';
 
@@ -9872,23 +10011,15 @@ class MetricsImplementationService {
             'status_distribution' => [],
             'operational_status_distribution' => [],
             'network_storage_usage' => [],
-            'recent_sites' => [],
             'site_overview' => [],
             'archived_sites' => [],
-            'blocked_sites' => [],
             'deleted_sites' => [],
-            'problem_sites' => [],
-            'new_monitoring_alerts' => [],
             'provisioning_sites' => [],
             'dns_missing_sites' => [],
             'unreachable_sites' => [],
             'themes' => [],
-            'theme_usage' => [],
             'editor_usage' => [],
             'plugin_usage' => [],
-            'inactive_themes' => [],
-            'recently_updated_sites' => [],
-            'inactive_sites' => [],
         ];
     }
 
@@ -10003,7 +10134,7 @@ class MetricsImplementationService {
         }
 
         wp_schedule_single_event(
-            time() + self::DASHBOARD_LOCK_TTL,
+            time() + Config::DASHBOARD_METRICS_LOCK_TTL,
             self::DASHBOARD_COMPOSITION_WATCHDOG_HOOK,
             $args
         );
@@ -10449,7 +10580,7 @@ class MetricsImplementationService {
     }
 
     protected function isDashboardRefreshStale(bool $isRunning, int $batchTotal, int $checkedSites, int $nextRunTimestamp, int $currentDurationSeconds): bool {
-        if ($isRunning && $currentDurationSeconds > (self::DASHBOARD_LOCK_TTL + 120)) {
+        if ($isRunning && $currentDurationSeconds > (Config::DASHBOARD_METRICS_LOCK_TTL + 120)) {
             return true;
         }
 
@@ -10471,7 +10602,7 @@ class MetricsImplementationService {
     }
 
     protected function getDetailCacheTtl(): int {
-        return self::DETAIL_CACHE_TTL;
+        return Config::DETAIL_CACHE_TTL;
     }
 
     protected function getSiteDetailsCacheKey(int $siteId, array $load = []): string {
@@ -10862,7 +10993,7 @@ class MetricsImplementationService {
     }
 
     protected function getDashboardActiveSitePreviewLimit(): int {
-        return self::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
+        return Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
     }
 
     protected function getDashboardSiteCount(): int {
@@ -11029,13 +11160,13 @@ class MetricsImplementationService {
                 'label' => __('Classic Editor', 'rrze-multisite-manager'),
                 'value' => $classicSites,
                 'percent' => (int)round(($classicSites / $totalSites) * 100),
-                'accent' => 'warning',
+                'accent' => 'series-2',
             ],
             [
                 'label' => __('Block Editor', 'rrze-multisite-manager'),
                 'value' => $blockSites,
                 'percent' => (int)round(($blockSites / $totalSites) * 100),
-                'accent' => 'info',
+                'accent' => 'series-1',
             ],
         ];
     }
@@ -11056,20 +11187,8 @@ class MetricsImplementationService {
         return 10;
     }
 
-    protected function getInactiveHighlightMonths(): int {
-        if ($this->settings instanceof Settings) {
-            return max(1, (int)$this->settings->getOption('dashboard', 'inactive_highlight_months', 6));
-        }
-
-        return 6;
-    }
-
-    protected function getInactiveThresholdTimestamp(): int {
-        return strtotime('-' . $this->getInactiveHighlightMonths() . ' months');
-    }
-
     protected function getSiteTableMaxRows(): int {
-        return self::SITE_TABLE_MAX_ROWS;
+        return Config::SITE_TABLE_MAX_ROWS;
     }
 
     protected function parseDateToTimestamp(string $dateValue, bool $isGmt = false): int {

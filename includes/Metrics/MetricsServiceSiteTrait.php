@@ -285,27 +285,6 @@ trait MetricsServiceSiteTrait {
         return $rows;
     }
 
-    protected function getRecentSites(): array {
-        $sites = get_sites([
-            'number' => $this->getSiteTableMaxRows(),
-            'orderby' => 'registered',
-            'order' => 'DESC',
-        ]);
-
-        return $this->formatSites($sites);
-    }
-
-    protected function getSitesByFlag(string $flag, int $value): array {
-        $sites = get_sites([
-            'number' => $this->getSiteTableMaxRows(),
-            'orderby' => 'registered',
-            'order' => 'DESC',
-            $flag => $value,
-        ]);
-
-        return $this->formatSites($sites);
-    }
-
     protected function filterFormattedSitesByFlag(array $sites, string $flagKey): array {
         $results = [];
         $site = [];
@@ -325,13 +304,4 @@ trait MetricsServiceSiteTrait {
         return array_slice($results, 0, $this->getSiteTableMaxRows());
     }
 
-    protected function getRecentlyUpdatedSites(): array {
-        $sites = $this->getSitesSortedByActivity('DESC');
-        return array_slice($sites, 0, $this->getSiteTableMaxRows());
-    }
-
-    protected function getInactiveSites(): array {
-        $sites = $this->getSitesSortedByActivity('ASC');
-        return array_slice($sites, 0, $this->getSiteTableMaxRows());
-    }
 }

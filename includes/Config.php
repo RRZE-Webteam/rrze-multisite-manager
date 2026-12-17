@@ -10,6 +10,27 @@ class Config {
     // typical PHP-FPM pool and max_connections sizes.
     public const DEFAULT_MAX_CONCURRENT_WORKERS = 3;
     public const MAX_CONCURRENT_WORKERS_LIMIT = 16;
+    // Storage analyses and temporary media indexes per task type (individual,
+    // small/medium/large batch) at the same time; the shared limit
+    // max_concurrent_workers also applies. Fixed since 1.4.15-36 (formerly
+    // the setting storage_analysis_max_concurrent_runs, 4–8).
+    public const STORAGE_ANALYSIS_CONCURRENT_RUNS = 4;
+    // Soft time budget of one storage-analysis slice (one Cron request) in
+    // seconds; afterwards the slice saves its state and the next Cron request
+    // continues. 60 s for shared batches and individual tasks (until
+    // 1.4.15-36: 5 s for both; until 1.4.15-49: 20 s in shared batches, raised
+    // after the log of 15.12.2026 showed medium-batch slices ending on time).
+    public const STORAGE_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS = 60;
+    public const STORAGE_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS = 60;
+    // Memory brake of one storage-analysis slice: the slice yields once its
+    // allocated memory grew by this much (minus the safety margin), or reaches
+    // 70 % of memory_limit. With memory_limit -1 in the Cron CLI the growth cap
+    // is the only bound. Until 1.4.15-48: 32 MB with 16 MB margin, which
+    // stopped medium-batch slices after about 4 s (log 15.12.2026).
+    public const STORAGE_ANALYSIS_SLICE_MEMORY_GROWTH_MB = 256;
+    public const STORAGE_ANALYSIS_SLICE_MEMORY_MARGIN_MB = 16;
+    // Slots scanned for reservations, including those of the former
+    // setting's upper limit, so that old reservations are still cleaned up.
     public const STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS = 8;
     // The "Plugin" column of the shortcode results is hidden while
     // KNOWN_SHORTCODES only lists WordPress Core and cannot be edited.
@@ -64,6 +85,41 @@ class Config {
         'ink_dark' => '#1e1e1e',
         'ink_light' => '#ffffff',
     ];
+    // Categorical colours of the dashboard pie charts for categories without
+    // a status meaning (theme usage, plugin usage distribution, editor usage).
+    // Ranked distributions take the slots in order of size; editor usage
+    // names its slot per entity (series-1 Block Editor, series-2 Classic
+    // Editor). Never cycled: categories beyond the eighth slot are added to
+    // "Other". Light: the eight-slot palette of the network storage widget
+    // (dataviz validator, white surface, adjacent pairs: CVD ΔE >= 9.1,
+    // normal vision >= 19.6; yellow, aqua and pink below 3:1, relieved by
+    // legend and slice percentages). Dark: the same hues stepped for the
+    // black surface (reference palette of the dataviz skill; validator on
+    // #000000: CVD ΔE >= 10.1, normal vision >= 21.1, all >= 3:1), because
+    // the light yellow and pink leave the lightness band on black.
+    // Validated 16.12.2026.
+    public const CATEGORY_CHART_COLORS = [
+        'light' => ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+        'dark' => ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+    ];
+    // Ring charts "Monitoring storage analyses" and "Monitoring shortcodes and
+    // blocks": how the active websites are scheduled. The three shared
+    // batches are ordered by size and use the sequential blue scale of the
+    // design system (light: small = light, large = dark; dark mode reversed,
+    // because the dark steps disappear on black). Individual schedules get a
+    // categorical aqua, websites without a schedule keep the danger red.
+    // Dataviz validator 16.12.2026: the scale passes the ordinal checks
+    // (monotone, steps >= 0.06, one hue) on white and black; the neighbours
+    // large batch / individual / none / small batch pass CVD (>= 8.3 light,
+    // >= 9.3 dark) and normal vision (>= 20.7); aqua is below 3:1 on white,
+    // relieved by legend and slice percentages.
+    public const MONITORING_ASSIGNMENT_COLORS = [
+        'small-batch' => ['light' => '#4394e5', 'dark' => '#0066cc'],
+        'medium-batch' => ['light' => '#0066cc', 'dark' => '#4394e5'],
+        'large-batch' => ['light' => '#003366', 'dark' => '#92c5f9'],
+        'site' => ['light' => '#1baf7a', 'dark' => '#00a888'],
+        'unassigned' => ['light' => '#dc3545', 'dark' => '#dc3545'],
+    ];
     public const STORAGE_CHART_COLORS = [
         'network_sites' => ['#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
         'system_categories' => [
@@ -100,6 +156,22 @@ class Config {
     public const NETWORK_STORAGE_SITE_SHARE_THRESHOLD = 0.05;
     // Longest website URL in the legend of the network storage ring.
     public const NETWORK_STORAGE_URL_MAX_LENGTH = 40;
+    // Default of the network setting "Editor access" (monitoring option
+    // local_analysis_editor_access): editors (upload_files and
+    // edit_others_posts) reach the storage analysis and the shortcode/block
+    // analysis of their website under Tools, see only media library
+    // categories, delete only attachments they may delete (delete_post) and
+    // only read the shortcode/block results. Released 15.12.2026 (task 1.1.5).
+    public const LOCAL_ANALYSIS_EDITOR_ACCESS = true;
+    // Storage analysis page: number of rows in the overview widgets
+    // (largest folders, largest files).
+    public const STORAGE_OVERVIEW_TOP_ROWS = 5;
+    // Longest list of the site table widgets (archived, blocked, deleted,
+    // recent, recently updated, inactive websites); the table pages through
+    // it on the server.
+    public const SITE_TABLE_MAX_ROWS = 100;
+    // Default of the dashboard setting "Months until inactivity highlight".
+    public const INACTIVE_HIGHLIGHT_MONTHS = 6;
     // Ranked bar widgets (design system RankedBars): number of websites
     // shown, and the longest website URL as name (in characters); longer
     // URLs are shortened in the middle.
@@ -122,6 +194,16 @@ class Config {
         'pages' => ['light' => '#4394e5', 'dark' => '#4394e5'],
         'posts' => ['light' => '#63993d', 'dark' => '#63993d'],
         'media' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+    ];
+    // Segments of the "Media library by type" bars on the storage analysis
+    // page, in fixed order: rest (in use or not checked), media library files
+    // without detected use ("Use unclear"), image sizes no longer used ("No
+    // use found"). Same validated series as METRICS_HISTORY_CHART_COLORS
+    // (blue, violet with light violet in dark mode, brown).
+    public const STORAGE_MEDIA_TYPE_SEGMENT_COLORS = [
+        'rest' => ['light' => '#4394e5', 'dark' => '#4394e5'],
+        'unclear' => ['light' => '#5e40be', 'dark' => '#c9bdf2'],
+        'unused' => ['light' => '#9e4a06', 'dark' => '#9e4a06'],
     ];
     // Widths of the dashboard widgets: key => columns of the 12-column grid.
     // Each widget names the widths it can be shown in
@@ -156,6 +238,29 @@ class Config {
     public const OVERDUE_CRON_EVENTS_MAX_ROWS = 50;
     public const OVERDUE_CRON_EVENTS_SITE_BATCH = 50;
     public const OVERDUE_CRON_EVENTS_CACHE_SECONDS = 300;
+    // The widgets "Running processes" and "Waiting processes" list at most
+    // this many rows each; further rows are only counted.
+    public const PROCESS_ACTIVITY_MAX_ROWS = 30;
+    // Bulk deletion on the storage analysis page: entries per AJAX step (each
+    // runs the full check of the single deletion), and after how many days
+    // an analysis counts as outdated, so that "select all matches" is locked
+    // until the next analysis (selecting single rows stays possible).
+    public const STORAGE_BULK_DELETE_STEP_SIZE = 25;
+    public const STORAGE_ANALYSIS_STALE_DAYS = 14;
+    // Plugin deletion (uninstall.php) removes all central MSM data: tables,
+    // network options and site transients, site meta and user meta. Kept are
+    // the manual website status records (archived/deleted/spam since, status
+    // note, editing user, monitoring note) listed here, and the options in the
+    // options table of each website (see doc/runtime-state.md, "Plugin
+    // deletion"); those are removed beforehand with the full data cleanup.
+    public const UNINSTALL_RETAINED_SITE_META = [
+        'rrze_msm_archived_at',
+        'rrze_msm_deleted_at',
+        'rrze_msm_spam_at',
+        'rrze_msm_status_note',
+        'rrze_msm_status_user_id',
+        'rrze_msm_monitoring_note',
+    ];
     // Share of the statistics cycle (daily, weekly, monthly) by which the
     // last dashboard run may come early and still become a new statistic
     // row; 0.25 = six hours with the daily cycle. At most 0.5.
@@ -259,6 +364,123 @@ class Config {
             '*.log.gz',
         ],
     ];
+
+    // Limits, time limits and step sizes of the background processes and
+    // caches (moved from the classes, 16.12.2026). Byte values are raw bytes.
+    // Safety bound only: the time and memory budgets normally stop a slice; this bounds zero-cost loops.
+    public const STORAGE_ANALYSIS_MAX_BATCHES_PER_REQUEST = 1000;
+    // Seconds after which a network run slot of the storage analysis without refresh counts as free.
+    public const STORAGE_ANALYSIS_REQUEST_LOCK_TTL = 120;
+    // Seconds a storage analysis waits for a free resource slot (one day plus five minutes).
+    public const STORAGE_ANALYSIS_RESOURCE_WAIT_TIMEOUT = 86700;
+    // Posts per slice of the shortcode and block analysis. A database checkpoint is written after every slice; the request and finding-byte budgets remain the hard limits for large websites.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE = 50;
+    // Slices per request in shared batches.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_MAX_SLICES_PER_REQUEST = 12;
+    // Slices per request in individual schedules.
+    public const SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_MAX_SLICES_PER_REQUEST = 20;
+    // Time budget of one request in shared batches.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS = 20;
+    // Time budget of one request in individual schedules.
+    public const SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS = 60;
+    // Delay before the next request of a running analysis.
+    public const SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS = 5;
+    // A batch run without progress for this long (two hours) counts as stale.
+    public const SHORTCODE_BLOCK_ANALYSIS_BATCH_RUN_STALE_AFTER_SECONDS = 7200;
+    // Cumulative stored finding payload per phase (4 MiB). Sized so that the configurable entry limit (up to 5,000) remains the effective bound.
+    public const SHORTCODE_BLOCK_ANALYSIS_RESULT_MAX_BYTES = 4194304;
+    // Sources listed as omitted at most.
+    public const SHORTCODE_BLOCK_ANALYSIS_OMITTED_SOURCE_LIMIT = 10;
+    // Seconds the monitoring run lock is held.
+    public const MONITORING_LOCK_TTL = 900;
+    // Monitoring history entries kept per website.
+    public const MONITORING_MAX_SITE_HISTORY_ENTRIES = 10;
+    // Events kept per kind in the monitoring run state.
+    public const MONITORING_MAX_RUN_EVENT_ENTRIES = 12;
+    // A DNS lookup starts only with at least this much request time left.
+    public const MONITORING_DNS_LOOKUP_MINIMUM_REMAINING_SECONDS = 5;
+    // Stored storage analysis result per website (2 MiB).
+    public const STORAGE_ANALYSIS_RESULT_MAX_BYTES = 2097152;
+    // Stored media metadata result per website (2 MiB).
+    public const MEDIA_METADATA_RESULT_MAX_BYTES = 2097152;
+    // Result metadata (16 KiB).
+    public const STORAGE_ANALYSIS_RESULT_META_MAX_BYTES = 16384;
+    // Attachment index of one analysis (32 MiB).
+    public const STORAGE_ANALYSIS_INDEX_MAX_BYTES = 33554432;
+    // One hash bucket of the attachment index (128 KiB).
+    public const STORAGE_ANALYSIS_INDEX_BUCKET_MAX_BYTES = 131072;
+    // Run state of one analysis (1 MiB).
+    public const STORAGE_ANALYSIS_STATE_MAX_BYTES = 1048576;
+    // Attachments per step of the media metadata analysis.
+    public const MEDIA_METADATA_ANALYSIS_BATCH_SIZE = 50;
+    // Stored rows per result category of the media metadata analysis.
+    public const MEDIA_METADATA_ANALYSIS_RESULT_LIMIT = 500;
+    // Websites per step when storage analysis data of earlier versions is removed.
+    public const STORAGE_ANALYSIS_CLEANUP_BATCH_SIZE = 25;
+    // Rows per DELETE statement for the transients of that cleanup.
+    public const STORAGE_ANALYSIS_TRANSIENT_CLEANUP_BATCH_SIZE = 250;
+    // Websites per step of the complete data cleanup.
+    public const FULL_DATA_CLEANUP_BATCH_SIZE = 25;
+    // Rows per DELETE statement for transients in the complete data cleanup.
+    public const FULL_DATA_CLEANUP_TRANSIENT_BATCH_SIZE = 250;
+    // Seconds the sections of the website details page stay cached.
+    public const DETAIL_CACHE_TTL = 900;
+    // Rows per section of the website details page.
+    public const DETAIL_SECTION_MAX_ROWS = 250;
+    // Longest option value loaded on the website details page (16 KiB).
+    public const DETAIL_OPTION_VALUE_MAX_BYTES = 16384;
+    // Largest files kept per storage analysis.
+    public const STORAGE_LARGEST_FILES_LIMIT = 200;
+    // Attachments per step of the attachment statistics in the storage analysis.
+    public const STORAGE_ANALYSIS_BATCH_SIZE = 250;
+    // Directory entries read per step.
+    public const STORAGE_ANALYSIS_DIRECTORY_ENTRY_BATCH_SIZE = 250;
+    // Attachments per step while the attachment index is built (start value; the run adapts it between 5 and 100).
+    public const STORAGE_ANALYSIS_ATTACHMENT_INDEX_BATCH_SIZE = 25;
+    // Index buckets written per step (start value; the run adapts it between 4 and 32).
+    public const STORAGE_ANALYSIS_INDEX_WRITE_BATCH_SIZE = 16;
+    // Index buckets kept in memory. Hash-bucket lookups are effectively random during a filesystem walk; 32 segments avoid a database read for nearly every file while retaining a strict 4 MiB serialized upper bound.
+    public const STORAGE_ANALYSIS_INDEX_CACHE_BUCKETS = 32;
+    // Files without attachment processed per step of the storage analysis.
+    public const STORAGE_ORPHAN_ANALYSIS_BATCH_SIZE = 10;
+    // Rows per query while the storage analysis reads posts and attachment metadata.
+    public const STORAGE_MEDIA_METADATA_BATCH_SIZE = 50;
+    // Longest content or meta value searched for file references (256 KiB).
+    public const STORAGE_ANALYSIS_REFERENCE_VALUE_MAX_BYTES = 262144;
+    // Seconds the dashboard metrics lock is held.
+    public const DASHBOARD_METRICS_LOCK_TTL = 900;
+    // Attempts to compose the dashboard record from the batch results.
+    public const DASHBOARD_COMPOSITION_MAX_ATTEMPTS = 3;
+    // Websites listed per plugin and theme row; the lists are embedded in every matching row.
+    public const DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT = 20;
+    // Checkpoint of one analysis run (1 MiB).
+    public const ANALYSIS_CHECKPOINT_MAX_BYTES = 1048576;
+    // One stored finding (8 KiB).
+    public const ANALYSIS_FINDING_MAX_BYTES = 8192;
+    // Findings per page of the analysis results.
+    public const ANALYSIS_STORE_PAGE_SIZE = 50;
+    // Seconds the database usage shown in the settings stays cached.
+    public const DATABASE_USAGE_CACHE_TTL = 300;
+    // Default rows per page of the network user list.
+    public const NETWORK_USERS_PER_PAGE = 10;
+    // Contexts kept in the worker runtime statistics.
+    public const WORKER_RUNTIME_STATS_MAX_CONTEXTS = 10;
+    // Hooks kept in the worker runtime statistics.
+    public const WORKER_RUNTIME_STATS_MAX_HOOKS = 40;
+    // Longest serialized value that is unserialized (1 MiB).
+    public const SAFE_SERIALIZED_VALUE_MAX_BYTES = 1048576;
+    // Upper bounds of the response time classes in milliseconds; one more class above the last. Changing them makes stored statistics incomparable.
+    public const RESPONSE_TIME_BUCKETS_MS = [250, 500, 1000, 2000, 5000];
+    // Most recent samples kept.
+    public const RESPONSE_TIME_MAX_RECENT = 100;
+    // Selectable sampling durations in days.
+    public const RESPONSE_TIME_SAMPLING_DAYS = [1, 3, 7];
+    // Seconds after which a network cron cleanup without progress counts as stopped (15 minutes).
+    public const NETWORK_CRON_CLEANUP_LEASE_SECONDS = 900;
+    // Queries per database latency measurement.
+    public const DATABASE_LATENCY_QUERIES = 20;
+    // Database latency measurements kept.
+    public const DATABASE_LATENCY_MAX_RUNS = 20;
 
     private array $config = [];
 
@@ -412,25 +634,11 @@ class Config {
                         'label' => __('Months until inactivity highlight', 'rrze-multisite-manager'),
                         'desc' => __('After how many months without new posts, pages, or media a site is highlighted in the long inactivity widget.', 'rrze-multisite-manager'),
                         'type' => 'number',
-                        'default' => 6,
+                        'default' => self::INACTIVE_HIGHLIGHT_MONTHS,
                         'min' => 1,
                     ],
                 ],
                 'users' => [
-                    [
-                        'name' => 'default_visible_columns',
-                        'label' => __('Default visible columns in the user list', 'rrze-multisite-manager'),
-                        'desc' => __('Applies to users without an individually saved “Screen Options” selection. The list includes all columns currently registered by WordPress and active plugins.', 'rrze-multisite-manager'),
-                        'type' => 'multiselect',
-                        'default' => ['username', 'name', 'email', 'registered', 'blogs'],
-                        'choices' => [
-                            'username' => __('Username', 'rrze-multisite-manager'),
-                            'name' => __('Name', 'rrze-multisite-manager'),
-                            'email' => __('Email', 'rrze-multisite-manager'),
-                            'registered' => __('Registered', 'rrze-multisite-manager'),
-                            'blogs' => __('Websites', 'rrze-multisite-manager'),
-                        ],
-                    ],
                     [
                         'name' => 'orphaned_minimum_age_months',
                         'label' => __('Orphaned accounts: minimum account age (months)', 'rrze-multisite-manager'),
@@ -562,15 +770,6 @@ class Config {
                         'max' => 100,
                     ],
                     [
-                        'name' => 'storage_analysis_browser_max_megabytes',
-                        'label' => __('Maximum storage size for browser analysis in MB', 'rrze-multisite-manager'),
-                        'desc' => __('Up to this WordPress-reported storage usage, the storage analysis can run in browser batches. Larger websites are processed exclusively by scheduled background tasks.', 'rrze-multisite-manager'),
-                        'type' => 'number',
-                        'default' => 100,
-                        'min' => 1,
-                        'max' => 1048576,
-                    ],
-                    [
                         'name' => 'storage_analysis_small_batch_frequency',
                         'label' => __('Small storage-analysis batch cycle', 'rrze-multisite-manager'),
                         'desc' => __('How often the central small storage-analysis batch is run.', 'rrze-multisite-manager'),
@@ -641,7 +840,7 @@ class Config {
                     [
                         'name' => 'storage_analysis_medium_batch_runtime_threshold_seconds',
                         'label' => __('Active runtime threshold for medium storage-analysis batches in seconds', 'rrze-multisite-manager'),
-                        'desc' => __('A website above this active runtime is moved from the medium shared batch to an individual task after a successful complete run.', 'rrze-multisite-manager'),
+                        'desc' => __('A website above this active runtime is moved from the medium to the large shared batch after a successful complete run.', 'rrze-multisite-manager'),
                         'type' => 'number',
                         'default' => 180,
                         'min' => 1,
@@ -738,15 +937,6 @@ class Config {
                         'max' => self::MAX_CONCURRENT_WORKERS_LIMIT,
                     ],
                     [
-                        'name' => 'storage_analysis_max_concurrent_runs',
-                        'label' => __('Maximum concurrent storage analyses per task type', 'rrze-multisite-manager'),
-                        'desc' => __('Per-type limit for individual storage analyses and temporary indexes. The shared background process limit also applies. Small, medium and large shared batches each process one website at a time.', 'rrze-multisite-manager'),
-                        'type' => 'number',
-                        'default' => 4,
-                        'min' => 4,
-                        'max' => self::STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS,
-                    ],
-                    [
                         'name' => 'shortcode_block_analysis_small_batch_frequency',
                         'label' => __('Small shortcode and block analysis batch cycle', 'rrze-multisite-manager'),
                         'desc' => __('How often the central batch for small content inventories is run.', 'rrze-multisite-manager'),
@@ -833,11 +1023,25 @@ class Config {
                         'max' => 3600,
                     ],
                     [
+                        'name' => 'local_analysis_editor_access',
+                        'label' => __('Editor access to the analyses of their website', 'rrze-multisite-manager'),
+                        'desc' => __('Editors see the storage analysis and the shortcode and block analysis of their website under Tools. In the storage analysis they see only media library files and can delete only media library entries they are allowed to delete; the shortcode and block analysis is read-only for them. Authors get no access.', 'rrze-multisite-manager'),
+                        'type' => 'checkbox',
+                        'default' => self::LOCAL_ANALYSIS_EDITOR_ACCESS,
+                    ],
+                    [
                         'name' => 'show_local_analysis_request_notice',
-                        'label' => __('Show analysis request notice to local administrators', 'rrze-multisite-manager'),
-                        'desc' => __('When a website has neither a saved result nor a planned storage or shortcode-and-block analysis, show local administrators a request notice under Tools. When disabled, the relevant Tools page is hidden instead.', 'rrze-multisite-manager'),
+                        'label' => __('Show analysis request notice on the websites', 'rrze-multisite-manager'),
+                        'desc' => __('When a website has neither a saved result nor a planned storage or shortcode-and-block analysis, show local administrators and editors (with editor access) a notice under Tools that they can request the analysis by email. The notice starts nothing. When disabled, the relevant Tools page is hidden instead.', 'rrze-multisite-manager'),
                         'type' => 'checkbox',
                         'default' => false,
+                    ],
+                    [
+                        'name' => 'local_analysis_request_email',
+                        'label' => __('Email address for analysis requests', 'rrze-multisite-manager'),
+                        'desc' => __('Shown in the request notice on the websites. Defaults to the network administrator email address.', 'rrze-multisite-manager'),
+                        'type' => 'email',
+                        'default' => '',
                     ],
                     [
                         'name' => 'storage_analysis_small_batch_timeout_minutes',
@@ -1015,6 +1219,42 @@ class Config {
 
     public function getOptionName(): string {
         return $this->config['option_name'];
+    }
+
+    /** Network setting "Editor access"; Config default while it was never saved. */
+    public function isLocalAnalysisEditorAccessEnabled(): bool {
+        $options = get_site_option($this->getOptionName(), []);
+
+        if (is_array($options) && array_key_exists('monitoring_local_analysis_editor_access', $options)) {
+            return !empty($options['monitoring_local_analysis_editor_access']);
+        }
+
+        return (bool)self::LOCAL_ANALYSIS_EDITOR_ACCESS;
+    }
+
+    /** Dashboard setting "Months until inactivity highlight", at least 1. */
+    public function getInactiveHighlightMonths(): int {
+        $options = get_site_option($this->getOptionName(), []);
+
+        if (is_array($options) && array_key_exists('dashboard_inactive_highlight_months', $options)) {
+            return max(1, (int)$options['dashboard_inactive_highlight_months']);
+        }
+
+        return self::INACTIVE_HIGHLIGHT_MONTHS;
+    }
+
+    /** Address of the request notice: setting, otherwise network administrator email. */
+    public function getLocalAnalysisRequestEmail(): string {
+        $options = get_site_option($this->getOptionName(), []);
+        $email = is_array($options) ? sanitize_email((string)($options['monitoring_local_analysis_request_email'] ?? '')) : '';
+
+        if ($email !== '') {
+            return $email;
+        }
+
+        $email = sanitize_email((string)get_network_option(get_current_network_id(), 'admin_email', ''));
+
+        return $email !== '' ? $email : sanitize_email((string)get_site_option('admin_email', ''));
     }
 
     public function shouldShowLocalAnalysisRequestNotice(): bool {
@@ -1225,10 +1465,8 @@ class Config {
     }
 
     public function getStorageAnalysisMaxConcurrentRuns(): int {
-        $options = get_site_option($this->getOptionName(), []);
-        $limit = is_array($options) ? (int)($options['monitoring_storage_analysis_max_concurrent_runs'] ?? 4) : 4;
-
-        return max(4, min(self::STORAGE_ANALYSIS_MAX_CONCURRENT_RUNS, $limit));
+        // A value saved by the former setting is ignored.
+        return self::STORAGE_ANALYSIS_CONCURRENT_RUNS;
     }
 
     public function getMonitoringBatchSize(): int {
@@ -1387,9 +1625,9 @@ class Config {
         );
     }
 
-    protected function getBoundedMonitoringOption(string $name, int $default, int $minimum, int $maximum): int {
+    protected function getBoundedMonitoringOption(string $name, int $fallback, int $minimum, int $maximum): int {
         $options = get_site_option($this->getOptionName(), []);
-        $value = is_array($options) ? (int)($options['monitoring_' . $name] ?? $default) : $default;
+        $value = is_array($options) ? (int)($options['monitoring_' . $name] ?? $fallback) : $fallback;
 
         return max($minimum, min($maximum, $value));
     }

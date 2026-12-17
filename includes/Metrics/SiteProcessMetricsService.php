@@ -82,13 +82,14 @@ class SiteProcessMetricsService {
 
         if (!empty($timeoutNames)) {
             $placeholders = implode(', ', array_fill(0, count($timeoutNames), '%s'));
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Timeout names originate only from the bounded transient-name query above.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Timeout names originate only from the bounded transient-name query above. Only fixed identifiers and generated placeholder lists are interpolated.
             $timeoutRows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name IN ({$placeholders})",
                     ...$timeoutNames
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
             foreach ($timeoutRows as $timeoutRow) {
                 $timeoutName = (string)($timeoutRow->option_name ?? '');

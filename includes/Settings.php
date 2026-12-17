@@ -26,6 +26,9 @@ use RRZE\MultisiteManager\Widgets\MultisiteConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\DatabaseConfigurationWidget;
 use RRZE\MultisiteManager\Widgets\PhpFpmPoolWidget;
 use RRZE\MultisiteManager\Widgets\OverdueCronEventsWidget;
+use RRZE\MultisiteManager\Widgets\RunningProcessesWidget;
+use RRZE\MultisiteManager\Widgets\WaitingProcessesWidget;
+use RRZE\MultisiteManager\ProcessActivity\ProcessActivityService;
 use RRZE\MultisiteManager\Widgets\StorageHistoryWidget;
 use RRZE\MultisiteManager\Widgets\WebsiteStatusHistoryWidget;
 use RRZE\MultisiteManager\Widgets\NewMonitoringAlertsWidget;
@@ -49,7 +52,6 @@ use RRZE\MultisiteManager\Widgets\Widgets;
 
 class Settings {
     protected const DATABASE_USAGE_CACHE_KEY = 'rrze_msm_database_usage_aggregation_v1';
-    protected const DATABASE_USAGE_CACHE_TTL = 300;
     protected Plugin $plugin;
     protected string $optionName = '';
     public array $options = [];
@@ -158,48 +160,6 @@ class Settings {
 
     protected function setFields(): void {
         $this->settingsFields = $this->config->getFields();
-        $this->refreshNetworkUsersColumnField();
-    }
-
-    /** Adds currently registered Core and plugin user-table columns to the settings field. */
-    protected function refreshNetworkUsersColumnField(): void {
-        $columns = [
-            'cb' => '<input type="checkbox" />',
-            'username' => __('Username', 'rrze-multisite-manager'),
-            'name' => __('Name', 'rrze-multisite-manager'),
-            'email' => __('Email', 'rrze-multisite-manager'),
-            'registered' => __('Registered', 'rrze-multisite-manager'),
-            'blogs' => __('Websites', 'rrze-multisite-manager'),
-        ];
-
-        // Plugins can register columns for the regular Users screen or for
-        // Network Admin specifically, whereas Core uses wpmu_users_columns.
-        // Apply all three extension points so the same columns are selectable.
-        $columns = apply_filters('manage_users_columns', $columns);
-        $columns = apply_filters('manage_users-network_columns', $columns);
-        $columns = apply_filters('wpmu_users_columns', $columns);
-        unset($columns['cb']);
-        $choices = [];
-
-        foreach ($columns as $columnKey => $columnLabel) {
-            $columnKey = sanitize_key((string)$columnKey);
-
-            if ($columnKey === '') {
-                continue;
-            }
-
-            $choices[$columnKey] = wp_strip_all_tags((string)$columnLabel);
-        }
-
-        foreach ($this->settingsFields['users'] ?? [] as $index => $field) {
-            if (($field['name'] ?? '') !== 'default_visible_columns') {
-                continue;
-            }
-
-            $this->settingsFields['users'][$index]['choices'] = $choices;
-            $this->settingsFields['users'][$index]['default'] = array_keys($choices);
-            break;
-        }
     }
 
     protected function defaultOptions(): array {
@@ -307,25 +267,6 @@ class Settings {
         return $default;
     }
 
-    /**
-     * Returns the configured default columns that are currently available in
-     * the network user table. Re-reading the options preserves columns that
-     * active plugins register after this plugin has loaded.
-     *
-     * @param array<int, string> $availableColumns
-     * @return array<int, string>
-     */
-    public function getNetworkUsersVisibleColumns(array $availableColumns): array {
-        $this->refreshNetworkUsersColumnField();
-        $options = $this->getOptions();
-        $visibleColumns = $options['users_default_visible_columns'] ?? $availableColumns;
-        $visibleColumns = is_array($visibleColumns)
-            ? array_values(array_intersect(array_map('sanitize_key', $visibleColumns), $availableColumns))
-            : $availableColumns;
-
-        return empty($visibleColumns) ? $availableColumns : $visibleColumns;
-    }
-
     public function sanitizeOptions(mixed $options): array {
         if (!is_array($options)) {
             return $this->options;
@@ -349,9 +290,6 @@ class Settings {
 
         check_admin_referer($this->optionName . '_save');
 
-        // Plugins may register user-table columns after this plugin has been
-        // loaded. Refresh the whitelist immediately before sanitizing input.
-        $this->refreshNetworkUsersColumnField();
         $this->options = $this->getOptions();
 
         $rawOptions = $_POST[$this->optionName] ?? [];
@@ -1864,19 +1802,20 @@ class Settings {
     }
 
     protected function renderGeneralTab(): void {
-        // Register columns at render time as well. Some plugins attach their
-        // wpmu_users_columns filter later than this plugin is loaded.
-        $this->refreshNetworkUsersColumnField();
         $this->options = $this->getOptions();
 
         echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl($this->optionName)) . '" autocomplete="off">';
         wp_nonce_field($this->optionName . '_save');
         echo '<input type="hidden" name="settings_tab" value="general">';
         $this->renderFields(['dashboard', 'users', 'debugging']);
-        // Access setting for local administrators; stored with the
-        // monitoring options (monitoring_show_local_analysis_request_notice).
-        $this->renderMonitoringFieldGroup(__('Local administrator access', 'rrze-multisite-manager'), [
+        // Access settings on the websites; stored with the monitoring options
+        // (monitoring_local_analysis_editor_access,
+        // monitoring_show_local_analysis_request_notice,
+        // monitoring_local_analysis_request_email).
+        $this->renderMonitoringFieldGroup(__('Access on the websites', 'rrze-multisite-manager'), [
+            'local_analysis_editor_access',
             'show_local_analysis_request_notice',
+            'local_analysis_request_email',
         ]);
         submit_button();
         echo '</form>';
@@ -2071,10 +2010,6 @@ class Settings {
                 $tiers['individual'] => ['attachments' => 'storage_analysis_individual_attachment_index_batch_size', 'segments' => 'storage_analysis_individual_index_write_batch_size'],
             ]
         );
-        $this->renderMonitoringFieldGroup(__('Capacity and browser analysis', 'rrze-multisite-manager'), [
-            'storage_analysis_max_concurrent_runs',
-            'storage_analysis_browser_max_megabytes',
-        ]);
         echo '</details>';
     }
 
@@ -3073,7 +3008,7 @@ class Settings {
             $this->mergeMsmOptionStorageUsage($usage, $siteRows);
         }
 
-        set_site_transient(self::DATABASE_USAGE_CACHE_KEY, $usage, self::DATABASE_USAGE_CACHE_TTL);
+        set_site_transient(self::DATABASE_USAGE_CACHE_KEY, $usage, Config::DATABASE_USAGE_CACHE_TTL);
 
         return $usage;
     }
@@ -3149,7 +3084,8 @@ class Settings {
         echo '<th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th>';
-        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Finished', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+        echo '<th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th>';
         echo '<th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
         echo '</tr></thead><tbody>';
@@ -3172,8 +3108,11 @@ class Settings {
             echo '</div>';
             echo '</td>';
             echo '<td>' . $this->renderScheduledJobStatusHtml($process);
-            if (!empty($process['last_error'])) {
-                echo '<br><span>' . esc_html((string)$process['last_error']) . '</span>';
+            if ($this->getStorageMonitoringNote($process) !== '') {
+                echo '<br><span>' . esc_html($this->getStorageMonitoringNote($process)) . '</span>';
+            }
+            if ($this->getStorageIndexProgressNote($process) !== '') {
+                echo '<br><small>' . esc_html($this->getStorageIndexProgressNote($process)) . '</small>';
             }
             echo '</td>';
             $assignment = $scheduleMode === 'small-batch'
@@ -3181,7 +3120,7 @@ class Settings {
                 : ($scheduleMode === 'medium-batch' ? __('Medium shared batch', 'rrze-multisite-manager') : ($scheduleMode === 'large-batch' ? __('Large shared batch', 'rrze-multisite-manager') : __('Individual schedule', 'rrze-multisite-manager')));
             echo '<td>' . esc_html($assignment) . '</td>';
             echo '<td>' . esc_html($this->formatMonitoringTimestamp((string)($process['last_started_at'] ?? ''))) . '</td>';
-            echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'base', true, (array)($process['base_progress'] ?? []));
+            echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'base', true);
             echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'orphan', true);
             echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'metadata', true);
             $durationSeconds = (int)($process['last_duration_seconds'] ?? 0);
@@ -3196,6 +3135,7 @@ class Settings {
             }
             echo '<td>' . esc_html($durationLabel) . '</td>';
             echo '<td>' . esc_html($this->formatMonitoringTimestamp($lastRun)) . '</td>';
+            echo '<td class="rrze-msm-col-numeric">' . esc_html($this->getStorageMonitoringMediaCountLabel($process)) . '</td>';
             $batchRunState = (string)($process['batch_run_state'] ?? '');
             $canRestartBatchSite = !empty($process['can_restart_batch_site']);
             if ($canRestartBatchSite && !in_array($batchRunState, ['stopped', 'not_planned'], true)) {
@@ -3204,7 +3144,7 @@ class Settings {
                     ? $this->formatMonitoringScheduledTimestamp($nextBatchTimestamp)
                     : __('Next cycle', 'rrze-multisite-manager')) . '</td>';
             } elseif ($batchRunState === 'running') {
-                echo '<td>' . esc_html__('Running', 'rrze-multisite-manager') . '</td>';
+                echo '<td>' . esc_html($this->getRunningBatchNextRunLabel($process)) . '</td>';
             } elseif ($batchRunState === 'stopped') {
                 echo '<td>' . esc_html__('Stopped', 'rrze-multisite-manager') . '</td>';
             } elseif ($batchRunState === 'not_planned') {
@@ -3260,7 +3200,7 @@ class Settings {
 
         echo '</tbody><tfoot><tr>';
         echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all-bottom">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all-bottom"></th>';
-        echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Method', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Finished', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
+        echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Method', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
         echo '</tr></tfoot></table>';
         echo '<div class="tablenav bottom">';
         $this->renderSelectedSiteBulkActions($selectionFormId, 'bottom', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
@@ -3406,7 +3346,7 @@ class Settings {
             echo '<th>' . esc_html__('Shortcodes', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('Blocks', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th>';
-            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Finished', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
             echo '<th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th>';
             echo '<th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
             echo '</tr></thead><tbody>';
@@ -3490,7 +3430,7 @@ class Settings {
 
             echo '</tbody><tfoot><tr>';
             echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all-bottom">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all-bottom"></th>';
-            echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Execution', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Shortcodes', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Blocks', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Finished', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Execution', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Shortcodes', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Blocks', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
             echo '</tr></tfoot></table>';
             echo '<div class="tablenav bottom">';
             $this->renderSelectedSiteBulkActions($selectionFormId, 'bottom', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
@@ -4129,6 +4069,13 @@ class Settings {
     }
 
     protected function getWidgetInstances(): array {
+        $processActivity = new ProcessActivityService(
+            $this->plugin,
+            $this->config,
+            new StorageAnalysisSchedulerService(new StorageAnalysisService(new MetricsService($this, $this->config)), $this->config),
+            new ShortcodeBlockAnalysisSchedulerService($this->config)
+        );
+
         return [
             'summary' => new SummaryWidget($this->plugin, $this->config),
             'website_status' => new WebsiteStatusWidget($this->plugin, $this->config),
@@ -4178,6 +4125,8 @@ class Settings {
             'database_configuration' => new DatabaseConfigurationWidget($this->plugin, $this->config),
             'php_fpm_pool' => new PhpFpmPoolWidget($this->plugin, $this->config),
             'overdue_cron_events' => new OverdueCronEventsWidget($this->plugin, $this->config),
+            'running_processes' => new RunningProcessesWidget($this->plugin, $this->config, $processActivity),
+            'waiting_processes' => new WaitingProcessesWidget($this->plugin, $this->config, $processActivity),
         ];
     }
 
@@ -4251,7 +4200,95 @@ class Settings {
         echo '</div>';
     }
 
-    protected function renderAnalysisPhaseCell(array $phases, string $phaseKey, bool $timeOnly = false, array $progress = []): string {
+    /**
+     * Note below the status pill. While a run is active, its last message is
+     * only a transient wait (lock, slots, maintenance) that is retried
+     * automatically; the "Running" pill already says enough. Errors of a
+     * failed run are kept, because the run then no longer counts as running.
+     */
+    protected function getStorageMonitoringNote(array $process): string {
+        return !empty($process['is_running']) ? '' : (string)($process['last_error'] ?? '');
+    }
+
+    /**
+     * Progress of the attachment index while the file-index phase runs, shown
+     * below the status pill (formerly inside the phase cell).
+     */
+    protected function getStorageIndexProgressNote(array $process): string {
+        $phase = is_array($process['phases']['base'] ?? null) ? $process['phases']['base'] : [];
+        $progress = is_array($process['base_progress'] ?? null) ? $process['base_progress'] : [];
+
+        if ((string)($phase['status'] ?? '') !== 'running' || !empty($progress['attachment_index_complete']) || (int)($progress['attachment_index_last_id'] ?? 0) <= 0) {
+            return '';
+        }
+
+        return sprintf(
+            /* translators: 1: last indexed attachment ID, 2: number of index segments awaiting storage. */
+            __('Attachment ID %1$s; %2$s index segments pending', 'rrze-multisite-manager'),
+            number_format_i18n((int)$progress['attachment_index_last_id']),
+            number_format_i18n((int)($progress['pending_index_buckets'] ?? 0))
+        );
+    }
+
+    /**
+     * Media library entries counted after the last completed analysis: the
+     * number the batch thresholds compare. "-" until a run has recorded it.
+     */
+    protected function getStorageMonitoringMediaCountLabel(array $process): string {
+        return isset($process['media_count'])
+            ? number_format_i18n((int)$process['media_count'])
+            : '-';
+    }
+
+    /**
+     * "Next run" while the shared batch runs: the next date is set only when
+     * the batch has finished, so only the website in progress shows "Running".
+     */
+    protected function getRunningBatchNextRunLabel(array $process): string {
+        if (!empty($process['is_running'])) {
+            return __('Running', 'rrze-multisite-manager');
+        }
+
+        if (!empty($process['is_waiting_for_current_batch'])) {
+            return __('In this batch run', 'rrze-multisite-manager');
+        }
+
+        return __('Not yet set', 'rrze-multisite-manager');
+    }
+
+    /**
+     * Tooltip of a phase cell: the cell itself shows only the end time of a
+     * completed phase, so start and end are named explicitly (end only once
+     * the phase ended). No tooltip when both fall into the same minute.
+     */
+    protected function getAnalysisPhaseTimesText(array $phase): string {
+        $parts = [];
+        $startedAt = (string)($phase['started_at'] ?? '');
+        $finishedAt = (string)($phase['finished_at'] ?? '');
+
+        if ($startedAt !== '' && $startedAt !== '0000-00-00 00:00:00') {
+            /* translators: %s: date and time a phase of the analysis started. */
+            $parts[] = sprintf(__('Started: %s', 'rrze-multisite-manager'), $this->formatMonitoringTimestamp($startedAt));
+        }
+
+        // Start and end in the same minute: the visible time says it all.
+        if ($finishedAt !== '' && $finishedAt !== '0000-00-00 00:00:00' && $this->formatMonitoringTimestamp($finishedAt) === $this->formatMonitoringTimestamp($startedAt)) {
+            return '';
+        }
+
+        if ($finishedAt !== '' && $finishedAt !== '0000-00-00 00:00:00') {
+            /* translators: %s: date and time a phase of the analysis ended. */
+            $parts[] = sprintf(__('Ended: %s', 'rrze-multisite-manager'), $this->formatMonitoringTimestamp($finishedAt));
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * Phase cell: icon plus the time the phase finished. A running or planned
+     * phase has no end yet and shows only its icon; the start is in the tooltip.
+     */
+    protected function renderAnalysisPhaseCell(array $phases, string $phaseKey, bool $timeOnly = false): string {
         $phase = is_array($phases[$phaseKey] ?? null) ? $phases[$phaseKey] : [];
         $state = (string)($phase['status'] ?? 'idle');
         $iconClass = 'dashicons-minus';
@@ -4272,17 +4309,10 @@ class Settings {
             $iconLabel = __('Scheduled', 'rrze-multisite-manager');
         }
 
-        $html = '<td class="rrze-msm-phase-timestamp"><span class="dashicons ' . esc_attr($iconClass) . ' ' . esc_attr($iconStateClass) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($iconLabel) . '</span> ' . esc_html($this->formatMonitoringTimestamp((string)($phase['started_at'] ?? ''), $timeOnly));
-        if ($phaseKey === 'base' && $state === 'running' && empty($progress['attachment_index_complete']) && (int)($progress['attachment_index_last_id'] ?? 0) > 0) {
-            $html .= '<br><small>' . esc_html(sprintf(
-                /* translators: 1: last indexed attachment ID, 2: number of index segments awaiting storage. */
-                __('Attachment ID %1$s; %2$s index segments pending', 'rrze-multisite-manager'),
-                number_format_i18n((int)$progress['attachment_index_last_id']),
-                number_format_i18n((int)($progress['pending_index_buckets'] ?? 0))
-            )) . '</small>';
-        }
+        $times = $this->getAnalysisPhaseTimesText($phase);
+        $visibleTime = $state === 'complete' ? $this->formatMonitoringTimestamp((string)($phase['finished_at'] ?? ''), $timeOnly) : '';
 
-        return $html . '</td>';
+        return '<td class="rrze-msm-phase-timestamp"' . ($times !== '' ? ' title="' . esc_attr($times) . '"' : '') . '><span class="dashicons ' . esc_attr($iconClass) . ' ' . esc_attr($iconStateClass) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($iconLabel . ($times !== '' ? '. ' . $times : '')) . '</span> ' . esc_html($visibleTime) . '</td>';
     }
 
     protected function formatMonitoringTimestamp(string $timestamp, bool $timeOnly = false): string {
@@ -4459,6 +4489,10 @@ class Settings {
             return __('Stopped', 'rrze-multisite-manager');
         }
 
+        if (!empty($process['is_waiting_for_current_batch']) || $this->isWaitingForCron($process)) {
+            return __('Waiting', 'rrze-multisite-manager');
+        }
+
         if ((int)($process['next_run_timestamp'] ?? 0) <= 0) {
             return __('Not scheduled', 'rrze-multisite-manager');
         }
@@ -4466,6 +4500,17 @@ class Settings {
         return $this->hasPreviousProcessResult($process)
             ? __('Ok', 'rrze-multisite-manager')
             : __('Scheduled', 'rrze-multisite-manager');
+    }
+
+    /**
+     * Same case as "Waiting for cron" in the "Next run" column: the run is
+     * due, but no Cron request has started it yet.
+     */
+    protected function isWaitingForCron(array $process): bool {
+        return !empty($process['is_due'])
+            && empty($process['is_running'])
+            && !in_array((string)($process['batch_run_state'] ?? ''), ['running', 'stopped', 'not_planned'], true)
+            && empty($process['can_restart_batch_site']);
     }
 
     protected function renderScheduledJobStatusHtml(array $process): string {
@@ -4476,6 +4521,8 @@ class Settings {
             $className = 'rrze-msm-badge rrze-msm-badge-info';
         } elseif (in_array((string)($process['status_key'] ?? ''), ['error', 'aborted'], true)) {
             $className = 'rrze-msm-badge rrze-msm-badge-danger';
+        } elseif (!empty($process['is_waiting_for_current_batch']) || $this->isWaitingForCron($process)) {
+            $className = 'rrze-msm-badge rrze-msm-badge-scheduled';
         } elseif ((int)($process['next_run_timestamp'] ?? 0) > 0) {
             $className = $this->hasPreviousProcessResult($process)
                 ? 'rrze-msm-badge rrze-msm-badge-positive'
@@ -4816,7 +4863,7 @@ class Settings {
         echo '<p>' . esc_html__('Deletes central shortcode, block, media-index and analysis-run data; current and historical dashboard metrics; and all MSM-owned website options and transient caches. Network-wide plugin settings and the cleanup status are retained. This cannot be undone.', 'rrze-multisite-manager') . '</p>';
 
         if ($showStatus && !empty($status)) {
-            echo '<p><strong>' . esc_html__('Status:', 'rrze-multisite-manager') . '</strong> <span data-full-cleanup-status>' . esc_html($statusMessage) . '</span></p>';
+            echo '<p role="status"><strong>' . esc_html__('Status:', 'rrze-multisite-manager') . '</strong> <span data-full-cleanup-status>' . esc_html($statusMessage) . '</span></p>';
             echo '<p data-full-cleanup-progress>' . esc_html(sprintf(
                 /* translators: 1: processed websites, 2: total websites. */
                 __('Websites processed: %1$s of %2$s', 'rrze-multisite-manager'),

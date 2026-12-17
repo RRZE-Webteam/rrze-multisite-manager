@@ -3,6 +3,7 @@
 defined('ABSPATH') || exit;
 
 $analysisTab = $analysis_tab === 'blocks' ? 'blocks' : 'shortcodes';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display parameter (filter text).
 $filter = isset($_GET['analysis_filter']) ? sanitize_text_field(wp_unslash(substr((string)$_GET['analysis_filter'], 0, 1024))) : '';
 $entries = is_array($analysis_result[$analysisTab] ?? null) ? $analysis_result[$analysisTab] : [];
 $entryNameKey = $analysisTab === 'blocks' ? 'block' : 'shortcode';
@@ -13,9 +14,11 @@ $blockUrl = add_query_arg(['site_id' => (int)$site_id, 'analysis_tab' => 'blocks
 $sortColumns = $analysisTab === 'shortcodes'
     ? ['shortcode']
     : ['block', 'category', 'description'];
+// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only sort parameters, checked against the sortable columns.
 $sortBy = isset($_GET['analysis_sort']) ? sanitize_key((string)wp_unslash($_GET['analysis_sort'])) : $entryNameKey;
 $sortBy = in_array($sortBy, $sortColumns, true) ? $sortBy : $entryNameKey;
 $sortOrder = isset($_GET['analysis_order']) ? sanitize_key((string)wp_unslash($_GET['analysis_order'])) : 'asc';
+// phpcs:enable WordPress.Security.NonceVerification.Recommended
 $sortOrder = $sortOrder === 'desc' ? 'desc' : 'asc';
 $analysisGeneratedAt = (string)($analysis_result['generated_at'] ?? '');
 $analysisNextRunTimestamp = (int)$analysis_next_run_timestamp;
@@ -177,8 +180,8 @@ $columnCount = $analysisTab === 'shortcodes'
                 <?php } ?>
                 <?php if (!empty($is_local_page) && !is_super_admin() && !empty($show_analysis_request_notice) && empty($analysis_is_configured)) { ?>
                     <div class="notice notice-info inline"><p><?php
-                    /* translators: %s: network administrator email address. */
-                    echo esc_html(sprintf(__('No shortcode and block analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'), (string)$network_administrator_email));
+                    /* translators: %s: email address for analysis requests (linked). */
+                    echo wp_kses(sprintf(esc_html__('No shortcode and block analysis is currently configured for this website. To request one, please email %s.', 'rrze-multisite-manager'), \RRZE\MultisiteManager\Support\WidgetMarkup::mailLink((string)$network_administrator_email)), ['a' => ['href' => true]]);
                     ?></p></div>
                 <?php } ?>
                 <div class="notice notice-info inline rrze-msm-analysis-scope">
@@ -239,7 +242,7 @@ $columnCount = $analysisTab === 'shortcodes'
                     <?php foreach ($baseArgs as $key => $value) { ?>
                         <input type="hidden" name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr((string)$value); ?>">
                     <?php } ?>
-                    <input type="hidden" name="page" value="<?php echo esc_attr((string)($_GET['page'] ?? '')); ?>">
+                    <input type="hidden" name="page" value="<?php echo esc_attr(sanitize_key((string)wp_unslash($_GET['page'] ?? ''))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation parameter (admin page). ?>">
                     <label for="rrze-msm-analysis-filter"><?php echo esc_html($analysisTab === 'blocks' ? __('Filter blocks', 'rrze-multisite-manager') : __('Filter shortcodes', 'rrze-multisite-manager')); ?></label>
                     <input id="rrze-msm-analysis-filter" type="search" name="analysis_filter" value="<?php echo esc_attr($filter); ?>">
                     <button type="submit" class="button button-secondary"><?php echo esc_html__('Filter', 'rrze-multisite-manager'); ?></button>

@@ -10,6 +10,10 @@ Depending on the site and permission, areas for overview, options, Cron entries,
 
 The page links, among other things, to site administration, the media library, theme settings, menus, the Customizer and, where appropriate, the Site Editor.
 
+## Image sizes tab
+
+The page runs in the network admin, where the theme and plugins of the main site are loaded; the live list of registered sizes would therefore be the main site's. The tab shows the list the website recorded itself (`RegisteredImageSizeStore`, on `admin_init` of its own admin area and in its individual analysis runs) with the time and theme of the recording, as the collective storage analysis uses it. Without a recorded list, or after a theme switch, it shows a notice instead. Records from before 1.4.15-44 have no dimensions; they are completed by the next admin request of the website. Only the main site's own details show the live list. Not cached (one option).
+
 ## Theme tab
 
 Below the active theme, **Further allowed themes** lists every other theme the website may activate: network-enabled themes and themes enabled only for this website (`wp_get_themes(['allowed' => true, 'blog_id' => …])`). Themes with errors, for example a missing parent theme, are omitted, as on **Appearance > Themes**. The list is part of the cached theme section; it is invalidated by theme changes and by changes to the network or site option `allowedthemes`.

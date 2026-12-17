@@ -30,7 +30,8 @@ class InactiveThemesWidget extends Widgets {
     }
 
     protected function getTemplateData(array $dashboardData): array {
-        $items = is_array($dashboardData['inactive_themes'] ?? null) ? $dashboardData['inactive_themes'] : [];
+        $themes = is_array($dashboardData['themes'] ?? null) ? $dashboardData['themes'] : [];
+        $items = array_values(array_filter($themes, [self::class, 'isUnused']));
         $index = 0;
         $item = [];
 
@@ -44,5 +45,10 @@ class InactiveThemesWidget extends Widgets {
         return [
             'items' => $items,
         ];
+    }
+
+    /** Installed theme used by no website. */
+    public static function isUnused(mixed $theme): bool {
+        return is_array($theme) && (int)($theme['site_count'] ?? 0) === 0;
     }
 }

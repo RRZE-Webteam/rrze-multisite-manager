@@ -2,14 +2,14 @@
 
 namespace RRZE\MultisiteManager\Metrics;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
  * Analyses missing descriptive metadata on media-library attachments.
  */
 class MediaMetadataAnalysisService {
-    protected const BATCH_SIZE = 50;
-    protected const RESULT_LIMIT = 500;
 
     protected StorageAnalysisStateService $state;
     protected StorageAnalysisResultService $results;
@@ -38,6 +38,31 @@ class MediaMetadataAnalysisService {
         return $this->results->getMediaMetadataResult($siteId);
     }
 
+    /**
+     * For the storage analysis page: while a new check runs, the last
+     * completed result stays visible, marked with is_updating. Without a
+     * completed result the running state is returned as before.
+     */
+    public function getDisplayAnalysis(int $siteId): array {
+        $running = [];
+        $completed = [];
+
+        if ($siteId <= 0) {
+            return [];
+        }
+
+        $running = (new \RRZE\MultisiteManager\Analysis\AnalysisStore())->checkpoint($siteId, 'storage_metadata');
+        $completed = $this->results->getMediaMetadataResult($siteId);
+
+        if (!empty($running) && (string)($completed['status'] ?? '') === 'complete') {
+            $completed['is_updating'] = true;
+
+            return $completed;
+        }
+
+        return !empty($running) ? $running : $completed;
+    }
+
     public function runBatch(int $siteId, bool $restart = false, string $assignmentMode = 'site'): array {
         if ($siteId <= 0) {
             return [
@@ -46,31 +71,10 @@ class MediaMetadataAnalysisService {
             ];
         }
 
-        \RRZE\MultisiteManager\Analysis\AnalysisLifecycle::prepareSite($siteId);
         switch_to_blog($siteId);
 
         try {
-            $state = (new StorageAnalysisResourceService())->run($siteId, function () use ($siteId, $restart): array {
-                $state = $this->getAnalysis($siteId);
-
-                if ($restart || empty($state)) {
-                    $state = $this->getDefaultState($siteId);
-                }
-
-                if (($state['status'] ?? '') === 'running') {
-                    $state = $this->processState($state);
-                }
-
-                $store = new \RRZE\MultisiteManager\Analysis\AnalysisStore();
-                if (($state['status'] ?? '') === 'complete') {
-                    $state = $this->results->saveCurrentMediaMetadataResult($state);
-                    $store->retire($siteId, 'storage_metadata');
-                } else {
-                    $state = \RRZE\MultisiteManager\Support\BoundedArray::compact($state, $store::CHECKPOINT_BYTES);
-                    $store->saveCheckpoint($siteId, 'storage_metadata', 'storage_metadata', $state);
-                }
-                return $state;
-            }, $assignmentMode);
+            $state = (new StorageAnalysisResourceService())->run($siteId, [$this, 'processBatchInWorker'], $assignmentMode, [$siteId, $restart]);
         } finally {
             restore_current_blog();
         }
@@ -80,6 +84,37 @@ class MediaMetadataAnalysisService {
             'message' => (string)($state['message'] ?? ''),
             'analysis' => $state,
         ];
+    }
+
+    /**
+     * Processes one batch inside the worker slot and stores the result or the checkpoint.
+     * Called by StorageAnalysisResourceService::run() from runBatch(); public only for that callback.
+     *
+     * @param int $siteId Website ID; the caller has switched to this website.
+     * @param bool $restart Whether to discard the current state and start over.
+     * @return array Analysis state after this batch.
+     */
+    public function processBatchInWorker(int $siteId, bool $restart): array {
+        $state = $this->getAnalysis($siteId);
+        $store = new \RRZE\MultisiteManager\Analysis\AnalysisStore();
+
+        if ($restart || empty($state)) {
+            $state = $this->getDefaultState($siteId);
+        }
+
+        if (($state['status'] ?? '') === 'running') {
+            $state = $this->processState($state);
+        }
+
+        if (($state['status'] ?? '') === 'complete') {
+            $state = $this->results->saveCurrentMediaMetadataResult($state);
+            $store->retire($siteId, 'storage_metadata');
+        } else {
+            $state = \RRZE\MultisiteManager\Support\BoundedArray::compact($state, Config::ANALYSIS_CHECKPOINT_MAX_BYTES);
+            $store->saveCheckpoint($siteId, 'storage_metadata', 'storage_metadata', $state);
+        }
+
+        return $state;
     }
 
     protected function getDefaultState(int $siteId): array {
@@ -130,7 +165,7 @@ class MediaMetadataAnalysisService {
                 ORDER BY p.ID ASC
                 LIMIT %d",
                 $lastAttachmentId,
-                self::BATCH_SIZE
+                Config::MEDIA_METADATA_ANALYSIS_BATCH_SIZE
             )
         );
 
@@ -142,14 +177,14 @@ class MediaMetadataAnalysisService {
             $category = $this->getCategory((string)($row->post_mime_type ?? ''));
             $entry = $category === 'images'
                 ? $this->buildImageEntry($row)
-                : $this->buildNonImageEntry($row, $category);
+                : $this->buildNonImageEntry($row);
             $resultCategory = in_array($category, ['audio', 'video'], true) ? 'audio_video' : $category;
 
             $state['counts'][$resultCategory]++;
 
             if (
                 (int)($entry['missing_count'] ?? 0) > 0
-                && count((array)$state['results'][$resultCategory]) < self::RESULT_LIMIT
+                && count((array)$state['results'][$resultCategory]) < Config::MEDIA_METADATA_ANALYSIS_RESULT_LIMIT
             ) {
                 $state['results'][$resultCategory][] = $entry;
             }
@@ -158,7 +193,7 @@ class MediaMetadataAnalysisService {
         $state['last_attachment_id'] = $lastAttachmentId;
         $state['processed'] = (int)($state['processed'] ?? 0) + count($rows);
 
-        if (count($rows) < self::BATCH_SIZE) {
+        if (count($rows) < Config::MEDIA_METADATA_ANALYSIS_BATCH_SIZE) {
             foreach ((array)$state['results'] as $category => $entries) {
                 usort($entries, [$this, 'sortEntries']);
                 $state['results'][$category] = $entries;
@@ -200,18 +235,18 @@ class MediaMetadataAnalysisService {
         ]);
     }
 
-    protected function buildNonImageEntry(object $row, string $category): array {
+    protected function buildNonImageEntry(object $row): array {
         return $this->buildEntry($row, [
             'caption' => trim((string)($row->post_excerpt ?? '')) !== '',
             'description' => trim((string)($row->post_content ?? '')) !== '',
-        ], $category);
+        ]);
     }
 
-    protected function buildEntry(object $row, array $fields, string $category = ''): array {
+    protected function buildEntry(object $row, array $fields): array {
         $attachmentId = (int)($row->ID ?? 0);
         $filePath = (new \RRZE\MultisiteManager\Filesystem\Path())->normalizeRelative((string)($row->attached_file ?? ''));
         $date = (string)($row->post_modified_gmt ?? '');
-        $missingCount = count(array_filter($fields, static fn(bool $isPresent): bool => !$isPresent));
+        $missingCount = count(array_keys($fields, false, true));
 
         return [
             'attachment_id' => $attachmentId,

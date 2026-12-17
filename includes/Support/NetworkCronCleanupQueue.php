@@ -2,13 +2,13 @@
 
 namespace RRZE\MultisiteManager\Support;
 
+use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Config;
 
 defined('ABSPATH') || exit;
 
 /** Processes explicit network-wide Cron cleanup requests in bounded batches. */
 class NetworkCronCleanupQueue {
-    private const LEASE_SECONDS = 15 * MINUTE_IN_SECONDS;
 
     private Config $config;
 
@@ -46,7 +46,7 @@ class NetworkCronCleanupQueue {
 
         if (is_array($state) && !empty($state['running'])) {
             $updatedAt = max(0, (int)($state['updated_at'] ?? $state['started_at'] ?? 0));
-            if (($state['mode'] ?? '') !== 'ajax' || ($updatedAt > 0 && (time() - $updatedAt) < self::LEASE_SECONDS)) {
+            if (($state['mode'] ?? '') !== 'ajax' || ($updatedAt > 0 && (time() - $updatedAt) < Config::NETWORK_CRON_CLEANUP_LEASE_SECONDS)) {
                 return $state;
             }
         }
@@ -89,7 +89,7 @@ class NetworkCronCleanupQueue {
                 $state['removed'] = (int)($state['removed'] ?? 0) + max(0, (int)$removeCurrentSite());
             } catch (\Throwable $exception) {
                 $state['failed'] = (int)($state['failed'] ?? 0) + 1;
-                do_action('rrze.log.error', 'RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
+                LoggingService::error('RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
             } finally {
                 if ($switched) {
                     restore_current_blog();
@@ -138,7 +138,7 @@ class NetworkCronCleanupQueue {
                 $state['removed'] = (int)($state['removed'] ?? 0) + max(0, (int)$removeCurrentSite());
             } catch (\Throwable $exception) {
                 $state['failed'] = (int)($state['failed'] ?? 0) + 1;
-                do_action('rrze.log.error', 'RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
+                LoggingService::error('RRZE-MSM: Scheduled task cleanup failed', ['site_id' => $siteId, 'message' => $exception->getMessage()]);
             } finally {
                 if ($switched) {
                     restore_current_blog();
@@ -176,7 +176,7 @@ class NetworkCronCleanupQueue {
 
         if (($state['mode'] ?? '') === 'ajax') {
             $updatedAt = max(0, (int)($state['updated_at'] ?? $state['started_at'] ?? 0));
-            if ($updatedAt > 0 && (time() - $updatedAt) >= self::LEASE_SECONDS) {
+            if ($updatedAt > 0 && (time() - $updatedAt) >= Config::NETWORK_CRON_CLEANUP_LEASE_SECONDS) {
                 $state['running'] = false;
                 $state['abandoned_at'] = time();
                 update_site_option($stateOption, $state);
@@ -188,7 +188,7 @@ class NetworkCronCleanupQueue {
 
         $updatedAt = max(0, (int)($state['updated_at'] ?? $state['started_at'] ?? 0));
 
-        if ($updatedAt <= 0 || (time() - $updatedAt) >= self::LEASE_SECONDS) {
+        if ($updatedAt <= 0 || (time() - $updatedAt) >= Config::NETWORK_CRON_CLEANUP_LEASE_SECONDS) {
             $state['retry_requested_at'] = time();
             update_site_option($stateOption, $state);
             $this->schedule($hook);

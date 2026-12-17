@@ -8,5 +8,5 @@ defined('ABSPATH') || exit;
         <h2><?php echo esc_html($widget_title); ?></h2>
         <?php echo $widget_info; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderInfoPanel() escapes all values. ?>
     </header>
-    <?php echo $this->renderOperationalStatusSiteTable($sites, ['table_id' => $widget_id, 'default_per_page' => $default_per_page ?? 10]); ?>
+    <?php echo $this->renderOperationalStatusSiteTable($sites, ['table_id' => $widget_id, 'default_per_page' => $default_per_page ?? 10, 'show_status_since' => true]); ?>
 </section>

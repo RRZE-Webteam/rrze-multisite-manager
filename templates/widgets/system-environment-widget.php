@@ -10,8 +10,8 @@ defined('ABSPATH') || exit;
             <?php if (!empty($linkGroup['links']) && is_array($linkGroup['links'])) { ?>
                 <p class="rrze-msm-environment-site-health">
                     <?php echo esc_html((string)($linkGroup['label'] ?? '')); ?>
-                    <?php foreach (array_values($linkGroup['links']) as $linkIndex => $link) { ?>
-                        <?php echo $linkIndex > 0 ? ' &middot; ' : ' '; ?><a href="<?php echo esc_url((string)($link['url'] ?? '')); ?>"><?php echo esc_html((string)($link['label'] ?? '')); ?></a>
+                    <?php foreach (array_values($linkGroup['links']) as $linkIndex => $siteHealthLink) { ?>
+                        <?php echo $linkIndex > 0 ? ' &middot; ' : ' '; ?><a href="<?php echo esc_url((string)($siteHealthLink['url'] ?? '')); ?>"><?php echo esc_html((string)($siteHealthLink['label'] ?? '')); ?></a>
                     <?php } ?>
                 </p>
             <?php } ?>

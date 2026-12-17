@@ -26,6 +26,7 @@ function check(bool $condition, string $message): void {
     }
 }
 
+require_once dirname(__DIR__, 2) . '/includes/Config.php';
 require_once dirname(__DIR__, 2) . '/includes/Support/ResponseTimeSampler.php';
 
 use RRZE\MultisiteManager\Support\ResponseTimeSampler;
@@ -61,10 +62,10 @@ check(ResponseTimeSampler::getPercentileBound([10, 0, 0, 0, 0, 0], 0.95) === 250
 check(ResponseTimeSampler::getPercentileBound([90, 6, 4, 0, 0, 0], 0.95) === 500, 'Percentile bound is wrong.');
 check(ResponseTimeSampler::getPercentileBound([1, 0, 0, 0, 0, 9], 0.95) === 0, 'Open last bucket must return 0.');
 
-for ($i = 0; $i < ResponseTimeSampler::MAX_RECENT + 20; $i++) {
+for ($i = 0; $i < \RRZE\MultisiteManager\Config::RESPONSE_TIME_MAX_RECENT + 20; $i++) {
     $stats = ResponseTimeSampler::addSample($stats, ['t' => 200 + $i, 'category' => 'upload', 'ms' => 300.0, 'workers' => 0]);
 }
 
-check(count($stats['recent']) === ResponseTimeSampler::MAX_RECENT, 'Sample list is not bounded.');
+check(count($stats['recent']) === \RRZE\MultisiteManager\Config::RESPONSE_TIME_MAX_RECENT, 'Sample list is not bounded.');
 
 echo "PASS: request classification, aggregation by concurrent analyses, percentile bounds and bounded sample list.\n";

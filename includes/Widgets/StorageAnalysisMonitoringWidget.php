@@ -49,33 +49,7 @@ class StorageAnalysisMonitoringWidget extends Widgets {
         $counts = $this->scheduler->getActiveSiteAssignmentCounts();
 
         return [
-            'items' => [
-                [
-                    'label' => __('Small shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['small-batch'],
-                    'accent' => 'positive',
-                ],
-                [
-                    'label' => __('Medium shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['medium-batch'],
-                    'accent' => 'info',
-                ],
-                [
-                    'label' => __('Large shared batch', 'rrze-multisite-manager'),
-                    'value' => $counts['large-batch'],
-                    'accent' => 'warning',
-                ],
-                [
-                    'label' => __('Individual schedule', 'rrze-multisite-manager'),
-                    'value' => $counts['site'],
-                    'accent' => 'danger',
-                ],
-                [
-                    'label' => __('No scheduled storage analysis', 'rrze-multisite-manager'),
-                    'value' => $counts['unassigned'],
-                    'accent' => 'danger',
-                ],
-            ],
+            'items' => $this->getAssignmentChartItems($counts, __('No scheduled storage analysis', 'rrze-multisite-manager')),
             'empty_message' => __('No active websites available.', 'rrze-multisite-manager'),
             'center_title' => __('Active websites', 'rrze-multisite-manager'),
             'center_value' => (string)array_sum($counts),

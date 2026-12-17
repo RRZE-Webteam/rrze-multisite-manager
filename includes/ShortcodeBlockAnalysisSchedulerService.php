@@ -34,19 +34,6 @@ class ShortcodeBlockAnalysisSchedulerService {
     protected const TASK_REMOVAL_STATE_OPTION = 'rrze_msm_shortcode_block_analysis_task_removal_state';
     protected const FREQUENCY_RESCHEDULE_STATE_OPTION = 'rrze_msm_shortcode_block_analysis_frequency_reschedule_state';
     protected const BATCH_MODES = ['small-batch', 'medium-batch', 'large-batch'];
-    // A database checkpoint is written after every slice. The request and
-    // finding-byte budgets below remain the hard limits for large websites.
-    protected const BATCH_SIZE = 50;
-    protected const BATCH_MAX_BATCHES_PER_REQUEST = 12;
-    protected const INDIVIDUAL_MAX_BATCHES_PER_REQUEST = 20;
-    protected const BATCH_REQUEST_BUDGET_SECONDS = 20;
-    protected const INDIVIDUAL_REQUEST_BUDGET_SECONDS = 60;
-    protected const CONTINUATION_DELAY_SECONDS = 5;
-    protected const BATCH_RUN_STALE_AFTER_SECONDS = 2 * HOUR_IN_SECONDS;
-    // Cumulative stored finding payload per phase. Sized so that the
-    // configurable entry limit (up to 5,000) remains the effective bound.
-    protected const RESULT_MAX_BYTES = 4194304;
-    protected const OMITTED_SOURCE_LIMIT = 10;
     protected array $findingTotals = [];
     protected int $pendingFindingBytes = 0;
     protected array $pendingFindingKeys = [];
@@ -70,8 +57,21 @@ class ShortcodeBlockAnalysisSchedulerService {
         add_action($this->config->getLegacyShortcodeBlockAnalysisHook(), [$this, 'runScheduledAnalysis'], 10, 1);
         add_action($this->config->getShortcodeBlockAnalysisBatchHook(), [$this, 'runBatchScheduledAnalysis'], 10, 2);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        // Priority 5: WordPress drops the site tables at priority 10.
+        add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
+    }
+
+    /** Removes schedules and the assignment while the site's tables still exist. */
+    public function forgetUninitializedSite(\WP_Site $site): void {
+        $siteId = (int)$site->blog_id;
+
+        if ($siteId <= 0) {
+            return;
+        }
+
+        $this->unschedule($siteId);
     }
 
     public function registerSchedules(array $schedules): array {
@@ -508,8 +508,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             } else {
                 $this->markFailed($siteId, $exception->getMessage());
             }
-            do_action(
-                'rrze.log.error',
+            LoggingService::error(
                 'RRZE-MSM: Shortcode and block analysis failed',
                 [
                     'site_id' => $siteId,
@@ -531,7 +530,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             } elseif (!$failed && $this->isBatchMode($this->getSiteAssignmentMode($siteId))) {
                 $mode = $this->getSiteAssignmentMode($siteId);
                 if (!$this->isBatchStopped($mode)) {
-                    $this->scheduleBatchContinuation(time() + self::CONTINUATION_DELAY_SECONDS, $mode);
+                    $this->scheduleBatchContinuation(time() + Config::SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS, $mode);
                 }
             } elseif (!$failed) {
                 $this->scheduleIndividualContinuation($siteId);
@@ -680,6 +679,39 @@ class ShortcodeBlockAnalysisSchedulerService {
         ]);
 
         return true;
+    }
+
+    /**
+     * Websites of a shared batch pass that are not finished yet, from the
+     * current offset on, for the process overview widgets. A pass counts as
+     * started once its offset is stored or the website at offset 0 is running.
+     * Reads the stored options only, without the cleanup of
+     * getActiveBatchSiteIds().
+     *
+     * @return array<int, int>
+     */
+    public function getPendingBatchSiteIds(string $mode): array {
+        $siteIds = [];
+        $offset = 0;
+
+        $mode = $this->normalizeBatchMode($mode);
+        if ($this->isBatchStopped($mode)) {
+            return [];
+        }
+
+        $siteIds = array_values(array_filter(array_map('absint', (array)get_site_option($this->getBatchSiteIdsOption($mode), []))));
+        $offset = max(0, (int)get_site_option($this->getBatchOffsetOption($mode), 0));
+
+        if ($offset >= count($siteIds) || ($offset === 0 && !$this->isRunning((int)($siteIds[0] ?? 0)))) {
+            return [];
+        }
+
+        return array_slice($siteIds, $offset);
+    }
+
+    /** True while the stored analysis status of a website is "running". */
+    public function isSiteAnalysisRunning(int $siteId): bool {
+        return $siteId > 0 && $this->isRunning($siteId);
     }
 
     public function isBatchRunning(string $mode): bool {
@@ -1300,7 +1332,6 @@ class ShortcodeBlockAnalysisSchedulerService {
     }
 
     protected function runAnalysis(int $siteId): bool {
-        Analysis\AnalysisLifecycle::prepareSite($siteId);
         $state = $this->getAnalysisState($siteId);
         $processedBatches = 0;
         $assignmentMode = $this->getSiteAssignmentMode($siteId);
@@ -1308,11 +1339,11 @@ class ShortcodeBlockAnalysisSchedulerService {
             return false;
         }
         $requestBudgetSeconds = $this->isBatchMode($assignmentMode)
-            ? self::BATCH_REQUEST_BUDGET_SECONDS
-            : self::INDIVIDUAL_REQUEST_BUDGET_SECONDS;
+            ? Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_REQUEST_BUDGET_SECONDS
+            : Config::SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS;
         $maxBatchesPerRequest = $this->isBatchMode($assignmentMode)
-            ? self::BATCH_MAX_BATCHES_PER_REQUEST
-            : self::INDIVIDUAL_MAX_BATCHES_PER_REQUEST;
+            ? Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_MAX_SLICES_PER_REQUEST
+            : Config::SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_MAX_SLICES_PER_REQUEST;
         $deadline = microtime(true) + $requestBudgetSeconds;
         $completed = false;
 
@@ -1407,10 +1438,10 @@ class ShortcodeBlockAnalysisSchedulerService {
             ORDER BY ID ASC
             LIMIT %d",
             max(0, $lastPostId),
-            self::BATCH_SIZE
+            Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Keyset pagination keeps long analyses bounded and avoids expensive SQL offsets.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Keyset pagination keeps long analyses bounded and avoids expensive SQL offsets. Only fixed identifiers and generated placeholder lists are interpolated.
         $ids = $wpdb->get_col($sql);
         if ($wpdb->last_error) {
             Analysis\AnalysisStorageException::raise('source-post-ids', get_current_blog_id());
@@ -1427,7 +1458,7 @@ class ShortcodeBlockAnalysisSchedulerService {
                 break;
             }
 
-            if (!$this->analysePostShortcodes((int)$postId, $state, $deadline)) {
+            if (!$this->analysePostShortcodes((int)$postId, $state)) {
                 break;
             }
             $state['shortcode_last_post_id'] = (int)$postId;
@@ -1435,7 +1466,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             $processed++;
         }
 
-        return $processed === count($postIds) && count($postIds) < self::BATCH_SIZE;
+        return $processed === count($postIds) && count($postIds) < Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE;
     }
 
     protected function runBlockBatch(array &$state, float $deadline): bool {
@@ -1453,7 +1484,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             $processed++;
         }
 
-        return $processed === count($postIds) && count($postIds) < self::BATCH_SIZE;
+        return $processed === count($postIds) && count($postIds) < Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_SIZE;
     }
 
     protected function createState(int $siteId): array {
@@ -1513,6 +1544,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             return;
         }
         // Preserve identities separately; shortening display text must not merge two findings.
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- input of a stable identity hash; changing the encoding would change hashes of running analyses.
         $entry['identity_hash'] = hash('sha256', serialize([(int)($entry['post_id'] ?? 0), (string)($entry['metadata_id'] ?? $entry['metadata_key'] ?? ''), (string)($entry['raw_shortcode'] ?? $entry['block'] ?? ''), (int)($entry['occurrence'] ?? 0)]));
         if (isset($this->pendingFindingKeys[$kind . ':' . $entry['identity_hash']])) {
             return;
@@ -1533,9 +1565,10 @@ class ShortcodeBlockAnalysisSchedulerService {
                 );
             }
         }
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- measures the byte size of the value as WordPress stores it (serialized).
         $bytes = strlen(serialize($entry));
-        if ($bytes > Analysis\AnalysisStore::FINDING_BYTES || $this->pendingFindingBytes + $bytes > 262144
-            || (int)($this->findingTotals[$prefix . 'bytes'] ?? 0) + $bytes > self::RESULT_MAX_BYTES) {
+        if ($bytes > Config::ANALYSIS_FINDING_MAX_BYTES || $this->pendingFindingBytes + $bytes > 262144
+            || (int)($this->findingTotals[$prefix . 'bytes'] ?? 0) + $bytes > Config::SHORTCODE_BLOCK_ANALYSIS_RESULT_MAX_BYTES) {
             $this->recordOmittedSource($kind, 'finding_bytes_limit', (int)($entry['post_id'] ?? 0), (string)($entry['post_title'] ?? ''));
             return;
         }
@@ -1572,7 +1605,7 @@ class ShortcodeBlockAnalysisSchedulerService {
 
         $this->findingTotals[$prefix . 'omitted_count'] = (int)($this->findingTotals[$prefix . 'omitted_count'] ?? 0) + 1;
 
-        if (count($sources) >= self::OMITTED_SOURCE_LIMIT) {
+        if (count($sources) >= Config::SHORTCODE_BLOCK_ANALYSIS_OMITTED_SOURCE_LIMIT) {
             return;
         }
 
@@ -1629,7 +1662,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         return new \WP_Post($row);
     }
 
-    protected function analysePostShortcodes(int $postId, array &$state, float $deadline): bool {
+    protected function analysePostShortcodes(int $postId, array &$state): bool {
         $post = $this->getBoundedAnalysisPost($postId);
 
         if (!$post instanceof \WP_Post) {
@@ -2032,8 +2065,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         update_blog_option($siteId, self::STATUS_OPTION, $status);
         $this->deleteAnalysisState($siteId);
         $this->releaseLock($siteId);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Shortcode and block analysis exceeded its runtime limit',
             [
                 'site_id' => $siteId,
@@ -2065,11 +2097,12 @@ class ShortcodeBlockAnalysisSchedulerService {
             return;
         }
 
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- hosting policy may refuse the change with a warning; the run still stops at its own deadline.
         @set_time_limit(max(1, $deadline - time() + MINUTE_IN_SECONDS));
     }
 
     protected function getLockTtl(): int {
-        return max(5 * MINUTE_IN_SECONDS, self::INDIVIDUAL_REQUEST_BUDGET_SECONDS + MINUTE_IN_SECONDS);
+        return max(5 * MINUTE_IN_SECONDS, Config::SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS + MINUTE_IN_SECONDS);
     }
 
     protected function unschedule(int $siteId): void {
@@ -2659,8 +2692,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         // lost. This applies to shared-batch jobs as well: their checkpoint is
         // stored independently from the central batch Cron event.
         if ($this->scheduleContinuationForRunningAnalysis($siteId)) {
-            do_action(
-                'rrze.log.warning',
+            LoggingService::warning(
                 'RRZE-MSM: Missing shortcode and block analysis continuation was rescheduled from its saved checkpoint.',
                 [
                     'site_id' => $siteId,
@@ -2689,8 +2721,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         );
 
         $this->markFailed($siteId, $message);
-        do_action(
-            'rrze.log.error',
+        LoggingService::error(
             'RRZE-MSM: Shortcode and block analysis interrupted unexpectedly',
             [
                 'site_id' => $siteId,
@@ -2738,7 +2769,7 @@ class ShortcodeBlockAnalysisSchedulerService {
             $latestTimestamp = max($latestTimestamp, (int)strtotime($phaseStartedAt . ' UTC'));
         }
 
-        return $latestTimestamp > 0 && (time() - $latestTimestamp) >= self::BATCH_RUN_STALE_AFTER_SECONDS;
+        return $latestTimestamp > 0 && (time() - $latestTimestamp) >= Config::SHORTCODE_BLOCK_ANALYSIS_BATCH_RUN_STALE_AFTER_SECONDS;
     }
 
     protected function isAnalysisTimedOut(int $siteId): bool {
@@ -2795,11 +2826,11 @@ class ShortcodeBlockAnalysisSchedulerService {
             // would leave the website invisible in the scheduled-task table.
             // Recreate the normal assignment so the resumed run is both
             // visible and continued by the regular scheduler afterwards.
-            return $this->scheduleRecurringAnalysisAt($siteId, time() + self::CONTINUATION_DELAY_SECONDS);
+            return $this->scheduleRecurringAnalysisAt($siteId, time() + Config::SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS);
         }
 
         if ($this->isBatchMode($assignmentMode)) {
-            return $this->scheduleBatchContinuation(time() + self::CONTINUATION_DELAY_SECONDS, $assignmentMode);
+            return $this->scheduleBatchContinuation(time() + Config::SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS, $assignmentMode);
         }
 
         return $this->scheduleIndividualContinuation($siteId);
@@ -2948,7 +2979,7 @@ class ShortcodeBlockAnalysisSchedulerService {
         return [$this->normalizeBatchMode($mode), true];
     }
 
-    protected function scheduleIndividualContinuation(int $siteId, int $delay = self::CONTINUATION_DELAY_SECONDS): bool {
+    protected function scheduleIndividualContinuation(int $siteId, int $delay = Config::SHORTCODE_BLOCK_ANALYSIS_CONTINUATION_DELAY_SECONDS): bool {
         if ($siteId <= 0 || $this->isTaskRemovalInProgress()) {
             return false;
         }

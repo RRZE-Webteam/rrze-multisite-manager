@@ -12,11 +12,11 @@ class StorageAnalysisStateService {
         return 'rrze_msm_site_storage_analysis_v3_' . $cacheVersion . '_' . $siteId;
     }
 
-    public function getBaseStateKey(int $siteId, int $cacheVersion): string {
+    public function getBaseStateKey(int $siteId): string {
         return 'rrze_msm_site_storage_analysis_base_state_resumable_v2_' . $siteId;
     }
 
-    public function getOrphanStateKey(int $siteId, int $cacheVersion): string {
+    public function getOrphanStateKey(int $siteId): string {
         return 'rrze_msm_site_storage_analysis_orphan_state_resumable_v2_' . $siteId;
     }
 

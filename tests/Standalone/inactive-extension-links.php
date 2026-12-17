@@ -60,6 +60,12 @@ function check(bool $condition, string $message): void {
     }
 }
 
+// Every PHP notice or warning (e.g. an undefined template variable) fails the test.
+set_error_handler(static function (int $level, string $message, string $file, int $line): bool {
+    fwrite(STDERR, 'FAIL: PHP warning: ' . $message . ' in ' . $file . ':' . $line . PHP_EOL);
+    exit(1);
+});
+
 $config = (new ReflectionClass(RRZE\MultisiteManager\Config::class))->newInstanceWithoutConstructor();
 $property = new ReflectionProperty(RRZE\MultisiteManager\Config::class, 'config');
 $property->setValue($config, ['menu_settings' => [
@@ -70,9 +76,10 @@ $property->setValue($config, ['menu_settings' => [
 $widget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\InactiveThemesWidget::class))->newInstanceWithoutConstructor();
 (new ReflectionProperty(RRZE\MultisiteManager\Widgets\Widgets::class, 'config'))->setValue($widget, $config);
 $data = (new ReflectionMethod($widget, 'getTemplateData'))->invoke($widget, [
-    'inactive_themes' => [
-        ['name' => 'FAU <Elemental>', 'stylesheet' => 'fau-elemental', 'version' => '1.0', 'description' => ''],
-        ['name' => 'Without stylesheet', 'version' => '1.0', 'description' => ''],
+    'themes' => [
+        ['name' => 'FAU <Elemental>', 'stylesheet' => 'fau-elemental', 'version' => '1.0', 'description' => '', 'site_count' => 0],
+        ['name' => 'In use', 'stylesheet' => 'in-use', 'version' => '1.0', 'description' => '', 'site_count' => 4],
+        ['name' => 'Without stylesheet', 'version' => '1.0', 'description' => '', 'site_count' => 0],
     ],
 ]);
 
@@ -80,7 +87,8 @@ check($data['items'][0]['details_url'] === 'https://example.test/wp-admin/admin.
 check($data['items'][1]['details_url'] === '', 'no url without stylesheet');
 
 $items = $data['items'];
-$widget_classes = $widget_id = $widget_title = $widget_description = $widget_controls = '';
+// Variables that Widgets::render() passes to every widget template.
+$widget_classes = $widget_id = $widget_title = $widget_description = $widget_controls = $widget_info = '';
 ob_start();
 require dirname(__DIR__, 2) . '/templates/widgets/inactive-themes-widget.php';
 $html = (string)ob_get_clean();

@@ -21,7 +21,7 @@ class PluginThemeUsageMetricsService {
 
     public const HOOK = 'rrze_msm_collect_plugin_theme_usage_metrics';
     public const SCHEDULE = 'rrze_msm_plugin_theme_usage_metrics_cycle';
-    protected const STATE_OPTION = 'rrze_msm_plugin_theme_usage_metrics_state';
+    public const STATE_OPTION = 'rrze_msm_plugin_theme_usage_metrics_state';
     protected const STOPPED_OPTION = 'rrze_msm_plugin_theme_usage_metrics_stopped';
     protected const LOCK_OPTION = 'rrze_msm_plugin_theme_usage_metrics_lock';
     protected const CONTINUATION_ARGS = ['rrze_msm_plugin_theme_usage_metrics_batch' => true];
@@ -40,7 +40,7 @@ class PluginThemeUsageMetricsService {
 
     public function register(): void {
         add_action(self::HOOK, [$this, 'handleScheduledRun'], 10, 1);
-        add_filter('cron_schedules', [$this, 'registerSchedules']);
+        add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureSchedule'], 25);
         add_action('update_option_active_plugins', [$this, 'syncCurrentSiteAfterPluginChange'], 30, 3);
         add_action('add_option_active_plugins', [$this, 'syncCurrentSiteAfterPluginChange'], 30, 2);
@@ -96,7 +96,7 @@ class PluginThemeUsageMetricsService {
         wp_schedule_event(time() + MINUTE_IN_SECONDS, self::SCHEDULE, self::HOOK);
     }
 
-    public function startRun(...$unused): void {
+    public function startRun(): void {
         if (!$this->isCentralNetworkCronSite() || !$this->isEnabled() || $this->isRunning()) {
             return;
         }
@@ -282,11 +282,11 @@ class PluginThemeUsageMetricsService {
             return 0;
         }
         $table = $this->store->table('plugin_metrics');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One site's indexed relation for the dashboard snapshot.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One site's indexed relation for the dashboard snapshot. Only fixed identifiers and generated placeholder lists are interpolated.
         return (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE network_id = %d AND blog_id = %d", get_current_network_id(), $siteId));
     }
 
-    public function syncCurrentSiteAfterPluginChange(...$unused): void {
+    public function syncCurrentSiteAfterPluginChange(): void {
         if ($this->hasCompletedSnapshot()) {
             $this->syncSitePlugins(get_current_blog_id());
             $this->notifyDetailsChanged();
@@ -296,7 +296,7 @@ class PluginThemeUsageMetricsService {
         }
     }
 
-    public function syncCurrentSiteAfterThemeChange(...$unused): void {
+    public function syncCurrentSiteAfterThemeChange(): void {
         if ($this->hasCompletedSnapshot()) {
             $this->syncSiteTheme(get_current_blog_id());
             $this->notifyDetailsChanged();
@@ -306,7 +306,7 @@ class PluginThemeUsageMetricsService {
         }
     }
 
-    public function syncNewSite(int $siteId, ...$unused): void {
+    public function syncNewSite(int $siteId): void {
         if ($this->hasCompletedSnapshot()) {
             $this->syncSite($siteId);
             $this->notifyDetailsChanged();
@@ -316,7 +316,7 @@ class PluginThemeUsageMetricsService {
         }
     }
 
-    public function removeSite(int $siteId, ...$unused): void {
+    public function removeSite(int $siteId): void {
         if ($siteId <= 0) {
             return;
         }
@@ -475,7 +475,7 @@ class PluginThemeUsageMetricsService {
             if ($asset === '') {
                 continue;
             }
-            // Identifiers are selected from a fixed internal allowlist.
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from the AnalysisStore::table() allowlist, column plugin_file or stylesheet from the fixed callers.
             $sql = $wpdb->prepare(
                 "INSERT INTO $table (network_id, blog_id, $column, recorded_at) VALUES (%d, %d, %s, %d)",
                 $networkId,
@@ -483,7 +483,8 @@ class PluginThemeUsageMetricsService {
                 $asset,
                 $now
             );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Central derived index, updated only on state changes or scheduled batches.
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Central derived index, updated only on state changes or scheduled batches. Only fixed identifiers and generated placeholder lists are interpolated.
             $wpdb->query($sql);
         }
     }
@@ -491,7 +492,7 @@ class PluginThemeUsageMetricsService {
     protected function deleteSiteRows(string $kind, int $siteId): void {
         global $wpdb;
         $table = $this->store->table($kind);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Central derived index, one site only.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Central derived index, one site only. Only fixed identifiers and generated placeholder lists are interpolated.
         $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE network_id = %d AND blog_id = %d", get_current_network_id(), $siteId));
     }
 
@@ -502,7 +503,7 @@ class PluginThemeUsageMetricsService {
             return [];
         }
         $table = $this->store->table($kind);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Detail page reads a narrow indexed relation.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Detail page reads a narrow indexed relation. Only fixed identifiers and generated placeholder lists are interpolated.
         $ids = $wpdb->get_col($wpdb->prepare("SELECT blog_id FROM $table WHERE network_id = %d AND $column = %s ORDER BY blog_id ASC", get_current_network_id(), $asset));
         return array_values(array_unique(array_filter(array_map('absint', (array)$ids))));
     }
@@ -514,7 +515,7 @@ class PluginThemeUsageMetricsService {
             return [];
         }
         $table = $this->store->table($kind);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Aggregated central derived index.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Aggregated central derived index. Only fixed identifiers and generated placeholder lists are interpolated.
         $rows = $wpdb->get_results($wpdb->prepare("SELECT $column AS asset, COUNT(*) AS site_count FROM $table WHERE network_id = %d GROUP BY $column", get_current_network_id()));
         $counts = [];
         foreach ((array)$rows as $row) {
@@ -530,7 +531,7 @@ class PluginThemeUsageMetricsService {
         global $wpdb;
         foreach (['plugin_metrics_staging', 'theme_metrics_staging'] as $kind) {
             $table = $this->store->table($kind);
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Only unpublished staging rows of this network are cleared before a new complete run.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Only unpublished staging rows of this network are cleared before a new complete run. Only fixed identifiers and generated placeholder lists are interpolated.
             $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE network_id = %d", get_current_network_id()));
         }
     }
@@ -551,9 +552,9 @@ class PluginThemeUsageMetricsService {
         if ($wpdb->query('START TRANSACTION') === false) {
             return false;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- See transaction above.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- See transaction above. Only fixed identifiers and generated placeholder lists are interpolated.
         $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $published WHERE network_id = %d", $networkId));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- See transaction above.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- See transaction above. Only fixed identifiers and generated placeholder lists are interpolated.
         $inserted = $deleted === false ? false : $wpdb->query($wpdb->prepare("INSERT INTO $published ($columns) SELECT $columns FROM $staging WHERE network_id = %d", $networkId));
         if ($inserted === false) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Roll back the failed publication.
