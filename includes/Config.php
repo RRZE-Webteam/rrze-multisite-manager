@@ -485,7 +485,11 @@ class Config {
     // Extension interface for subplugins (doc/extension-api.md). Version of
     // the interface, semantic versioning: a new major version breaks
     // subplugins, a minor version only adds.
-    public const EXTENSION_API_VERSION = '1.0.0';
+    // 1.1.0: sections (sub tabs) of extension settings tabs
+    // (SettingsTabSectionsInterface) and Api::getSettingsTabUrl().
+    // 1.2.0: documented markup classes for widget content
+    // (Config::EXTENSION_WIDGET_CLASSES).
+    public const EXTENSION_API_VERSION = '1.2.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
@@ -512,6 +516,20 @@ class Config {
     ];
     // Tabs of the MSM settings page; extension settings tabs may not use these slugs.
     public const EXTENSION_RESERVED_SETTINGS_TABS = ['general', 'monitoring', 'reporting', 'views'];
+    // Query parameter and form field with the section of an extension
+    // settings tab (SettingsTabSectionsInterface).
+    public const EXTENSION_SECTION_PARAM = 'extension_section';
+    // CSS classes the MSM promises for the content of extension widgets
+    // (doc/extension-api.md, "Markup of widget content"). Renaming one is a
+    // major change of the interface; tests/Standalone/extension-api.php
+    // checks that each still has styles.
+    public const EXTENSION_WIDGET_CLASSES = [
+        'rrze-msm-notice',
+        'rrze-msm-notice-content',
+        'rrze-msm-notice-actions',
+        'rrze-msm-table',
+        'rrze-msm-widget-footnote',
+    ];
     // States of an extension process in the monitoring.
     public const EXTENSION_PROCESS_STATES = ['running', 'waiting'];
 

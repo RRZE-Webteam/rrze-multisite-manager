@@ -115,6 +115,14 @@ function submit_button() {
     echo '<button type="submit">Save</button>';
 }
 
+function add_query_arg(array $args, string $url) {
+    return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($args);
+}
+
+function wp_unslash($value) {
+    return $value;
+}
+
 function check(bool $condition, string $message): void {
     if (!$condition) {
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI test output, not HTML.
@@ -148,6 +156,41 @@ final class TestSettingsTab implements RRZE\MultisiteManager\Extension\SettingsT
 
     public function renderAdditional(): string {
         return '<form class="own-action"></form>';
+    }
+}
+
+final class TestSectionedTab implements RRZE\MultisiteManager\Extension\SettingsTabInterface, RRZE\MultisiteManager\Extension\SettingsTabSectionsInterface {
+    public string $section = '';
+
+    public function __construct(private string $slug, private array $sections) {
+    }
+
+    public function getSlug(): string {
+        return $this->slug;
+    }
+
+    public function getTitle(): string {
+        return 'Network';
+    }
+
+    public function getSections(): array {
+        return $this->sections;
+    }
+
+    public function setSection(string $section): void {
+        $this->section = $section;
+    }
+
+    public function renderFields(): string {
+        return $this->section === 'partners' ? '' : '<input name="section-' . $this->section . '">';
+    }
+
+    public function save(array $input): bool {
+        return true;
+    }
+
+    public function renderAdditional(): string {
+        return '<div class="additional-' . $this->section . '"></div>';
     }
 }
 
@@ -287,6 +330,57 @@ $markup = (string)ob_get_clean();
 check(str_contains($markup, 'is-error') && !str_contains($markup, '<form'), 'A failing tab shows an error notice instead of breaking the settings page.');
 $handlerSource = (string)file_get_contents($root . '/includes/Extension/SettingsTabHandler.php');
 check(str_contains($handlerSource, 'if (!is_super_admin()) {') && str_contains($handlerSource, 'check_admin_referer(self::NONCE_PREFIX . $slug);'), 'Saving checks super admin rights and the nonce of the tab.');
+
+// Documented markup classes of widget content (1.2.0).
+$scss = '';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/src/sass', FilesystemIterator::SKIP_DOTS)) as $scssFile) {
+    $scss .= str_ends_with((string)$scssFile, '.scss') ? (string)file_get_contents((string)$scssFile) : '';
+}
+foreach (Config::EXTENSION_WIDGET_CLASSES as $widgetClass) {
+    check(preg_match('/\\.' . preg_quote($widgetClass, '/') . '(?![a-z0-9_-])/', $scss) === 1, 'The documented widget class ' . $widgetClass . ' must have styles.');
+}
+foreach (['is-success', 'is-warning', 'is-error'] as $noticeStatus) {
+    check(str_contains($scss, '.rrze-msm-notice.' . $noticeStatus), 'The notice status ' . $noticeStatus . ' must have styles.');
+}
+$noticeMarkup = RRZE\MultisiteManager\Support\WidgetMarkup::notice('Text', 'success', ['url' => 'https://example.test/', 'label' => 'More']);
+check(str_starts_with($noticeMarkup, '<div class="rrze-msm-notice is-success"><div class="rrze-msm-notice-content"><p>') && str_contains($noticeMarkup, '</p></div><div class="rrze-msm-notice-actions"><a href="https://example.test/">More</a></div></div>'), 'The notices of the MSM use the documented markup.');
+$extensionDoc = (string)file_get_contents($root . '/doc/extension-api.md');
+foreach (Config::EXTENSION_WIDGET_CLASSES as $widgetClass) {
+    check(preg_match('/class="(?:[^"]* )?' . preg_quote($widgetClass, '/') . '[ "]/', $extensionDoc) === 1, 'The widget class ' . $widgetClass . ' must be documented.');
+}
+
+// Sections of settings tabs (1.1.0).
+$sectioned = new TestSectionedTab('msm-network', ['settings' => 'Settings', 'partners' => 'Partners']);
+unset($_GET['extension_section']);
+ob_start();
+$handler->render($sectioned);
+$markup = (string)ob_get_clean();
+check($sectioned->section === 'settings' && str_contains($markup, 'name="section-settings"'), 'Without a requested section the first one is shown.');
+check(str_contains($markup, 'class="rrze-msm-subtabs rrze-msm-underline-tabs"') && str_contains($markup, 'rrze-msm-subtab is-active" aria-current="page" href="https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-settings&tab=msm-network&extension_section=settings"'), 'The MSM draws the sections as sub tabs and marks the current one.');
+check(str_contains($markup, 'name="extension_section" value="settings"') && strpos($markup, '<nav') < strpos($markup, '<form'), 'The form carries the section; the sub tabs come before it.');
+$_GET['extension_section'] = 'partners';
+ob_start();
+$handler->render($sectioned);
+$markup = (string)ob_get_clean();
+check($sectioned->section === 'partners' && !str_contains($markup, '<form') && str_contains($markup, 'additional-partners') && str_contains($markup, '<nav'), 'A section without fields has no form, but keeps the sub tabs.');
+$_GET['extension_section'] = 'unknown';
+ob_start();
+$handler->render($sectioned);
+ob_end_clean();
+check($sectioned->section === 'settings', 'An unknown section falls back to the first one.');
+unset($_GET['extension_section']);
+$invalid = new TestSectionedTab('msm-network', ['settings' => 'Settings', 'Bad Slug' => 'Bad']);
+ob_start();
+$handler->render($invalid);
+$markup = (string)ob_get_clean();
+check($invalid->section === '' && !str_contains($markup, '<nav') && str_contains($markup, '<form'), 'Invalid sections are ignored; the tab is shown without sub tabs.');
+$single = new TestSectionedTab('msm-network', ['settings' => 'Settings']);
+ob_start();
+$handler->render($single);
+$markup = (string)ob_get_clean();
+check($single->section === 'settings' && !str_contains($markup, '<nav'), 'A single section needs no sub tabs.');
+check(str_contains($handlerSource, '$tab->setSection($section);' . "\n            }\n\n            \$saved = \$tab->save(\$input);") && str_contains($handlerSource, 'self::url($this->settingsSlug, $slug, $section)'), 'Saving sets the posted section first and returns to it.');
+check((new Api($config))->getSettingsTabUrl('msm-network', 'partners') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-settings&tab=msm-network&extension_section=partners' && (new Api($config))->getSettingsTabUrl('msm-network') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-settings&tab=msm-network', 'Api::getSettingsTabUrl() returns the tab and section address.');
 
 // Dashboard views of subplugins.
 $viewsOption = 'rrze_multisite_manager_dashboard_views';

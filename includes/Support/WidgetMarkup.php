@@ -56,6 +56,10 @@ class WidgetMarkup {
      *
      * @param array{url?: string, label?: string} $action
      */
+    /**
+     * Markup documented for extension widgets (doc/extension-api.md, "Markup
+     * of widget content"); keep both in step.
+     */
     public static function notice(string $message, string $status = 'info', array $action = []): string {
         $status = in_array($status, ['info', 'success', 'warning', 'error'], true) ? $status : 'info';
         $prefixes = [

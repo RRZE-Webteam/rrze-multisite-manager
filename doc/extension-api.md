@@ -4,8 +4,9 @@ Subplugins (first user: `rrze-msm-network`) extend the Multisite Manager only th
 
 The interface consists of:
 
-* the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `Logger`, `Inventory`, `WorkerSlot`;
+* the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `SettingsTabSectionsInterface` (since 1.1.0), `Logger`, `Inventory`, `WorkerSlot`;
 * the action `rrze_msm_loaded`;
+* the CSS classes for widget content listed in [Markup of widget content](#markup-of-widget-content) (since 1.2.0);
 * the filters `rrze_msm_extension_widgets`, `rrze_msm_extension_views`, `rrze_msm_extension_settings_tabs`, `rrze_msm_extension_pages` and `rrze_msm_extension_processes`.
 
 `Extension\Registry`, `Extension\SettingsTabHandler` and `Widgets\ExtensionWidget` are the internal side of the interface. Subplugins never call them.
@@ -23,6 +24,8 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | Version | MSM version | Change |
 | --- | --- | --- |
 | 1.0.0 | 1.4.22 | First version |
+| 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
+| 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 
 Changes to the interface are recorded in this table and in the workbooks of both repositories.
 
@@ -55,6 +58,7 @@ If the MSM is not active, the action never fires. Check `class_exists('RRZE\Mult
 | `isCompatible(string $requiredVersion): bool` | Same major version and at least the required version |
 | `getCapability(): string` | Capability of the MSM pages (`rrze_multisite_manager_access` by default) |
 | `getMenuSlug(): string` | Slug of the MSM main menu |
+| `getSettingsTabUrl(string $tab, string $section = ''): string` | Address of an extension settings tab, optionally of one of its sections; not escaped (since 1.1.0) |
 | `getLogger(string $pluginSlug): Logger` | Logger that marks entries with the plugin |
 | `getInventory(): Inventory` | Read access to the inventory |
 | `acquireWorker(int $siteId = 0): ?WorkerSlot` | Slot of the shared worker budget, `null` if all are busy |
@@ -88,6 +92,19 @@ Both widget lists use the filter: the dashboard (`Dashboard::getWidgetInstances(
 Rejected (with a warning `RRZE-MSM: Extension entry ignored` in the log): objects that do not implement the interface, invalid IDs, IDs of MSM widgets and duplicates. MSM widgets always take precedence. If `render()` throws, the widget shows an error notice and the exception is logged; the rest of the dashboard is not affected.
 
 Widgets are rendered on every dashboard request. `render()` reads only prepared data (options, own tables, `Inventory`) and never starts network-wide work.
+
+### Markup of widget content
+
+Since 1.2.0 the MSM promises these classes for the content returned by `render()`, so extension widgets look like the MSM widgets without loading styles of their own. The MSM styles are loaded on every page that shows widgets. Other `rrze-msm-*` classes are internal and may change in any release; renaming or removing one of the classes below is a major change (`Config::EXTENSION_WIDGET_CLASSES`).
+
+| Purpose | Markup |
+| --- | --- |
+| Notice | `<div class="rrze-msm-notice is-info"><div class="rrze-msm-notice-content"><p>…</p></div></div>`; status classes `is-info`, `is-success`, `is-warning`, `is-error`. For warnings and errors put a prefix for screen readers in front of the text (`<span class="screen-reader-text">Warning: </span>`), as the MSM does |
+| Link of a notice | optional `<div class="rrze-msm-notice-actions"><a href="…">…</a></div>` after `rrze-msm-notice-content`, inside `rrze-msm-notice` |
+| Table | `<table class="widefat striped rrze-msm-table">` with `<thead>` and `<th scope="col">`; striped rows, MSM spacing |
+| Footnote or link below the content | `<p class="rrze-msm-widget-footnote">…</p>`; smaller, muted text |
+
+Own classes of the subplugin (with its prefix) may be added next to these. The text inside stays the task of the widget: escape every value.
 
 ## Dashboard views: `rrze_msm_extension_views`
 
@@ -152,6 +169,29 @@ public function addSettingsTabs(array $tabs): array {
 * `renderAdditional()`: content below the form, e.g. a list of connection requests with *Confirm* and *Reject* buttons. Forms cannot be nested, so such buttons need forms of their own here, with their own nonce and capability check in their handler.
 
 The MSM adds the tabs after its own tabs and draws the form: `admin-post.php` with the action `rrze_msm_extension_settings` (`SettingsTabHandler::SAVE_ACTION`), the hidden field `extension_tab`, a nonce per tab (`rrze_msm_extension_settings_<slug>`) and the save button. On saving it checks super admin rights and the nonce before it calls `save()`, then returns to the tab with the usual success notice or the error notice. If `renderFields()`, `renderAdditional()` or `save()` throw, the tab shows an error notice and the exception is logged; the other tabs are not affected.
+
+### Sections (sub tabs), since 1.1.0
+
+A tab with several areas implements `Extension\SettingsTabSectionsInterface` in addition. The MSM then draws the sections as sub tabs, with the same markup as the sections of its monitoring settings, so the subplugin needs no MSM classes of its own:
+
+```php
+final class NetworkSettingsTab implements SettingsTabInterface, SettingsTabSectionsInterface {
+    private string $section = 'settings';
+
+    public function getSections(): array {
+        return ['settings' => __('Settings', 'rrze-msm-network'), 'partners' => __('Partners', 'rrze-msm-network')];
+    }
+
+    public function setSection(string $section): void {
+        $this->section = $section;
+    }
+}
+```
+
+* `getSections()`: slug => title, in display order. Slugs match `Config::EXTENSION_ID_PATTERN`, titles are not empty. If one entry is invalid, the MSM ignores all sections (warning `RRZE-MSM: Extension entry ignored`) and shows the tab without sub tabs. With one section no sub tabs are drawn.
+* The section comes from the query parameter `extension_section` (`Config::EXTENSION_SECTION_PARAM`); a missing or unknown value selects the first section. The MSM calls `setSection()` with a valid slug before `renderFields()`, `renderAdditional()` and `save()`.
+* The form of a section carries the section in a hidden field of the same name; after saving the MSM returns to that section. A section whose `renderFields()` returns `""` gets no form, like a tab without fields, but keeps the sub tabs.
+* Own forms of a section (in `renderAdditional()`) return with `Api::getSettingsTabUrl($tab, $section)`.
 
 ## Processes in the monitoring: `rrze_msm_extension_processes`
 
@@ -225,4 +265,4 @@ The budget limits parallelism, not the size of a single operation. Keep each ste
 
 ## Tests
 
-`tests/Standalone/extension-api.php` checks every extension point promised here: version and compatibility, the action in `Main`, both widget lists, ID checks and error isolation of widgets, dashboard views (reserved slugs, order, preset, administrator changes, later added widgets, hidden but kept while inactive), settings tabs (reserved slugs, form with nonce, error isolation, permission and nonce check on saving), pages and their access, process rows, the logger (origin field and logging options), lock key checks and the fields of `Inventory::getSites()`. A change to the interface needs a matching change of this test and of this document.
+`tests/Standalone/extension-api.php` checks every extension point promised here: version and compatibility, the action in `Main`, both widget lists, ID checks and error isolation of widgets, dashboard views (reserved slugs, order, preset, administrator changes, later added widgets, hidden but kept while inactive), the documented widget classes (styles exist, notice markup as documented), settings tabs (reserved slugs, form with nonce, error isolation, permission and nonce check on saving, sections: sub tabs, choice and fallback, form field, invalid sections, return after saving, `getSettingsTabUrl()`), pages and their access, process rows, the logger (origin field and logging options), lock key checks and the fields of `Inventory::getSites()`. A change to the interface needs a matching change of this test and of this document.

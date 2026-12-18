@@ -47,6 +47,14 @@ final class Api {
         return (string)($this->config->getMenuSettings()['parent_slug'] ?? 'rrze-multisite-manager-dashboard');
     }
 
+    /**
+     * Address of an extension settings tab on the MSM settings page,
+     * optionally of one of its sections (since 1.1.0). Not escaped.
+     */
+    public function getSettingsTabUrl(string $tab, string $section = ''): string {
+        return SettingsTabHandler::url((string)($this->config->getMenuSettings()['settings_slug'] ?? 'rrze-multisite-manager-settings'), $tab, $section);
+    }
+
     /** Logger that marks every entry with the given plugin slug. */
     public function getLogger(string $pluginSlug): Logger {
         return new Logger($this->config, $pluginSlug);
