@@ -2,22 +2,22 @@
 # This file is distributed under the GNU General Public License v3.
 msgid ""
 msgstr ""
-"Project-Id-Version: RRZE Multisite Manager 1.4.24\n"
+"Project-Id-Version: RRZE Multisite Manager 1.4.25\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/issues\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-18T16:00:23+00:00\n"
-"PO-Revision-Date: 2026-12-18 16:00+0000\n"
+"POT-Creation-Date: 2026-12-21T16:13:52+00:00\n"
+"PO-Revision-Date: 2026-12-21 16:13+0000\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: rrze-multisite-manager\n"
 
 #. Plugin Name of the plugin
 #: rrze-multisite-manager.php
-#: includes/Config.php:557
-#: includes/Config.php:615
+#: includes/Config.php:564
+#: includes/Config.php:622
 #: includes/Dashboard.php:333
 #: includes/Dashboard.php:555
 #: includes/Settings.php:404
@@ -78,34 +78,34 @@ msgstr ""
 msgid "The analysis checkpoint expired. Start a new analysis."
 msgstr ""
 
-#: includes/Config.php:543
+#: includes/Config.php:550
 msgid "Once weekly"
 msgstr ""
 
-#: includes/Config.php:544
+#: includes/Config.php:551
 msgid "Twice weekly"
 msgstr ""
 
-#: includes/Config.php:545
+#: includes/Config.php:552
 msgid "Once daily"
 msgstr ""
 
-#: includes/Config.php:546
+#: includes/Config.php:553
 msgid "Twice daily"
 msgstr ""
 
-#: includes/Config.php:547
+#: includes/Config.php:554
 msgid "Four times daily"
 msgstr ""
 
-#: includes/Config.php:616
+#: includes/Config.php:623
 #: includes/Dashboard.php:334
 #: includes/Dashboard.php:556
 #: includes/Dashboard.php:577
 msgid "Multisite Manager"
 msgstr ""
 
-#: includes/Config.php:649
+#: includes/Config.php:656
 #: includes/Dashboard.php:408
 #: includes/Dashboard.php:409
 #: includes/Settings.php:3543
@@ -116,11 +116,11 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: includes/Config.php:650
+#: includes/Config.php:657
 msgid "Settings for dashboard widgets and activity metrics."
 msgstr ""
 
-#: includes/Config.php:654
+#: includes/Config.php:661
 #: includes/Dashboard.php:499
 #: includes/Dashboard.php:500
 #: includes/Dashboard.php:881
@@ -131,588 +131,588 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: includes/Config.php:655
+#: includes/Config.php:662
 msgid "Default display settings for the network-wide user list."
 msgstr ""
 
-#: includes/Config.php:659
+#: includes/Config.php:666
 #: includes/Dashboard.php:518
 #: includes/Dashboard.php:519
 #: includes/Settings.php:1808
 #: includes/Settings.php:2261
 #: includes/Settings.php:2300
-#: includes/ViewManager.php:435
+#: includes/ViewManager.php:436
 msgid "Monitoring"
 msgstr ""
 
-#: includes/Config.php:660
+#: includes/Config.php:667
 msgid "Settings for technical reachability and availability checks."
 msgstr ""
 
-#: includes/Config.php:664
+#: includes/Config.php:671
 msgid "Website Status Report"
 msgstr ""
 
-#: includes/Config.php:665
+#: includes/Config.php:672
 msgid "Settings for the central website status report."
 msgstr ""
 
-#: includes/Config.php:669
+#: includes/Config.php:676
 msgid "Debugging"
 msgstr ""
 
-#: includes/Config.php:670
+#: includes/Config.php:677
 msgid "Optional logging for background processes."
 msgstr ""
 
-#: includes/Config.php:677
+#: includes/Config.php:684
 msgid "Default number of rows in output tables"
 msgstr ""
 
-#: includes/Config.php:678
+#: includes/Config.php:685
 msgid "Default value N for site tables in the dashboard. This value also appears in the selector above the table."
 msgstr ""
 
-#: includes/Config.php:685
+#: includes/Config.php:692
 msgid "Months until inactivity highlight"
 msgstr ""
 
-#: includes/Config.php:686
+#: includes/Config.php:693
 msgid "After how many months without new posts, pages, or media a site is highlighted in the long inactivity widget."
 msgstr ""
 
-#: includes/Config.php:695
+#: includes/Config.php:702
 msgid "Orphaned accounts: minimum account age (months)"
 msgstr ""
 
-#: includes/Config.php:696
+#: includes/Config.php:703
 msgid "Only users without website assignment who registered at least this many months ago count as orphaned. The filter is offered while Wordfence is active or activity records of the former rrze-netzwerk-audit plugin exist."
 msgstr ""
 
-#: includes/Config.php:704
+#: includes/Config.php:711
 msgid "Orphaned accounts: months since last login"
 msgstr ""
 
-#: includes/Config.php:705
+#: includes/Config.php:712
 msgid "Users whose last login recorded by Wordfence and whose last activity recorded by the former rrze-netzwerk-audit plugin are longer ago than this, or were never recorded, count as orphaned."
 msgstr ""
 
-#: includes/Config.php:715
+#: includes/Config.php:722
 msgid "Enable reporting"
 msgstr ""
 
-#: includes/Config.php:716
+#: includes/Config.php:723
 msgid "Creates a centrally scheduled email report for website statuses."
 msgstr ""
 
-#: includes/Config.php:722
+#: includes/Config.php:729
 #: includes/Settings.php:1990
 #: includes/Settings.php:2038
 msgid "Cycle"
 msgstr ""
 
-#: includes/Config.php:723
+#: includes/Config.php:730
 msgid "For monthly reports, the report is sent on the first selected weekday of each month."
 msgstr ""
 
-#: includes/Config.php:727
-#: includes/Config.php:787
+#: includes/Config.php:734
+#: includes/Config.php:794
 #: includes/Widgets/HistoryChartWidget.php:250
 msgid "Weekly"
 msgstr ""
 
-#: includes/Config.php:728
+#: includes/Config.php:735
 msgid "Every two weeks"
 msgstr ""
 
-#: includes/Config.php:729
-#: includes/Config.php:788
+#: includes/Config.php:736
+#: includes/Config.php:795
 #: includes/Widgets/HistoryChartWidget.php:251
 msgid "Monthly"
 msgstr ""
 
-#: includes/Config.php:734
+#: includes/Config.php:741
 msgid "Weekday"
 msgstr ""
 
-#: includes/Config.php:738
+#: includes/Config.php:745
 msgid "Sunday"
 msgstr ""
 
-#: includes/Config.php:739
+#: includes/Config.php:746
 msgid "Monday"
 msgstr ""
 
-#: includes/Config.php:740
+#: includes/Config.php:747
 msgid "Tuesday"
 msgstr ""
 
-#: includes/Config.php:741
+#: includes/Config.php:748
 msgid "Wednesday"
 msgstr ""
 
-#: includes/Config.php:742
+#: includes/Config.php:749
 msgid "Thursday"
 msgstr ""
 
-#: includes/Config.php:743
+#: includes/Config.php:750
 msgid "Friday"
 msgstr ""
 
-#: includes/Config.php:744
+#: includes/Config.php:751
 msgid "Saturday"
 msgstr ""
 
-#: includes/Config.php:749
+#: includes/Config.php:756
 msgid "Earliest sending time"
 msgstr ""
 
-#: includes/Config.php:750
+#: includes/Config.php:757
 msgid "The report is sent by the next WordPress Cron run at or after this local time."
 msgstr ""
 
-#: includes/Config.php:756
+#: includes/Config.php:763
 msgid "Recipient email address"
 msgstr ""
 
-#: includes/Config.php:757
+#: includes/Config.php:764
 msgid "Defaults to the network administrator email address."
 msgstr ""
 
-#: includes/Config.php:763
+#: includes/Config.php:770
 msgid "Mail subject"
 msgstr ""
 
-#: includes/Config.php:764
+#: includes/Config.php:771
 msgid "Defaults to the network domain. You can adjust the subject as needed."
 msgstr ""
 
-#: includes/Config.php:772
+#: includes/Config.php:779
 msgid "Metrics cycle"
 msgstr ""
 
-#: includes/Config.php:773
+#: includes/Config.php:780
 msgid "How often the centrally scheduled metrics collection starts. Internal batch continuations are not affected."
 msgstr ""
 
-#: includes/Config.php:780
+#: includes/Config.php:787
 msgid "Dashboard metrics history cycle"
 msgstr ""
 
-#: includes/Config.php:781
+#: includes/Config.php:788
 msgid "How often current dashboard metric snapshots are retained as historical statistics. Current snapshots are always kept separately."
 msgstr ""
 
-#: includes/Config.php:785
+#: includes/Config.php:792
 msgid "Disabled (keep existing statistics)"
 msgstr ""
 
-#: includes/Config.php:786
+#: includes/Config.php:793
 #: includes/Widgets/HistoryChartWidget.php:249
 msgid "Daily"
 msgstr ""
 
-#: includes/Config.php:793
+#: includes/Config.php:800
 msgid "Keep dashboard metric statistics"
 msgstr ""
 
-#: includes/Config.php:794
+#: includes/Config.php:801
 msgid "Historical statistics older than this are deleted in small steps by the statistics run. Current snapshots of deleted websites are removed by the same run. Without a statistics cycle, nothing is deleted."
 msgstr ""
 
-#: includes/Config.php:798
+#: includes/Config.php:805
 msgid "6 months"
 msgstr ""
 
-#: includes/Config.php:799
+#: includes/Config.php:806
 msgid "12 months"
 msgstr ""
 
-#: includes/Config.php:800
+#: includes/Config.php:807
 msgid "24 months"
 msgstr ""
 
-#: includes/Config.php:801
+#: includes/Config.php:808
 msgid "36 months"
 msgstr ""
 
-#: includes/Config.php:802
+#: includes/Config.php:809
 msgid "60 months"
 msgstr ""
 
-#: includes/Config.php:803
+#: includes/Config.php:810
 msgid "Unlimited"
 msgstr ""
 
-#: includes/Config.php:808
+#: includes/Config.php:815
 msgid "Plugin and theme usage cycle"
 msgstr ""
 
-#: includes/Config.php:809
+#: includes/Config.php:816
 msgid "How often the central index records which websites use each plugin and theme. Detail pages read this index instead of checking every website live."
 msgstr ""
 
-#: includes/Config.php:816
+#: includes/Config.php:823
 msgid "Websites per step (dashboard metrics and usage index)"
 msgstr ""
 
-#: includes/Config.php:817
+#: includes/Config.php:824
 msgid "Number of websites processed in each step of the dashboard metrics and of the plugin and theme usage index. Larger values complete a network pass faster but increase load per Cron request."
 msgstr ""
 
-#: includes/Config.php:825
+#: includes/Config.php:832
 msgid "Small storage-analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:826
+#: includes/Config.php:833
 msgid "How often the central small storage-analysis batch is run."
 msgstr ""
 
-#: includes/Config.php:833
+#: includes/Config.php:840
 msgid "Medium storage-analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:834
+#: includes/Config.php:841
 msgid "How often the central medium storage-analysis batch is run."
 msgstr ""
 
-#: includes/Config.php:841
+#: includes/Config.php:848
 msgid "Large storage-analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:842
+#: includes/Config.php:849
 msgid "How often the central large storage-analysis batch is run."
 msgstr ""
 
-#: includes/Config.php:849
+#: includes/Config.php:856
 msgid "Individual storage-analysis cycle"
 msgstr ""
 
-#: includes/Config.php:850
+#: includes/Config.php:857
 msgid "How often individually scheduled storage analyses are run."
 msgstr ""
 
-#: includes/Config.php:857
+#: includes/Config.php:864
 msgid "Media threshold for small storage-analysis batches"
 msgstr ""
 
-#: includes/Config.php:858
+#: includes/Config.php:865
 msgid "Websites at or below this number of media attachments are assigned to the small shared batch, unless their last successful active runtime exceeds its threshold."
 msgstr ""
 
-#: includes/Config.php:866
+#: includes/Config.php:873
 msgid "Media threshold for medium storage-analysis batches"
 msgstr ""
 
-#: includes/Config.php:867
+#: includes/Config.php:874
 msgid "Websites above the small-batch threshold and at or below this value are assigned to the medium shared batch, unless their last successful active runtime exceeds its threshold."
 msgstr ""
 
-#: includes/Config.php:875
+#: includes/Config.php:882
 msgid "Media threshold for large storage-analysis batches"
 msgstr ""
 
-#: includes/Config.php:876
+#: includes/Config.php:883
 msgid "Websites above the medium-batch threshold and at or below this value are assigned to the large shared batch, unless their last successful active runtime exceeds its threshold."
 msgstr ""
 
-#: includes/Config.php:884
+#: includes/Config.php:891
 msgid "Active runtime threshold for small storage-analysis batches in seconds"
 msgstr ""
 
-#: includes/Config.php:885
+#: includes/Config.php:892
 msgid "A website above this active runtime is moved from the small to the medium shared batch after a successful complete run."
 msgstr ""
 
-#: includes/Config.php:893
+#: includes/Config.php:900
 msgid "Active runtime threshold for medium storage-analysis batches in seconds"
 msgstr ""
 
-#: includes/Config.php:894
+#: includes/Config.php:901
 msgid "A website above this active runtime is moved from the medium to the large shared batch after a successful complete run."
 msgstr ""
 
-#: includes/Config.php:902
+#: includes/Config.php:909
 msgid "Active runtime threshold for large storage-analysis batches in seconds"
 msgstr ""
 
-#: includes/Config.php:903
+#: includes/Config.php:910
 msgid "A website above this active runtime is moved from the large shared batch to an individual task after a successful complete run."
 msgstr ""
 
-#: includes/Config.php:911
+#: includes/Config.php:918
 msgid "Media attachments per index step in medium storage analyses"
 msgstr ""
 
-#: includes/Config.php:912
+#: includes/Config.php:919
 msgid "Allowed values: 10 to 300. The default of 150 reduces Cron continuations where processing remains fast."
 msgstr ""
 
-#: includes/Config.php:920
+#: includes/Config.php:927
 msgid "Index segments written per step in medium storage analyses"
 msgstr ""
 
-#: includes/Config.php:921
+#: includes/Config.php:928
 msgid "Allowed values: 8 to 192. The default of 96 reduces Cron continuations where database writes remain fast."
 msgstr ""
 
-#: includes/Config.php:929
+#: includes/Config.php:936
 msgid "Media attachments per index step in shared storage analyses"
 msgstr ""
 
-#: includes/Config.php:930
+#: includes/Config.php:937
 msgid "Allowed values: 5 to 150. The default of 75 reduces Cron continuations for small shared batches."
 msgstr ""
 
-#: includes/Config.php:938
+#: includes/Config.php:945
 msgid "Index segments written per step in shared storage analyses"
 msgstr ""
 
-#: includes/Config.php:939
+#: includes/Config.php:946
 msgid "Allowed values: 4 to 128. The default of 64 reduces Cron continuations for small shared batches."
 msgstr ""
 
-#: includes/Config.php:947
+#: includes/Config.php:954
 msgid "Media attachments per index step in individual storage analyses"
 msgstr ""
 
-#: includes/Config.php:948
+#: includes/Config.php:955
 msgid "Allowed values: 25 to 1000. The default of 500 reduces Cron continuations for individual tasks."
 msgstr ""
 
-#: includes/Config.php:956
+#: includes/Config.php:963
 msgid "Media attachments per index step in large storage analyses"
 msgstr ""
 
-#: includes/Config.php:957
+#: includes/Config.php:964
 msgid "Allowed values: 25 to 600. The default of 300 reduces Cron continuations for large shared batches."
 msgstr ""
 
-#: includes/Config.php:965
+#: includes/Config.php:972
 msgid "Index segments written per step in large storage analyses"
 msgstr ""
 
-#: includes/Config.php:966
+#: includes/Config.php:973
 msgid "Allowed values: 8 to 256. The default of 128 reduces continuation requests for large shared batches."
 msgstr ""
 
-#: includes/Config.php:974
+#: includes/Config.php:981
 msgid "Index segments written per step in individual storage analyses"
 msgstr ""
 
-#: includes/Config.php:975
+#: includes/Config.php:982
 msgid "Allowed values: 8 to 256. The default of 128 reduces Cron continuations for individual tasks."
 msgstr ""
 
-#: includes/Config.php:983
+#: includes/Config.php:990
 msgid "Maximum concurrent background processes"
 msgstr ""
 
-#: includes/Config.php:984
+#: includes/Config.php:991
 msgid "Shared network-wide limit for storage analyses, shortcode and block analyses, plugin and theme usage collection and dashboard metrics. Availability checks are not counted. Each process uses one PHP worker and one database connection. Default: 3. Allowed values: 1 to 16. Waiting tasks resume automatically."
 msgstr ""
 
-#: includes/Config.php:992
+#: includes/Config.php:999
 msgid "Small shortcode and block analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:993
+#: includes/Config.php:1000
 msgid "How often the central batch for small content inventories is run."
 msgstr ""
 
-#: includes/Config.php:1000
+#: includes/Config.php:1007
 msgid "Medium shortcode and block analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:1001
+#: includes/Config.php:1008
 msgid "How often the central batch for medium content inventories is run."
 msgstr ""
 
-#: includes/Config.php:1008
+#: includes/Config.php:1015
 msgid "Large shortcode and block analysis batch cycle"
 msgstr ""
 
-#: includes/Config.php:1009
+#: includes/Config.php:1016
 msgid "How often the central batch for large content inventories is run."
 msgstr ""
 
-#: includes/Config.php:1016
+#: includes/Config.php:1023
 msgid "Individual shortcode and block analysis cycle"
 msgstr ""
 
-#: includes/Config.php:1017
+#: includes/Config.php:1024
 msgid "How often individually scheduled shortcode and block analyses are run."
 msgstr ""
 
-#: includes/Config.php:1024
+#: includes/Config.php:1031
 msgid "Post and page threshold for the small content-analysis batch"
 msgstr ""
 
-#: includes/Config.php:1025
+#: includes/Config.php:1032
 msgid "Websites at or below this combined number of posts and pages initially enter the small shared batch."
 msgstr ""
 
-#: includes/Config.php:1033
+#: includes/Config.php:1040
 msgid "Post and page threshold for the medium content-analysis batch"
 msgstr ""
 
-#: includes/Config.php:1034
+#: includes/Config.php:1041
 msgid "Websites above the small threshold and at or below this combined number of posts and pages initially enter the medium shared batch. Larger websites enter the large batch."
 msgstr ""
 
-#: includes/Config.php:1042
+#: includes/Config.php:1049
 msgid "Post and page threshold for the large content-analysis batch"
 msgstr ""
 
-#: includes/Config.php:1043
+#: includes/Config.php:1050
 msgid "Websites above the medium threshold and at or below this combined number of posts and pages initially enter the large shared batch. Larger websites use an individual schedule."
 msgstr ""
 
-#: includes/Config.php:1051
+#: includes/Config.php:1058
 msgid "Active runtime threshold for the small content-analysis batch in seconds"
 msgstr ""
 
-#: includes/Config.php:1052
+#: includes/Config.php:1059
 msgid "After a successful run, a website above this active runtime is assigned at least to the medium batch."
 msgstr ""
 
-#: includes/Config.php:1060
+#: includes/Config.php:1067
 msgid "Active runtime threshold for the medium content-analysis batch in seconds"
 msgstr ""
 
-#: includes/Config.php:1061
+#: includes/Config.php:1068
 msgid "After a successful run, a website above this active runtime is assigned to the large batch."
 msgstr ""
 
-#: includes/Config.php:1069
+#: includes/Config.php:1076
 msgid "Active runtime threshold for the large content-analysis batch in seconds"
 msgstr ""
 
-#: includes/Config.php:1070
+#: includes/Config.php:1077
 msgid "After a successful run, a website above this active runtime is assigned to an individual schedule."
 msgstr ""
 
-#: includes/Config.php:1078
+#: includes/Config.php:1085
 msgid "Editor access to the analyses of their website"
 msgstr ""
 
-#: includes/Config.php:1079
+#: includes/Config.php:1086
 msgid "Editors see the storage analysis and the shortcode and block analysis of their website under Tools. In the storage analysis they see only media library files and can delete only media library entries they are allowed to delete; the shortcode and block analysis is read-only for them. Authors get no access."
 msgstr ""
 
-#: includes/Config.php:1085
+#: includes/Config.php:1092
 msgid "Show analysis request notice on the websites"
 msgstr ""
 
-#: includes/Config.php:1086
+#: includes/Config.php:1093
 msgid "When a website has neither a saved result nor a planned storage or shortcode-and-block analysis, show local administrators and editors (with editor access) a notice under Tools that they can request the analysis by email. The notice starts nothing. When disabled, the relevant Tools page is hidden instead."
 msgstr ""
 
-#: includes/Config.php:1092
+#: includes/Config.php:1099
 msgid "Email address for analysis requests"
 msgstr ""
 
-#: includes/Config.php:1093
+#: includes/Config.php:1100
 msgid "Shown in the request notice on the websites. Defaults to the network administrator email address."
 msgstr ""
 
-#: includes/Config.php:1099
+#: includes/Config.php:1106
 msgid "Maximum active runtime for small storage-analysis batches in minutes"
 msgstr ""
 
-#: includes/Config.php:1100
+#: includes/Config.php:1107
 msgid "Limits active processing time across short scheduled steps for each individual website in the small batch, not for the entire batch. Waiting for Cron or analysis capacity does not count."
 msgstr ""
 
-#: includes/Config.php:1108
+#: includes/Config.php:1115
 msgid "Maximum active runtime for medium storage-analysis batches in minutes"
 msgstr ""
 
-#: includes/Config.php:1109
+#: includes/Config.php:1116
 msgid "Limits active processing time across short scheduled steps for each individual website in the medium batch, not for the entire batch. Waiting for Cron or analysis capacity does not count."
 msgstr ""
 
-#: includes/Config.php:1117
+#: includes/Config.php:1124
 msgid "Maximum active runtime for individual storage analyses in minutes"
 msgstr ""
 
-#: includes/Config.php:1118
+#: includes/Config.php:1125
 msgid "Limits active processing time across short scheduled steps for individual websites. Waiting for Cron or analysis capacity does not count. Values up to twelve hours are allowed."
 msgstr ""
 
-#: includes/Config.php:1126
+#: includes/Config.php:1133
 msgid "Maximum active runtime for large storage-analysis batches in minutes"
 msgstr ""
 
-#: includes/Config.php:1127
+#: includes/Config.php:1134
 msgid "Limits active processing time across short scheduled steps for each individual website in the large batch. Waiting for Cron does not count."
 msgstr ""
 
-#: includes/Config.php:1135
+#: includes/Config.php:1142
 msgid "Plugin folders in the uploads directory"
 msgstr ""
 
-#: includes/Config.php:1136
+#: includes/Config.php:1143
 msgid "Folders that plugins create in the uploads directory of a website for their own files. The storage analysis assigns their files to the plugin instead of listing them as unused. A folder can only be deleted while its plugin is not active on the website; editions such as \"-pro\" or \"-lite\" count as the plugin. One plugin per folder; empty rows are ignored."
 msgstr ""
 
-#: includes/Config.php:1142
+#: includes/Config.php:1149
 msgid "Maximum number of files for the orphan check"
 msgstr ""
 
-#: includes/Config.php:1143
+#: includes/Config.php:1150
 msgid "Only the largest potentially orphaned files up to this limit are checked for references in post and page content. The total number of detected files remains visible."
 msgstr ""
 
-#: includes/Config.php:1151
+#: includes/Config.php:1158
 msgid "Maximum shortcode and block analysis runtime in minutes"
 msgstr ""
 
-#: includes/Config.php:1152
+#: includes/Config.php:1159
 msgid "This limit applies to active PHP processing across resumable shortcode and block analysis steps. Waiting for the next Cron request does not count."
 msgstr ""
 
-#: includes/Config.php:1160
+#: includes/Config.php:1167
 msgid "Maximum input size per post content (KiB)"
 msgstr ""
 
-#: includes/Config.php:1161
+#: includes/Config.php:1168
 msgid "This limit applies separately to the content of each post or page. It is not a cumulative limit for an entire website analysis."
 msgstr ""
 
-#: includes/Config.php:1169
+#: includes/Config.php:1176
 msgid "Maximum stored findings per website and type"
 msgstr ""
 
-#: includes/Config.php:1170
+#: includes/Config.php:1177
 msgid "Cumulative limit for one website analysis, applied separately to shortcodes and blocks. A shortcode finding is one occurrence; a block finding is one block type in one post, regardless of how often it occurs there. Further findings are counted but not stored. Default: 1000. Allowed values: 100 to 5000."
 msgstr ""
 
-#: includes/Config.php:1178
+#: includes/Config.php:1185
 msgid "Availability check cycle"
 msgstr ""
 
-#: includes/Config.php:1179
+#: includes/Config.php:1186
 msgid "How often the centrally scheduled availability check starts. Internal batch continuations are not affected."
 msgstr ""
 
-#: includes/Config.php:1186
+#: includes/Config.php:1193
 msgid "Websites per availability-check batch"
 msgstr ""
 
-#: includes/Config.php:1187
+#: includes/Config.php:1194
 msgid "Number of websites checked in one availability-monitoring Cron request. The default of 10 keeps failed DNS or HTTP requests within the request budget; larger values can speed up healthy networks but may require more continuations when websites time out."
 msgstr ""
 
-#: includes/Config.php:1195
+#: includes/Config.php:1202
 msgid "Ignore websites"
 msgstr ""
 
-#: includes/Config.php:1196
+#: includes/Config.php:1203
 msgid "Exclude websites with the following statuses from the availability check."
 msgstr ""
 
-#: includes/Config.php:1200
+#: includes/Config.php:1207
 #: includes/Dashboard.php:1557
 #: includes/Metrics/MetricsImplementationService.php:940
 #: includes/Metrics/MetricsImplementationService.php:1154
@@ -725,7 +725,7 @@ msgstr ""
 msgid "Archived"
 msgstr ""
 
-#: includes/Config.php:1201
+#: includes/Config.php:1208
 #: includes/Dashboard.php:1568
 #: includes/Metrics/MetricsImplementationService.php:941
 #: includes/Metrics/MetricsImplementationService.php:1155
@@ -737,7 +737,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: includes/Config.php:1202
+#: includes/Config.php:1209
 #: includes/Metrics/MetricsImplementationService.php:942
 #: includes/Metrics/MetricsImplementationService.php:1156
 #: includes/Metrics/MetricsServiceSiteTrait.php:216
@@ -747,59 +747,59 @@ msgstr ""
 msgid "Marked for deletion"
 msgstr ""
 
-#: includes/Config.php:1207
+#: includes/Config.php:1214
 msgid "Provisioning grace period in hours"
 msgstr ""
 
-#: includes/Config.php:1208
+#: includes/Config.php:1215
 msgid "As long as a new site is younger than this grace period, it remains in status \"Provisioning in progress\" during technical problems instead of immediately counting as an issue."
 msgstr ""
 
-#: includes/Config.php:1216
+#: includes/Config.php:1223
 msgid "Threshold for DNS failure runs"
 msgstr ""
 
-#: includes/Config.php:1217
+#: includes/Config.php:1224
 msgid "Only after this number of consecutive DNS failures is the operational status set to \"DNS missing\"."
 msgstr ""
 
-#: includes/Config.php:1225
+#: includes/Config.php:1232
 msgid "Threshold for HTTP failure runs"
 msgstr ""
 
-#: includes/Config.php:1226
+#: includes/Config.php:1233
 msgid "Only after this number of consecutive HTTP failures is the operational status set to \"Technically unreachable\"."
 msgstr ""
 
-#: includes/Config.php:1234
+#: includes/Config.php:1241
 msgid "Retained monitoring runs"
 msgstr ""
 
-#: includes/Config.php:1235
+#: includes/Config.php:1242
 msgid "How many completed monitoring runs remain stored in the log."
 msgstr ""
 
-#: includes/Config.php:1243
+#: includes/Config.php:1250
 msgid "Visible issues"
 msgstr ""
 
-#: includes/Config.php:1244
+#: includes/Config.php:1251
 msgid "How many entries are shown at most in the \"Recently detected anomalies\" table."
 msgstr ""
 
-#: includes/Config.php:1254
+#: includes/Config.php:1261
 msgid "Logging"
 msgstr ""
 
-#: includes/Config.php:1255
+#: includes/Config.php:1262
 msgid "Send informational messages to the info channel."
 msgstr ""
 
-#: includes/Config.php:1261
+#: includes/Config.php:1268
 msgid "Fine-grained debugging"
 msgstr ""
 
-#: includes/Config.php:1262
+#: includes/Config.php:1269
 msgid "Also send intermediate steps of background runs to the info channel, such as analysis phases, Cron slices and batch queue handling. Without this option, only the start and end of each website analysis are logged. Requires logging."
 msgstr ""
 
@@ -6719,11 +6719,11 @@ msgstr ""
 msgid "Error:"
 msgstr ""
 
-#: includes/ViewManager.php:367
+#: includes/ViewManager.php:368
 msgid "Default"
 msgstr ""
 
-#: includes/ViewManager.php:388
+#: includes/ViewManager.php:389
 #: includes/Widgets/MultisiteConfigurationWidget.php:54
 #: includes/Widgets/PluginKeyFiguresWidget.php:55
 #: includes/Widgets/SummaryWidget.php:57
@@ -6732,7 +6732,7 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
-#: includes/ViewManager.php:398
+#: includes/ViewManager.php:399
 #: includes/Widgets/MultisiteConfigurationWidget.php:55
 #: includes/Widgets/SummaryWidget.php:66
 #: includes/Widgets/SystemStorageUsageWidget.php:248
@@ -6740,7 +6740,7 @@ msgstr ""
 msgid "Themes"
 msgstr ""
 
-#: includes/ViewManager.php:408
+#: includes/ViewManager.php:409
 #: includes/WebsiteStatusReportService.php:296
 #: includes/Widgets/MultisiteConfigurationWidget.php:56
 #: includes/Widgets/PluginUsageWidget.php:461
@@ -6748,15 +6748,15 @@ msgstr ""
 msgid "Websites"
 msgstr ""
 
-#: includes/ViewManager.php:459
+#: includes/ViewManager.php:460
 msgid "System environment"
 msgstr ""
 
-#: includes/ViewManager.php:473
+#: includes/ViewManager.php:474
 msgid "All widgets"
 msgstr ""
 
-#: includes/ViewManager.php:553
+#: includes/ViewManager.php:554
 msgid "New view"
 msgstr ""
 

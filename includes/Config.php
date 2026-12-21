@@ -489,7 +489,8 @@ class Config {
     // (SettingsTabSectionsInterface) and Api::getSettingsTabUrl().
     // 1.2.0: documented markup classes for widget content
     // (Config::EXTENSION_WIDGET_CLASSES).
-    public const EXTENSION_API_VERSION = '1.2.0';
+    // 1.3.0: saved dashboard views as data (Extension\Views, Api::getViews()).
+    public const EXTENSION_API_VERSION = '1.3.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
@@ -519,6 +520,12 @@ class Config {
     // Query parameter and form field with the section of an extension
     // settings tab (SettingsTabSectionsInterface).
     public const EXTENSION_SECTION_PARAM = 'extension_section';
+    // Extension\Views: most views and widgets per view taken from data of
+    // another network, and the option with the views before the last
+    // Views::replace() (removed on uninstall by its prefix).
+    public const EXTENSION_VIEWS_MAX = 50;
+    public const EXTENSION_VIEW_WIDGETS_MAX = 200;
+    public const EXTENSION_VIEWS_BACKUP_OPTION = 'rrze_multisite_manager_dashboard_views_backup';
     // CSS classes the MSM promises for the content of extension widgets
     // (doc/extension-api.md, "Markup of widget content"). Renaming one is a
     // major change of the interface; tests/Standalone/extension-api.php

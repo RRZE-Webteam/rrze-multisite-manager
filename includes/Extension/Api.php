@@ -64,6 +64,11 @@ final class Api {
         return new Inventory($this->config);
     }
 
+    /** Saved dashboard views as data, for transfer between networks (since 1.3.0). */
+    public function getViews(): Views {
+        return new Views();
+    }
+
     /**
      * Takes one slot of the shared worker budget of the MSM. Null if all
      * slots are busy: then try again later (e.g. with the next Cron run).

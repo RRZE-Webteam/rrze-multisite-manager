@@ -5,7 +5,8 @@ namespace RRZE\MultisiteManager;
 defined('ABSPATH') || exit;
 
 class ViewManager {
-    protected const OPTION_KEY = 'rrze_multisite_manager_dashboard_views';
+    // Public for Extension\Views (export and transfer of the saved views).
+    public const OPTION_KEY = 'rrze_multisite_manager_dashboard_views';
     // Version of the one-time widget additions to saved system views. The
     // option name is kept from the first addition (monitoring widgets), so
     // installations that already got version 2 do not get it again.

@@ -4,7 +4,7 @@ Subplugins (first user: `rrze-msm-network`) extend the Multisite Manager only th
 
 The interface consists of:
 
-* the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `SettingsTabSectionsInterface` (since 1.1.0), `Logger`, `Inventory`, `WorkerSlot`;
+* the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `SettingsTabSectionsInterface` (since 1.1.0), `Logger`, `Inventory`, `Views` (since 1.3.0), `WorkerSlot`;
 * the action `rrze_msm_loaded`;
 * the CSS classes for widget content listed in [Markup of widget content](#markup-of-widget-content) (since 1.2.0);
 * the filters `rrze_msm_extension_widgets`, `rrze_msm_extension_views`, `rrze_msm_extension_settings_tabs`, `rrze_msm_extension_pages` and `rrze_msm_extension_processes`.
@@ -26,6 +26,7 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.0.0 | 1.4.22 | First version |
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
+| 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
 
 Changes to the interface are recorded in this table and in the workbooks of both repositories.
 
@@ -61,6 +62,7 @@ If the MSM is not active, the action never fires. Check `class_exists('RRZE\Mult
 | `getSettingsTabUrl(string $tab, string $section = ''): string` | Address of an extension settings tab, optionally of one of its sections; not escaped (since 1.1.0) |
 | `getLogger(string $pluginSlug): Logger` | Logger that marks entries with the plugin |
 | `getInventory(): Inventory` | Read access to the inventory |
+| `getViews(): Views` | Saved dashboard views as data (since 1.3.0) |
 | `acquireWorker(int $siteId = 0): ?WorkerSlot` | Slot of the shared worker budget, `null` if all are busy |
 | `acquireLock(string $key): string` | Token of a network-wide lock, `""` if held or the key is invalid |
 | `releaseLock(string $key, string $token): bool` | Releases the lock |
@@ -238,6 +240,22 @@ Read-only access to data the MSM has already collected. Nothing is computed on r
 
 Names, URLs and other site properties come from WordPress (`get_site()`, `get_blog_details()`). New fields are added in minor versions; existing fields keep their name and meaning within a major version.
 
+## Dashboard views as data: `Views`
+
+Since 1.3.0. For subplugins that transfer the dashboard views between networks (first user: `rrze-msm-network`, scope `views:read`). Only the **saved** choice of *Settings → Views* is handled (option `rrze_multisite_manager_dashboard_views`); views that were never saved follow the defaults of the MSM that shows them.
+
+| Method | Effect |
+| --- | --- |
+| `export(): array` | Saved views keyed by slug: `label`, `system` (view of the MSM), `extension` (view of a subplugin), `widgets` (IDs in display order), `widths` (widget ID => `full`, `half`, `third`, `quarter`). Internal fields are left out |
+| `replace(array $views): bool` | Stores views in the format of `export()` **instead of** the saved views. The data is checked again: slugs and widget IDs with `sanitize_key()`, labels as text, unknown widths dropped, at most `Config::EXTENSION_VIEWS_MAX` (50) views and `Config::EXTENSION_VIEW_WIDGETS_MAX` (200) widgets per view. The previous saved views are kept as backup (one level). `false` if nothing could be stored |
+| `getBackupTime(): int` | Time of the backup, `0` without one |
+| `restoreBackup(): bool` | Stores the backup again and removes it |
+
+* **Widgets missing here** stay in the stored view and are skipped by the dashboard while they are not available; they appear as soon as the widget exists.
+* **Views of subplugins:** the widgets of the local definition (`rrze_msm_extension_views`) count as known, so widgets the other network removed are not added again. A view of a subplugin that is not active here is stored and stays hidden, as a saved view of an inactive subplugin.
+* **No permission check and no logging:** the subplugin checks who may transfer views and logs it.
+* The backup option `Config::EXTENSION_VIEWS_BACKUP_OPTION` is removed on uninstall with the other options of the MSM.
+
 ## Shared worker budget: `WorkerSlot`
 
 Heavy background work of a subplugin (e.g. a clone job) counts towards the same limit of executing background requests as the MSM analyses (*Maximum concurrent workers* in the MSM settings). Take a slot before the work and release it in a `finally` block:
@@ -265,4 +283,4 @@ The budget limits parallelism, not the size of a single operation. Keep each ste
 
 ## Tests
 
-`tests/Standalone/extension-api.php` checks every extension point promised here: version and compatibility, the action in `Main`, both widget lists, ID checks and error isolation of widgets, dashboard views (reserved slugs, order, preset, administrator changes, later added widgets, hidden but kept while inactive), the documented widget classes (styles exist, notice markup as documented), settings tabs (reserved slugs, form with nonce, error isolation, permission and nonce check on saving, sections: sub tabs, choice and fallback, form field, invalid sections, return after saving, `getSettingsTabUrl()`), pages and their access, process rows, the logger (origin field and logging options), lock key checks and the fields of `Inventory::getSites()`. A change to the interface needs a matching change of this test and of this document.
+`tests/Standalone/extension-api.php` checks every extension point promised here: version and compatibility, the action in `Main`, both widget lists, ID checks and error isolation of widgets, dashboard views (reserved slugs, order, preset, administrator changes, later added widgets, hidden but kept while inactive), the documented widget classes (styles exist, notice markup as documented), settings tabs (reserved slugs, form with nonce, error isolation, permission and nonce check on saving, sections: sub tabs, choice and fallback, form field, invalid sections, return after saving, `getSettingsTabUrl()`), pages and their access, process rows, the logger (origin field and logging options), lock key checks and the fields of `Inventory::getSites()`. `tests/Standalone/extension-views.php` checks `Views`: export without internal fields, replace with checks, limits and backup, widgets missing here, known widgets of subplugin views, restore. A change to the interface needs a matching change of this test and of this document.
