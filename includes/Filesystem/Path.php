@@ -21,14 +21,4 @@ class Path {
         return $normalized;
     }
 
-    public function toAbsolute(string $baseDirectory, string $relativePath): string {
-        if ($baseDirectory === '') {
-            return '';
-        }
-
-        $baseDirectory = trailingslashit(wp_normalize_path($baseDirectory));
-        $relativePath = $this->normalizeRelative($relativePath);
-
-        return $relativePath === '' ? '' : $baseDirectory . $relativePath;
-    }
 }

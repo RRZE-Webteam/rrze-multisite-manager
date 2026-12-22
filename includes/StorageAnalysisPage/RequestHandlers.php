@@ -161,7 +161,17 @@ class RequestHandlers {
             set_site_transient(
                 'rrze_msm_orphan_file_delete_notice_' . get_current_user_id() . '_' . $siteId,
                 ['count' => $outcome['count'], 'files' => array_values(array_slice($outcome['paths'], 0, 10))],
-                5 * MINUTE_IN_SECONDS
+                Config::ORPHAN_FILE_NOTICE_SECONDS
+            );
+        }
+
+        // Error texts go through a transient bound to user and website; the
+        // URL only carries a flag, so a link cannot show arbitrary text.
+        if (!empty($outcome['errors'])) {
+            set_site_transient(
+                'rrze_msm_orphan_file_error_' . get_current_user_id() . '_' . $siteId,
+                implode(' | ', array_slice($outcome['errors'], 0, 5)),
+                Config::ORPHAN_FILE_NOTICE_SECONDS
             );
         }
 
@@ -175,7 +185,7 @@ class RequestHandlers {
             $args['orphan_file_delete_notice'] = '1';
         } else {
             $args['orphan_file_deleted_count'] = $outcome['count'];
-            $args['orphan_file_error'] = rawurlencode(implode(' | ', array_slice($outcome['errors'], 0, 5)));
+            $args['orphan_file_error'] = '1';
         }
 
         wp_safe_redirect(add_query_arg($args, $this->urls->getRedirectUrl($siteId)));

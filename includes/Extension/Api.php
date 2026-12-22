@@ -196,7 +196,8 @@ final class Api {
      * system), url (optional, since 1.10.0: link of the first cell). A
      * column label may be ['label' => text, 'hidden' => true] (since 1.11.0:
      * header empty, label for screen readers). $args: table_id
-     * (unique on the page), filter_label, filter_placeholder. All values
+     * (unique on the page), filter_label, filter_placeholder, caption
+     * (since 1.13.0: caption for screen readers). All values
      * are escaped here; "" without columns or rows.
      */
     public function renderFilterTable(array $columns, array $rows, array $args = []): string {

@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -121,10 +120,11 @@ defined('ABSPATH') || exit;
                         </header>
                         <div class="rrze-msm-environment-table-wrap">
                             <table class="striped rrze-msm-datatable">
+                                <caption class="screen-reader-text"><?php echo esc_html((string)($section['title'] ?? '')); ?></caption>
                                 <tbody>
                                     <?php foreach ((array)($section['rows'] ?? []) as $row) { ?>
                                         <tr>
-                                            <th><?php echo esc_html((string)($row['label'] ?? '')); ?></th>
+                                            <th scope="row"><?php echo esc_html((string)($row['label'] ?? '')); ?></th>
                                             <td>
                                                 <?php if (!empty($row['code'])) { ?>
                                                     <code><?php echo esc_html((string)($row['value'] ?? '')); ?></code>
@@ -140,7 +140,9 @@ defined('ABSPATH') || exit;
                     </section>
                 <?php } ?>
             <?php } ?>
-            <?php echo (string)($msm_storage_usage_html ?? ''); // Settings::renderMsmStorageUsageSection() escapes all values. ?>
+            <?php
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Settings::renderMsmStorageUsageSection() escapes all values.
+                echo (string)($msm_storage_usage_html ?? ''); ?>
         </div>
     </div>
 </div>

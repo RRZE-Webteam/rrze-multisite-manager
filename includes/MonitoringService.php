@@ -869,10 +869,6 @@ class MonitoringService {
         return $this->multisiteContext->isCentralSite();
     }
 
-    protected function getCentralNetworkCronSiteId(): int {
-        return $this->multisiteContext->getCentralSiteId();
-    }
-
     protected function inCentralNetworkCronContext(callable $callback): mixed {
         return $this->multisiteContext->inCentralSite($callback);
     }
@@ -893,10 +889,12 @@ class MonitoringService {
                 switch_to_blog($siteId);
             }
 
-            $removed += self::clearScheduledEventOnCurrentSite($config);
-
-            if ($siteId !== $currentSiteId) {
-                restore_current_blog();
+            try {
+                $removed += self::clearScheduledEventOnCurrentSite($config);
+            } finally {
+                if ($siteId !== $currentSiteId) {
+                    restore_current_blog();
+                }
             }
         }
 

@@ -28,10 +28,6 @@ class StorageAnalysisStateService {
         return 'rrze_msm_site_storage_attachment_index_bucket_resumable_v2_' . $siteId . '_' . $bucket;
     }
 
-    public function getMediaMetadataCacheKey(int $siteId, int $cacheVersion): string {
-        return 'rrze_msm_site_media_metadata_analysis_' . $cacheVersion . '_' . $siteId;
-    }
-
     public function clearSiteProcessStates(int $siteId, int $cacheVersion): bool {
         if ($siteId <= 0 || !get_site($siteId)) {
             return false;

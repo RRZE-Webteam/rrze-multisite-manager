@@ -2,6 +2,8 @@
 
 namespace RRZE\MultisiteManager\StorageAnalysisPage;
 
+use RRZE\MultisiteManager\Config;
+
 defined('ABSPATH') || exit;
 
 /**
@@ -52,7 +54,7 @@ class FileTable {
             . $this->renderPerPage($id)
             . '</div>'
             . ($config['selection'] !== '' ? $this->renderSelectMatches() : '')
-            . '<table class="widefat striped rrze-msm-table rrze-msm-' . esc_attr($id) . '-table"><thead><tr>' . $this->renderHeader($config) . '</tr></thead>'
+            . '<table class="widefat striped rrze-msm-table rrze-msm-' . esc_attr($id) . '-table"><caption class="screen-reader-text">' . esc_html((string)($config['caption'] ?? __('Files', 'rrze-multisite-manager'))) . '</caption><thead><tr>' . $this->renderHeader($config) . '</tr></thead>'
             . '<tbody>' . $body . '</tbody></table>'
             . '<div class="tablenav bottom">'
             . ($config['selection'] !== '' ? $this->renderBulkActions($config, 'bottom') : '')
@@ -221,7 +223,7 @@ class FileTable {
         $value = $selection === 'attachment' ? (string)absint($row['attachment_id'] ?? 0) : $path;
 
         return '<input type="checkbox" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '" data-size-bytes="' . esc_attr((string)(int)($row['size_bytes'] ?? 0)) . '" data-file-path="' . esc_attr($path) . '"'
-            /* translators: %s: file path. */
+            /* translators: %s: name of the item to select (website or file path). */
             . ' aria-label="' . esc_attr(sprintf(__('Select %s', 'rrze-multisite-manager'), $path)) . '">';
     }
 
@@ -290,9 +292,9 @@ class FileTable {
             } elseif ($action === 'edit' && $editUrl !== '') {
                 $actions[] = '<span class="edit"><a href="' . esc_url($editUrl) . '">' . esc_html__('Edit', 'rrze-multisite-manager') . '</a></span>';
             } elseif ($action === 'open' && $fileUrl !== '') {
-                $actions[] = '<span class="view"><a href="' . esc_url($fileUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Open file', 'rrze-multisite-manager') . '</a></span>';
+                $actions[] = '<span class="view"><a href="' . esc_url($fileUrl) . '">' . esc_html__('Open file', 'rrze-multisite-manager') . '</a></span>';
             } elseif ($action === 'google' && $fileUrl !== '') {
-                $actions[] = '<span class="google"><a href="' . esc_url('https://www.google.com/search?q=' . rawurlencode('"' . $fileUrl . '"')) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Search on Google', 'rrze-multisite-manager') . '</a></span>';
+                $actions[] = '<span class="google"><a href="' . esc_url(Config::GOOGLE_SEARCH_URL . '?q=' . rawurlencode('"' . $fileUrl . '"')) . '">' . esc_html__('Search on Google', 'rrze-multisite-manager') . '</a></span>';
             } elseif ($action === 'delete' && $this->canDeleteRow($row, $config['selection'])) {
                 $actions[] = $this->renderDeleteAction($row, $config['selection']);
             }

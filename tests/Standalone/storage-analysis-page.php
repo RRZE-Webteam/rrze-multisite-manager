@@ -165,7 +165,7 @@ $failedOverview = renderStoragePage(false, false, '', [], $failed);
 check(str_contains($failedOverview, 'rrze-msm-notice is-error') && str_contains($failedOverview, 'Scan failed.') && !str_contains($failedOverview, 'rrze-msm-stat-tile') && !str_contains($failedOverview, 'There is no completed storage analysis'), 'A failed analysis shows its error once and no key figures.');
 check(str_contains(renderStoragePage(false, false, 'cleanup', [], $failed), 'There is no completed storage analysis') && str_contains(renderStoragePage(false, false, 'distribution', [], $failed), 'There is no completed storage analysis'), 'Tabs without analysis show the missing-analysis hint.');
 check(str_contains(renderStoragePage(false, false, '', [], ['storage_analysis_ready' => false, 'storage_analysis' => []]), 'There is no completed storage analysis'), 'Without analysis and error the overview names the missing analysis.');
-check(str_contains(renderStoragePage(false, false, 'cleanup', [], ['orphan_file_error' => 'File%20could%20not%20be%20deleted.']), 'File could not be deleted.'), 'Delete errors from the redirect are decoded and shown.');
+check(str_contains(renderStoragePage(false, false, 'cleanup', [], ['orphan_file_error' => 'File could not be deleted.']), 'File could not be deleted.'), 'Delete errors from the transient of the redirect are shown.');
 
 // "Back to website details" only when opened from the website details (marker from=site-details), not via menu or website search.
 $pageUrlsConfig = (new ReflectionClass(RRZE\MultisiteManager\Config::class))->newInstanceWithoutConstructor();

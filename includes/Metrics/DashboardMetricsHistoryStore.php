@@ -410,7 +410,7 @@ class DashboardMetricsHistoryStore {
      * not run or failed); a repair is then requested for the next request.
      */
     protected function describeSaveError(string $databaseError, int $blogId): string {
-        $databaseError = trim($databaseError) !== '' ? trim($databaseError) : __('no error text from the database', 'rrze-multisite-manager');
+        $databaseError = trim($databaseError) !== '' ? trim($databaseError) : __('The database returned no error text.', 'rrze-multisite-manager');
         $message = sprintf(
             /* translators: 1: website ID (0 = network row), 2: database error message. */
             __('Dashboard metric snapshots could not be saved (website ID %1$d): %2$s', 'rrze-multisite-manager'),

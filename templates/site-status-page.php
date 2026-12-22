@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -23,7 +22,7 @@ defined('ABSPATH') || exit;
             <header class="rrze-msm-widget-header">
                 <h2><?php echo esc_html($site_name); ?></h2>
                 <p>
-                    <a href="<?php echo esc_url($site_url); ?>" target="_blank" rel="noopener noreferrer">
+                    <a href="<?php echo esc_url($site_url); ?>">
                         <?php echo esc_html($site_url); ?>
                     </a>
                 </p>

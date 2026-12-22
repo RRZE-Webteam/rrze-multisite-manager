@@ -51,6 +51,8 @@ function buildReadme(pkg) {
 
     var author = getString(authorObj, 'name', '');
     var authorUri = getString(authorObj, 'url', '');
+    // Author name without the e-mail address of package.json (readme is public).
+    var authorName = author.replace(/\s*<[^>]*>\s*$/, '');
 
     var license = getString(pkg, 'license', '');
     var licenseUri = getString(pkg, 'licenseurl', '');
@@ -67,15 +69,14 @@ function buildReadme(pkg) {
 
     var out = [];
 
-    out.push('=== Plugin Name: ' + pluginName + ' ===');
-    out.push('Version: ' + version);
-    out.push('Plugin URI: ' + githubURL);
-    out.push('GitHub Issue URL: ' + githubIssue);
-    out.push('Author: ' + author);
-    out.push('Author URI: ' + authorUri);
-    out.push('Licence: ' + license);
-    out.push('Licence URI: ' + licenseUri);
-
+    // Header by the WordPress readme conventions (SPEC 7.1), then the
+    // RRZE fields. Contributors: the author name from package.json
+    // without its address (decision of 22.12.2026).
+    out.push('=== ' + pluginName + ' ===');
+    out.push('Contributors: ' + authorName);
+    if (tags) {
+        out.push('Tags: ' + tags);
+    }
     if (requiresAtLeast) {
         out.push('Requires at least: ' + requiresAtLeast);
     }
@@ -85,11 +86,15 @@ function buildReadme(pkg) {
     if (requiresPHP) {
         out.push('Requires PHP: ' + requiresPHP);
     }
+    out.push('Stable tag: ' + version);
+    out.push('License: ' + license);
+    out.push('License URI: ' + licenseUri);
+    out.push('Plugin URI: ' + githubURL);
+    out.push('GitHub Issue URL: ' + githubIssue);
+    out.push('Author: ' + authorName);
+    out.push('Author URI: ' + authorUri);
     if (textDomain) {
         out.push('Text Domain: ' + textDomain);
-    }
-    if (tags) {
-        out.push('Tags: ' + tags);
     }
 
     out.push('');

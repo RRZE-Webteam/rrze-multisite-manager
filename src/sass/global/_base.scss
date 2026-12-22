@@ -9,6 +9,24 @@ body.rrze-msm-mode-dark {
     color: var(--rrze-msm-text);
 }
 
+// Less motion when the system asks for it (WCAG 2.3.3): no transitions,
+// animations, smooth scrolling or hover lift on all MSM pages. !important,
+// because component rules with higher specificity set transitions.
+@media (prefers-reduced-motion: reduce) {
+    .rrze-multisite-manager-admin *,
+    .rrze-multisite-manager-admin *::before,
+    .rrze-multisite-manager-admin *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .rrze-multisite-manager-admin .rrze-msm-overview-tab:hover,
+    .rrze-multisite-manager-admin .rrze-msm-overview-tab:focus {
+        transform: none;
+    }
+}
+
 .rrze-multisite-manager-admin a:not(.button):not(.button-secondary):not(.button-link),
 .rrze-multisite-manager-admin a:not(.button):not(.button-secondary):not(.button-link):visited {
     color: var(--rrze-msm-link);

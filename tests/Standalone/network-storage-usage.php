@@ -349,10 +349,10 @@ check($unknownData['summary_label'] === 'Total used storage space: At least 5 B'
 // Key figures: "of X" names the storage volume, not the quota sum.
 $summaryWidget = (new ReflectionClass(RRZE\MultisiteManager\Widgets\SummaryWidget::class))->newInstanceWithoutConstructor();
 $storageDetail = new ReflectionMethod($summaryWidget, 'getStorageDetail');
-check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 42 GB, quota per website 6 GB', 'The key figure must name the volume size.');
-check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'has_unlimited_site' => true]) === 'of 42 GB', 'With a known volume, unlimited websites do not hide the size.');
-check($storageDetail->invoke($summaryWidget, ['capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'of 66 GB, quota per website 6 GB', 'Without a volume size the previous maximum stays.');
-check($storageDetail->invoke($summaryWidget, ['has_unlimited_site' => true]) === 'at least one site is unlimited', 'Unlimited websites without volume size keep their note.');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'Limit: 42 GB, quota per website: 6 GB', 'The key figure must name the volume size.');
+check($storageDetail->invoke($summaryWidget, ['volume_total_label' => '42 GB', 'has_unlimited_site' => true]) === 'Limit: 42 GB', 'With a known volume, unlimited websites do not hide the size.');
+check($storageDetail->invoke($summaryWidget, ['capacity_label' => '66 GB', 'site_quota_label' => '6 GB']) === 'Limit: 66 GB, quota per website: 6 GB', 'Without a volume size the previous maximum stays.');
+check($storageDetail->invoke($summaryWidget, ['has_unlimited_site' => true]) === 'At least one website has no storage limit.', 'Unlimited websites without volume size keep their note.');
 $storageUsage = new ReflectionMethod($summaryWidget, 'getStorageUsage');
 check($storageUsage->invoke($summaryWidget, ['network_storage_usage' => ['total_used_bytes' => 5], 'summary' => ['total_storage_used_bytes' => 9]])['total_used_bytes'] === 5, 'The key figure must read network_storage_usage.');
 check($storageUsage->invoke($summaryWidget, ['summary' => ['total_storage_used_bytes' => 9, 'storage_volume_total_label' => '42 GB']])['volume_total_label'] === '42 GB', 'Old payloads must fall back to the summary copies.');

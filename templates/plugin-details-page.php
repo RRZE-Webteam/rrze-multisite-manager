@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
@@ -50,15 +49,21 @@ defined('ABSPATH') || exit;
                 <div class="rrze-msm-plugin-status-actions">
                     <div class="rrze-msm-plugin-status-actions-item">
                         <strong><?php echo esc_html__('Status', 'rrze-multisite-manager'); ?></strong>
-                        <div><?php echo $plugin_status_badges_html; ?></div>
+                        <div><?php
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderStatusBadgesHtml() escapes all values.
+                            echo $plugin_status_badges_html; ?></div>
                         <?php if (!empty($plugin_status_update_html)) { ?>
-                            <?php echo $plugin_status_update_html; ?>
+                            <?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderPluginStatusUpdateHtml() escapes all values.
+                                echo $plugin_status_update_html; ?>
                         <?php } ?>
                     </div>
                     <?php if (!empty($plugin_actions_html)) { ?>
                         <div class="rrze-msm-plugin-status-actions-item">
                             <strong><?php echo esc_html__('Actions', 'rrze-multisite-manager'); ?></strong>
-                            <div class="rrze-msm-site-details-actions"><?php echo $plugin_actions_html; ?></div>
+                            <div class="rrze-msm-site-details-actions"><?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderPluginActionsHtml() escapes all values.
+                                echo $plugin_actions_html; ?></div>
                         </div>
                     <?php } ?>
                 </div>
@@ -72,16 +77,17 @@ defined('ABSPATH') || exit;
                     <div class="rrze-msm-plugin-meta-table-wrap">
                         <h3><?php echo esc_html__('Core data', 'rrze-multisite-manager'); ?></h3>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Core data', 'rrze-multisite-manager'); ?></caption>
                             <tbody>
                                 <tr>
-                                    <th><?php echo esc_html__('Version', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Version', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($plugin_details['version'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Author', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Author', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['author_url'])) { ?>
-                                            <a href="<?php echo esc_url((string)$plugin_details['author_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)($plugin_details['author'] ?? '')); ?></a>
+                                            <a href="<?php echo esc_url((string)$plugin_details['author_url']); ?>"><?php echo esc_html((string)($plugin_details['author'] ?? '')); ?></a>
                                         <?php } else { ?>
                                             <?php echo esc_html((string)($plugin_details['author'] ?? '')); ?>
                                         <?php } ?>
@@ -91,25 +97,25 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Plugin URL', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Plugin URL', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['details_url'])) { ?>
-                                            <a href="<?php echo esc_url((string)$plugin_details['details_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$plugin_details['details_url']); ?></a>
+                                            <a href="<?php echo esc_url((string)$plugin_details['details_url']); ?>"><?php echo esc_html((string)$plugin_details['details_url']); ?></a>
                                         <?php } else { ?>
                                             <?php echo esc_html__('Not present', 'rrze-multisite-manager'); ?>
                                         <?php } ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Tags', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Tags', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo !empty($plugin_details['tags']) ? esc_html(implode(', ', (array)$plugin_details['tags'])) : esc_html__('No information', 'rrze-multisite-manager'); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('License', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('License', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['license']['name'])) { ?>
                                             <?php if (!empty($plugin_details['license']['url'])) { ?>
-                                                <a href="<?php echo esc_url((string)$plugin_details['license']['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$plugin_details['license']['name']); ?></a>
+                                                <a href="<?php echo esc_url((string)$plugin_details['license']['url']); ?>"><?php echo esc_html((string)$plugin_details['license']['name']); ?></a>
                                             <?php } else { ?>
                                                 <?php echo esc_html((string)$plugin_details['license']['name']); ?>
                                             <?php } ?>
@@ -119,11 +125,11 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Date of latest version', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Date of latest version', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($plugin_details['last_release_date_label'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Installation date', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Installation date', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($plugin_details['installation_date_label'] ?? '')); ?></td>
                                 </tr>
                             </tbody>
@@ -132,13 +138,14 @@ defined('ABSPATH') || exit;
                     <div class="rrze-msm-plugin-meta-table-wrap">
                         <h3><?php echo esc_html__('Technical data', 'rrze-multisite-manager'); ?></h3>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Technical data', 'rrze-multisite-manager'); ?></caption>
                             <tbody>
                                 <tr>
-                                    <th><?php echo esc_html__('Plugin file', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Plugin file', 'rrze-multisite-manager'); ?></th>
                                     <td><code><?php echo esc_html((string)($plugin_details['file'] ?? '')); ?></code></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Repository', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Repository', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['repository']['type'])) { ?>
                                             <div><?php echo esc_html(sprintf(
@@ -148,10 +155,10 @@ defined('ABSPATH') || exit;
                                             )); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($plugin_details['repository']['url'])) { ?>
-                                            <div><a href="<?php echo esc_url((string)$plugin_details['repository']['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$plugin_details['repository']['url']); ?></a></div>
+                                            <div><a href="<?php echo esc_url((string)$plugin_details['repository']['url']); ?>"><?php echo esc_html((string)$plugin_details['repository']['url']); ?></a></div>
                                         <?php } ?>
                                         <?php if (!empty($plugin_details['repository']['issues'])) { ?>
-                                            <div><a href="<?php echo esc_url((string)$plugin_details['repository']['issues']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Issues', 'rrze-multisite-manager'); ?></a></div>
+                                            <div><a href="<?php echo esc_url((string)$plugin_details['repository']['issues']); ?>"><?php echo esc_html__('Issues', 'rrze-multisite-manager'); ?></a></div>
                                         <?php } ?>
                                         <?php if (!empty($plugin_details['repository']['clone'])) { ?>
                                             <div><code><?php echo esc_html((string)$plugin_details['repository']['clone']); ?></code></div>
@@ -159,29 +166,29 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Compatibility', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Compatibility', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['compatibility']['wp_requires'])) { ?>
-                                            <div><?php echo esc_html(sprintf(__('WP from: %s', 'rrze-multisite-manager'), (string)$plugin_details['compatibility']['wp_requires'])); ?></div>
+                                            <div><?php echo esc_html(sprintf(/* translators: %s: minimum supported WordPress version. */ __('WP from: %s', 'rrze-multisite-manager'), (string)$plugin_details['compatibility']['wp_requires'])); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($plugin_details['compatibility']['wp_tested_up_to'])) { ?>
                                             <div><?php echo esc_html(sprintf(
-                                                /* translators: %s: latest WordPress version tested with the plugin. */
+                                                /* translators: %s: latest WordPress version tested with the plugin or theme. */
                                                 __('Tested up to: %s', 'rrze-multisite-manager'),
                                                 (string)$plugin_details['compatibility']['wp_tested_up_to']
                                             )); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($plugin_details['compatibility']['php_requires'])) { ?>
-                                            <div><?php echo esc_html(sprintf(__('PHP from: %s', 'rrze-multisite-manager'), (string)$plugin_details['compatibility']['php_requires'])); ?></div>
+                                            <div><?php echo esc_html(sprintf(/* translators: %s: minimum supported PHP version. */ __('PHP from: %s', 'rrze-multisite-manager'), (string)$plugin_details['compatibility']['php_requires'])); ?></div>
                                         <?php } ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Text domain', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Text domain', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($plugin_details['text_domain'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Translations', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Translations', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($plugin_details['translation_languages']) && is_array($plugin_details['translation_languages'])) { ?>
                                             <?php foreach ($plugin_details['translation_languages'] as $translation_language) { ?>
@@ -194,12 +201,12 @@ defined('ABSPATH') || exit;
                                 </tr>
                                 <?php if (!empty($plugin_details['supports'])) { ?>
                                     <tr>
-                                        <th><?php echo esc_html__('Supports', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="row"><?php echo esc_html__('Supports', 'rrze-multisite-manager'); ?></th>
                                         <td><?php echo esc_html(implode(', ', (array)$plugin_details['supports'])); ?></td>
                                     </tr>
                                 <?php } ?>
                                 <tr>
-                                    <th><?php echo esc_html__('Metadata sources', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Metadata sources', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo !empty($plugin_details['metadata_sources']) ? esc_html(implode(', ', (array)$plugin_details['metadata_sources'])) : esc_html__('Plugin header only', 'rrze-multisite-manager'); ?></td>
                                 </tr>
                             </tbody>
@@ -219,7 +226,9 @@ defined('ABSPATH') || exit;
                         </p>
                         <div class="rrze-msm-readme-toggle-content" hidden>
                             <p><button type="button" class="button-link rrze-msm-readme-toggle-button" data-readme-id="plugin-readme" aria-expanded="true"><?php echo esc_html__('Hide README markdown', 'rrze-multisite-manager'); ?></button></p>
-                            <div class="rrze-msm-readme-markdown"><?php echo $plugin_readme_html; ?></div>
+                            <div class="rrze-msm-readme-markdown"><?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderSimpleMarkdown() escapes the text first and only adds fixed tags and http(s) links.
+                                echo $plugin_readme_html; ?></div>
                         </div>
                     </div>
                 </section>
@@ -238,7 +247,9 @@ defined('ABSPATH') || exit;
                     <?php if (empty($plugin_details['usage_data_available'])) { ?>
                         <p><?php echo esc_html__('The central plugin and theme usage index has not run yet.', 'rrze-multisite-manager'); ?> <a href="<?php echo esc_url((string)($plugin_details['usage_monitoring_url'] ?? '')); ?>"><?php echo esc_html__('Open monitoring and start or review the task.', 'rrze-multisite-manager'); ?></a></p>
                     <?php } elseif (!empty($plugin_details['active_sites']) && is_array($plugin_details['active_sites'])) { ?>
-                        <?php echo $site_overview_widget->renderSiteOverviewTable((array)$plugin_details['active_sites'], ['table_id' => 'plugin-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc']); ?>
+                        <?php
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SiteOverviewWidget::renderSiteOverviewTable() escapes all values.
+                            echo $site_overview_widget->renderSiteOverviewTable((array)$plugin_details['active_sites'], ['table_id' => 'plugin-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc']); ?>
                     <?php } else { ?>
                         <p><?php echo esc_html__('This plugin is currently not used actively on any website.', 'rrze-multisite-manager'); ?></p>
                     <?php } ?>
@@ -252,7 +263,7 @@ defined('ABSPATH') || exit;
                         'hooks' => __('Registered action and filter callbacks', 'rrze-multisite-manager'),
                     ] as $key => $label) { ?>
                         <p><strong><?php echo esc_html($label); ?></strong><br>
-                        <?php echo esc_html(implode(', ', $plugin_details[$key]) ?: __('None identified', 'rrze-multisite-manager')); ?></p>
+                            <?php echo esc_html(implode(', ', $plugin_details[$key]) ?: __('None identified', 'rrze-multisite-manager')); ?></p>
                     <?php } ?>
                 </section>
             </div>

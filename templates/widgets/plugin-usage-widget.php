@@ -2,7 +2,6 @@
 if (!defined('ABSPATH')) {
     exit;
 }
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal widget markup.
 ?>
 <section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
@@ -14,11 +13,12 @@ if (!defined('ABSPATH')) {
         <?php echo $this->renderNotice(__('There are currently no active plugins in the network.', 'rrze-multisite-manager')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderNotice() escapes all values. ?>
     <?php } else { ?>
         <?php
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Internal trusted renderer output.
+        // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- PluginUsageWidget::renderTable() escapes all values.
         echo $this->renderTable(
             $plugins,
             [
                 'table_id' => 'plugin-usage',
+                'caption' => (string)$widget_title,
                 'default_per_page' => (int)$default_per_page,
                 'sort_key' => 'name',
                 'sort_direction' => 'asc',
@@ -31,6 +31,7 @@ if (!defined('ABSPATH')) {
                 'action_mode' => 'text',
             ]
         );
+        // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
         ?>
         <div class="rrze-msm-modal" id="rrze-msm-plugin-deactivate-modal" hidden>
             <div class="rrze-msm-modal-backdrop rrze-msm-close-plugin-modal"></div>

@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal widget markup.
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;

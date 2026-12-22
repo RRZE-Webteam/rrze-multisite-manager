@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer methods in this file escape dynamic data locally and intentionally return HTML fragments.
 
 namespace RRZE\MultisiteManager\Widgets;
 
@@ -92,10 +91,12 @@ class NewMonitoringAlertsWidget extends Widgets {
         ob_start();
         echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTablePerPageControl() escapes all values.
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-monitoring-alerts-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Websites', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
         echo '<th>' . esc_html__('New operational status', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Previous status', 'rrze-multisite-manager') . '</th>';
@@ -111,7 +112,9 @@ class NewMonitoringAlertsWidget extends Widgets {
             echo ' data-sort-last-updated="' . esc_attr((string)$this->getStatusMetaTimestamp((string)($site['operational_status_changed_at'] ?? ''))) . '"';
             echo ' data-sort-admin-email=""';
             echo '>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteOverviewTitleAndUrl() escapes all values.
             echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderOperationalStatusBadge() escapes all values.
             echo '<td>' . $this->renderOperationalStatusBadge((string)($site['operational_status_label'] ?? ''), (string)($site['operational_status'] ?? '')) . '</td>';
             echo '<td>' . esc_html(trim((string)($site['previous_operational_status_label'] ?? '')) !== '' ? (string)$site['previous_operational_status_label'] : __('Not set', 'rrze-multisite-manager')) . '</td>';
             echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['operational_status_changed_at'] ?? ''))) . '</td>';
@@ -122,6 +125,7 @@ class NewMonitoringAlertsWidget extends Widgets {
 
         echo '</tbody></table>';
         echo '<div class="tablenav bottom">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pagination markup from Widgets::getServerPaginatedSiteRows(); URLs and texts are escaped there.
         echo $serverPagination['html'];
         echo '</div>';
         echo '</div>';

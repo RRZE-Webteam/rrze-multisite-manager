@@ -51,7 +51,9 @@ final class FilterTable {
             . '<label for="rrze-msm-per-page-' . esc_attr($tableId) . '">' . esc_html__('Show:', 'rrze-multisite-manager') . '</label>'
             . '<select class="rrze-msm-site-table-per-page" id="rrze-msm-per-page-' . esc_attr($tableId) . '">' . $this->renderPerPageOptions($perPage) . '</select>'
             . '</div></div>'
-            . '<table class="widefat striped rrze-msm-table"><thead><tr>';
+            . '<table class="widefat striped rrze-msm-table">'
+            . ((string)($args['caption'] ?? '') !== '' ? '<caption class="screen-reader-text">' . esc_html((string)$args['caption']) . '</caption>' : '')
+            . '<thead><tr>';
 
         foreach ($columns as $label) {
             $html .= '<th scope="col">' . self::renderHeader($label) . '</th>';

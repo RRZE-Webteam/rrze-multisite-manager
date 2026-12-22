@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- This controller assembles trusted internal admin markup and delegates escaping in renderer/template layers.
 
 namespace RRZE\MultisiteManager;
 
@@ -70,6 +69,8 @@ class Dashboard {
     protected array $pageHooks = [];
     protected string $networkUsersPageHook = '';
     protected ?StorageAnalysisPermissions $localAnalysisPermissions = null;
+    /** @var array<int, bool> Manager access per user on the main site (filterUserHasCap()). */
+    protected array $mainSiteManagerAccess = [];
     protected const META_ARCHIVED_AT = 'rrze_msm_archived_at';
     protected const META_DELETED_AT = 'rrze_msm_deleted_at';
     protected const META_SPAM_AT = 'rrze_msm_spam_at';
@@ -194,6 +195,8 @@ class Dashboard {
         return is_plugin_active_for_network(self::WORDFENCE_PLUGIN_FILE) || is_plugin_active(self::WORDFENCE_PLUGIN_FILE);
     }
 
+    // Hook callback; the arguments of the hooks are not needed.
+    // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
     public function flushUsersWithoutWebsiteMembershipCount(...$unused): void {
         delete_site_transient(self::USERS_WITHOUT_MEMBERSHIP_COUNT_TRANSIENT);
         delete_site_transient(self::USERS_ORPHANED_COUNT_TRANSIENT);
@@ -644,6 +647,8 @@ class Dashboard {
                 'themeSearchNoResults' => __('No themes found.', 'rrze-multisite-manager'),
                 // Screen reader announcements (wp.a11y.speak) after searches and table filters.
                 'searchResultOne' => __('1 result found.', 'rrze-multisite-manager'),
+                /* translators: 1: widget title, 2: new position, 3: number of widgets. */
+                'widgetMovedTo' => __('%1$s: position %2$s of %3$s.', 'rrze-multisite-manager'),
                 /* translators: %s: number of results. */
                 'searchResultMany' => __('%s results found.', 'rrze-multisite-manager'),
                 'tableFilterOne' => __('1 entry matches the filter.', 'rrze-multisite-manager'),
@@ -657,16 +662,20 @@ class Dashboard {
                 'siteMediaSearchNonce' => wp_create_nonce('rrze-msm-search-site-media'),
                 'siteMediaSearchMinLength' => 3,
                 'siteMediaSearchNoResults' => __('No media files found.', 'rrze-multisite-manager'),
-                'siteMediaSearchResultsFound' => __('media files found.', 'rrze-multisite-manager'),
+                /* translators: %s: number of media files found (1). */
+                'siteMediaSearchResultsOne' => __('%s media file found.', 'rrze-multisite-manager'),
+                /* translators: %s: number of media files found (more than 1). */
+                'siteMediaSearchResultsMany' => __('%s media files found.', 'rrze-multisite-manager'),
+                /* translators: 1: current page number, 2: total page count. */
+                'pageOfLabel' => __('Page %1$s of %2$s', 'rrze-multisite-manager'),
                 'siteMediaSearchRunning' => __('Searching media library ...', 'rrze-multisite-manager'),
                 'siteMediaSearchFailed' => __('The media library could not be searched.', 'rrze-multisite-manager'),
                 'fullDataCleanupNonce' => wp_create_nonce('rrze-msm-full-data-cleanup'),
                 'selectFileFirst' => __('Please select at least one file first.', 'rrze-multisite-manager'),
-                'selectedFiles' => __('selected files', 'rrze-multisite-manager'),
-                'fullDataCleanupProgress' => __('Websites processed: %1$s of %2$s', 'rrze-multisite-manager'),
-                'fullDataCleanupDeleted' => __('Deleted so far: %1$s transient values, %2$s timeout rows, %3$s website options.', 'rrze-multisite-manager'),
+                'fullDataCleanupProgress' => /* translators: 1: processed websites, 2: total websites. */ __('Websites processed: %1$s of %2$s', 'rrze-multisite-manager'),
+                'fullDataCleanupDeleted' => /* translators: 1: transient value rows, 2: timeout rows, 3: website options. */ __('Deleted so far: %1$s transient values, %2$s timeout rows, %3$s website options.', 'rrze-multisite-manager'),
                 'fullDataCleanupFailed' => __('The cleanup request failed. Retrying shortly.', 'rrze-multisite-manager'),
-                'fullDataCleanupCompleted' => __('Fertig: Die Bereinigung ist abgeschlossen. Speicheranalysen und Dashboard-Metriken können nun wieder manuell gestartet werden.', 'rrze-multisite-manager'),
+                'fullDataCleanupCompleted' => __('Done: the cleanup is complete. Storage analyses and dashboard metrics can be started manually again.', 'rrze-multisite-manager'),
             ]
         );
 
@@ -696,25 +705,53 @@ class Dashboard {
     public function filterUserHasCap(array $allcaps, array $caps, array $args, \WP_User $user): array {
         unset($caps, $args);
 
+        $superAdmin = false;
+        $holdsManagerCap = false;
+
         if ((int)$user->ID <= 0) {
             return $allcaps;
         }
 
-        if (is_super_admin((int)$user->ID)
-            || !empty($allcaps['rrze_websupport_read_multisite_manager'])
+        $superAdmin = is_super_admin((int)$user->ID);
+        $holdsManagerCap = !empty($allcaps['rrze_websupport_read_multisite_manager'])
             || !empty($allcaps['rrze_multisite_manager_read'])
             || !empty($allcaps['rrze_websupport_site_admin'])
-            || !empty($allcaps['websupport'])) {
+            || !empty($allcaps['websupport']);
+
+        // The manager works network-wide (all websites), so its rights count
+        // only if the user holds them on the main site. $allcaps belong to
+        // the current website: a capability given on a single website with a
+        // role editor must not open the manager for all websites.
+        if ($holdsManagerCap && !$superAdmin && is_multisite() && get_current_blog_id() !== get_main_site_id()) {
+            $holdsManagerCap = $this->userHasManagerAccessOnMainSite((int)$user->ID);
+        }
+
+        if ($superAdmin || $holdsManagerCap) {
             $allcaps['rrze_multisite_manager_access'] = true;
         }
 
         // Default holders of the capability to start an analysis; the role
         // name appears in $allcaps. Other roles may get it via a role editor.
-        if (is_super_admin((int)$user->ID) || !empty($allcaps['websupport'])) {
+        if ($superAdmin || (!empty($allcaps['websupport']) && $holdsManagerCap)) {
             $allcaps[StorageAnalysisPermissions::REQUEST_ANALYSIS_CAPABILITY] = true;
         }
 
         return $allcaps;
+    }
+
+    /**
+     * Manager access of a user evaluated on the main site, once per user and
+     * request. On the main site filterUserHasCap() uses the capabilities of
+     * the main site directly, so the check does not recurse.
+     */
+    protected function userHasManagerAccessOnMainSite(int $userId): bool {
+        if (!array_key_exists($userId, $this->mainSiteManagerAccess)) {
+            // Guard against a nested call while the main site is evaluated.
+            $this->mainSiteManagerAccess[$userId] = false;
+            $this->mainSiteManagerAccess[$userId] = user_can_for_site($userId, get_main_site_id(), 'rrze_multisite_manager_access');
+        }
+
+        return $this->mainSiteManagerAccess[$userId];
     }
 
     public function renderDashboardPage(): void {
@@ -759,7 +796,7 @@ class Dashboard {
             }
         }
 
-        echo $this->template->render(
+        $this->template->output(
             'dashboard-page',
             [
                 'views' => $views,
@@ -802,6 +839,7 @@ class Dashboard {
      * on the page background, filter buttons and table in a content panel.
      */
     public function renderNetworkUsersPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         if (!$this->currentUserCanUseNetworkAdminFeatures()) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
         }
@@ -881,7 +919,7 @@ class Dashboard {
         echo '</div><div class="rrze-msm-header-controls">';
         echo '<button type="button" class="button button-secondary rrze-msm-mode-toggle" data-next-mode="' . esc_attr($this->getColorMode() === 'dark' ? 'light' : 'dark') . '">' . esc_html($this->getModeToggleLabel()) . '</button>';
         echo '</div></div>';
-        echo '<p class="rrze-msm-metrics-status">' . esc_html__('Stand:', 'rrze-multisite-manager') . ' ' . esc_html(wp_date('d.m.Y H:i', $withoutMembership['time'])) . '</p>';
+        echo '<p class="rrze-msm-metrics-status">' . esc_html__('As of:', 'rrze-multisite-manager') . ' ' . esc_html(wp_date('d.m.Y H:i', $withoutMembership['time'])) . '</p>';
 
         if (isset($_GET['rrze_msm_users_deleted']) && $_GET['rrze_msm_users_deleted'] === '1') {
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('The selected users have been deleted.', 'rrze-multisite-manager') . '</p></div>';
@@ -909,7 +947,7 @@ class Dashboard {
             if ($legacyActivity['count'] > 0) {
                 $orphanedSources[] = sprintf(
                     /* translators: %s: date of the newest recorded activity. */
-                    __('activity log of the former rrze-netzwerk-audit plugin (recorded until %s)', 'rrze-multisite-manager'),
+                    __('Activity log of the former rrze-netzwerk-audit plugin (recorded until %s)', 'rrze-multisite-manager'),
                     wp_date((string)get_option('date_format'), $legacyActivity['latest'])
                 );
             }
@@ -954,6 +992,7 @@ class Dashboard {
         echo '</form>';
         echo '</section>';
         echo '</div></div>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Stores selected users and redirects to the regular confirmation screen. */
@@ -1007,6 +1046,7 @@ class Dashboard {
 
     /** Renders the Core network-user confirmation in a valid admin screen context. */
     public function renderNetworkUsersDeleteConfirmationPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         if (!$this->currentUserCanUseNetworkAdminFeatures() || !current_user_can('delete_users')) {
             wp_die(esc_html__('You are not allowed to manage users.', 'rrze-multisite-manager'));
         }
@@ -1048,6 +1088,7 @@ class Dashboard {
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core confirmation markup is escaped by confirm_delete_users().
         echo $confirmationMarkup;
         echo '</div>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Redirects a Core user-deletion completion back to the MSM user overview. */
@@ -1080,6 +1121,7 @@ class Dashboard {
     }
 
     public function renderSiteOverviewPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $dashboardData = [];
         $widget = null;
         $currentTab = isset($_GET['tab']) ? sanitize_key((string)$_GET['tab']) : 'all';
@@ -1290,7 +1332,7 @@ class Dashboard {
             ? $widget->renderOperationalStatusSiteTable($tableSites, $tableOptions)
             : $widget->renderSiteOverviewTable($tableSites, $tableOptions);
 
-        echo $this->template->render(
+        $this->template->output(
             'site-overview-page',
             [
                 'site_overview_table' => !empty($metricsStatus['has_data']) ? $siteOverviewTable : '',
@@ -1307,6 +1349,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function siteOverviewTabExists(array $tabs, string $slug): bool {
@@ -1336,6 +1379,7 @@ class Dashboard {
     }
 
     public function renderEnvironmentOverviewPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $environmentOverview = [];
         $msmStorageUsageHtml = '';
 
@@ -1348,7 +1392,7 @@ class Dashboard {
         $this->settings->renderMsmStorageUsageSection();
         $msmStorageUsageHtml = (string)ob_get_clean();
 
-        echo $this->template->render(
+        $this->template->output(
             'environment-overview-page',
             [
                 'environment_overview' => $environmentOverview,
@@ -1368,6 +1412,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Starts, stops or resets the response-time sampling (Environment page). */
@@ -1455,6 +1500,7 @@ class Dashboard {
     }
 
     public function renderSiteDetailsPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $siteId = isset($_GET['site_id']) ? absint($_GET['site_id']) : 0;
         $currentSection = isset($_GET['section']) ? sanitize_key((string)$_GET['section']) : 'overview';
         $currentOptionsTab = isset($_GET['options_tab']) ? sanitize_key((string)$_GET['options_tab']) : '';
@@ -1615,7 +1661,7 @@ class Dashboard {
             );
         }
 
-        echo $this->template->render(
+        $this->template->output(
             'site-details-page',
             [
                 'site_id' => $siteId,
@@ -1734,9 +1780,11 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function renderSiteStorageAnalysisPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $isSiteMediaContext = $this->isCurrentSiteStorageAnalysisMediaPage();
         $siteId = $isSiteMediaContext
             ? get_current_blog_id()
@@ -1744,6 +1792,7 @@ class Dashboard {
         // attachment_id since 1.4.15; debug_attachment_id keeps bookmarks working.
         $debugAttachmentId = isset($_GET['attachment_id']) ? absint($_GET['attachment_id']) : (isset($_GET['debug_attachment_id']) ? absint($_GET['debug_attachment_id']) : 0);
         $storageView = StorageAnalysisPageContext::resolveView(isset($_GET['storage_tab']) ? (string)wp_unslash($_GET['storage_tab']) : '');
+        $pageHtml = '';
 
         if (!$this->currentUserCanAccessSiteStorageAnalysis($siteId)) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
@@ -1776,6 +1825,7 @@ class Dashboard {
         // Always read: the metadata tab shows its counter on every tab.
         $mediaMetadataAnalysis = $siteId > 0 ? $this->metrics->getSiteMediaMetadataDisplayAnalysis($siteId) : [];
         $orphanFileDeleteNotice = [];
+        $orphanFileError = '';
         $storageAnalysisSchedulerStatus = [];
         $storageAnalysisTasksAllowed = false;
 
@@ -1784,13 +1834,19 @@ class Dashboard {
             delete_site_transient('rrze_msm_orphan_file_delete_notice_' . get_current_user_id() . '_' . $siteId);
         }
 
+        // Only a flag in the URL; the text comes from the transient of this
+        // user (StorageAnalysisPage\RequestHandlers).
+        if ($siteId > 0 && !empty($_GET['orphan_file_error'])) {
+            $orphanFileError = (string)get_site_transient('rrze_msm_orphan_file_error_' . get_current_user_id() . '_' . $siteId);
+            delete_site_transient('rrze_msm_orphan_file_error_' . get_current_user_id() . '_' . $siteId);
+        }
+
         if ($siteId > 0) {
             $storageAnalysisSchedulerStatus = $this->storageAnalysisScheduler->getStatus($siteId);
             $storageAnalysisTasksAllowed = $this->storageAnalysisScheduler->isSiteEligible($siteId);
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StorageAnalysisPage escapes all values.
-        echo (new StorageAnalysisPage($this->getLocalAnalysisPermissions()))->render(
+        $pageHtml = (new StorageAnalysisPage($this->getLocalAnalysisPermissions()))->render(
             [
                 'site_id' => $siteId,
                 'debug_attachment_id' => $debugAttachmentId,
@@ -1831,13 +1887,18 @@ class Dashboard {
                 'mode_toggle_label' => $this->getModeToggleLabel(),
                 'orphan_file_deleted' => isset($_GET['orphan_file_deleted']) ? sanitize_text_field((string)wp_unslash($_GET['orphan_file_deleted'])) : '',
                 'orphan_file_deleted_count' => isset($_GET['orphan_file_deleted_count']) ? absint($_GET['orphan_file_deleted_count']) : 0,
-                'orphan_file_error' => isset($_GET['orphan_file_error']) ? sanitize_text_field((string)wp_unslash($_GET['orphan_file_error'])) : '',
+                'orphan_file_error' => $orphanFileError,
                 'orphan_file_delete_notice' => is_array($orphanFileDeleteNotice) ? $orphanFileDeleteNotice : [],
             ]
         );
+        // StorageAnalysisPage and its parts escape all values (checked by PHPCS).
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $pageHtml;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function renderShortcodeBlockAnalysisPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $isLocalPage = $this->isCurrentShortcodeBlockToolsPage();
         $siteId = $isLocalPage ? get_current_blog_id() : (isset($_GET['site_id']) ? absint($_GET['site_id']) : 0);
         $tab = isset($_GET['analysis_tab']) ? sanitize_key((string)wp_unslash($_GET['analysis_tab'])) : 'shortcodes';
@@ -1874,7 +1935,7 @@ class Dashboard {
         );
         $analysisListTable->prepare_items();
 
-        echo $this->template->render(
+        $this->template->output(
             'shortcode-block-analysis-page',
             [
                 'site_id' => $siteId,
@@ -1906,6 +1967,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function requestShortcodeBlockAnalysis(): void {
@@ -1935,6 +1997,7 @@ class Dashboard {
     }
 
     public function renderPluginOverviewPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $dashboardData = [];
         $widget = null;
         $pluginUsage = [];
@@ -2117,7 +2180,7 @@ class Dashboard {
             ),
         ];
 
-        echo $this->template->render(
+        $this->template->output(
             'plugin-overview-page',
             [
                 'plugin_overview_tabs' => $tabs,
@@ -2142,9 +2205,11 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function renderPluginDetailsPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         if (!$this->currentUserCanAccessManager()) {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
         }
@@ -2153,7 +2218,7 @@ class Dashboard {
         $pluginDetails = $pluginFile !== '' ? $this->metrics->getPluginDetails($pluginFile) : [];
         $siteOverviewWidget = new SiteOverviewWidget($this->plugin, $this->config);
 
-        echo $this->template->render(
+        $this->template->output(
             'plugin-details-page',
             [
                 'plugin_file' => $pluginFile,
@@ -2174,6 +2239,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function handleNetworkAuditPluginToggle(): void {
@@ -2273,6 +2339,7 @@ class Dashboard {
     }
 
     public function renderThemeOverviewPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $dashboardData = [];
         $themeWidget = null;
         $themes = [];
@@ -2286,7 +2353,7 @@ class Dashboard {
         $metricsStatus = $this->metrics->getDashboardDataStatus();
         $themeWidget = new ThemeOverviewWidget($this->plugin, $this->config);
         $themes = is_array($dashboardData['themes'] ?? null) ? $dashboardData['themes'] : [];
-        echo $this->template->render(
+        $this->template->output(
             'theme-overview-page',
             [
                 'themes' => !empty($metricsStatus['has_data']) ? $themes : [],
@@ -2299,9 +2366,11 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function renderThemeDetailsPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $stylesheet = isset($_GET['theme']) ? sanitize_text_field((string)wp_unslash($_GET['theme'])) : '';
         $themeDetails = $stylesheet !== '' ? $this->metrics->getThemeDetails($stylesheet) : [];
         $themeWidget = new ThemeOverviewWidget($this->plugin, $this->config);
@@ -2311,7 +2380,7 @@ class Dashboard {
             wp_die(esc_html__('You are not allowed to view this page.', 'rrze-multisite-manager'));
         }
 
-        echo $this->template->render(
+        $this->template->output(
             'theme-details-page',
             [
                 'theme_stylesheet' => $stylesheet,
@@ -2329,6 +2398,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function isNetworkPlugin(array $plugin): bool {
@@ -2344,6 +2414,7 @@ class Dashboard {
     }
 
     public function renderSiteStatusPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $siteId = isset($_GET['site_id']) ? absint($_GET['site_id']) : 0;
         $statusAction = isset($_GET['status_action']) ? sanitize_key((string)$_GET['status_action']) : '';
         $site = $siteId > 0 ? get_site($siteId) : null;
@@ -2366,7 +2437,7 @@ class Dashboard {
         $siteName = $this->getSiteName($site);
         $currentNote = (string)get_site_meta($siteId, self::META_STATUS_NOTE, true);
 
-        echo $this->template->render(
+        $this->template->output(
             'site-status-page',
             [
                 'site_id' => $siteId,
@@ -2388,6 +2459,7 @@ class Dashboard {
             ],
             $this
         );
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function saveViews(): void {
@@ -2474,7 +2546,9 @@ class Dashboard {
         try {
             $this->metrics->runFullDataCleanup();
         } catch (\Throwable $exception) {
-            wp_send_json_error(['message' => $exception->getMessage()], 500);
+            // Details only in the log; the admin script shows its own text.
+            LoggingService::error('RRZE-MSM: Full data cleanup batch failed', ['message' => $exception->getMessage()]);
+            wp_send_json_error(['message' => 'cleanup_failed'], 500);
         }
 
         wp_send_json_success($this->metrics->getFullDataCleanupStatus());
@@ -3107,26 +3181,6 @@ class Dashboard {
         );
     }
 
-    public function maybeRefreshMetricsCache(): bool {
-        $nonce = isset($_POST['rrze_msm_refresh_nonce']) ? sanitize_text_field((string)wp_unslash($_POST['rrze_msm_refresh_nonce'])) : '';
-        $refresh = isset($_POST['rrze_msm_refresh']) ? sanitize_text_field((string)wp_unslash($_POST['rrze_msm_refresh'])) : '';
-
-        if ($refresh !== '1') {
-            return false;
-        }
-
-        if (!$this->currentUserCanUseNetworkAdminFeatures()) {
-            return false;
-        }
-
-        if (!wp_verify_nonce($nonce, 'rrze-msm-refresh')) {
-            return false;
-        }
-
-        $this->metrics->clearCache();
-        return true;
-    }
-
     protected function currentUserCanAccessManager(): bool {
         return current_user_can((string)($this->config->getMenuSettings()['capability'] ?? 'rrze_multisite_manager_access'));
     }
@@ -3345,8 +3399,10 @@ class Dashboard {
     }
 
     public function getCurrentViewSlug(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $view = isset($_GET['view']) ? sanitize_key((string)$_GET['view']) : 'default';
         return $view === '' ? 'default' : $view;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -3380,7 +3436,7 @@ class Dashboard {
     }
 
     public function getColorMode(): string {
-        $mode = isset($_COOKIE['rrze_msm_color_mode']) ? sanitize_key((string)wp_unslash($_COOKIE['rrze_msm_color_mode'])) : 'light';
+        $mode = isset($_COOKIE[Config::COLOR_MODE_COOKIE]) ? sanitize_key((string)wp_unslash($_COOKIE[Config::COLOR_MODE_COOKIE])) : 'light';
         return $mode === 'dark' ? 'dark' : 'light';
     }
 
@@ -3388,30 +3444,6 @@ class Dashboard {
         return $this->getColorMode() === 'dark'
             ? __('Light Mode', 'rrze-multisite-manager')
             : __('Dark Mode', 'rrze-multisite-manager');
-    }
-
-    public function getStatusActionPageUrl(int $siteId, string $statusAction): string {
-        return add_query_arg(
-            [
-                'page' => (string)($this->config->getMenuSettings()['site_status_slug'] ?? 'rrze-multisite-manager-site-status'),
-                'site_id' => $siteId,
-                'status_action' => $statusAction,
-            ],
-            $this->getAdminPageBaseUrl()
-        );
-    }
-
-    public function getStatusActionSubmitUrl(int $siteId, string $statusAction): string {
-        return wp_nonce_url(
-            add_query_arg(
-                [
-                    'site_id' => $siteId,
-                    'status_action' => $statusAction,
-                ],
-                $this->getAdminPostActionUrl('rrze_multisite_manager_site_status')
-            ),
-            'rrze_multisite_manager_site_status_' . $statusAction . '_' . $siteId
-        );
     }
 
     public function getSiteOverviewUrl(): string {
@@ -3437,6 +3469,7 @@ class Dashboard {
     }
 
     protected function getCurrentSiteOverviewTab(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $tab = isset($_REQUEST['tab']) ? sanitize_key((string)wp_unslash($_REQUEST['tab'])) : '';
         $allowedTabs = ['all', 'active', 'archived', 'blocked', 'deleted', 'provisioning', 'dns-missing', 'unreachable'];
 
@@ -3445,6 +3478,7 @@ class Dashboard {
         }
 
         return $tab;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function getSiteOverviewRedirectUrl(array $args = []): string {
@@ -3526,10 +3560,12 @@ class Dashboard {
     }
 
     protected function isCurrentShortcodeBlockToolsPage(): bool {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $page = isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : '';
         $toolsSlug = (string)($this->config->getMenuSettings()['shortcode_block_analysis_tools_slug'] ?? 'rrze-multisite-manager-shortcodes-blocks-tools');
 
         return $page === $toolsSlug;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function getPluginDetailsUrl(string $pluginFile = ''): string {
@@ -3566,6 +3602,7 @@ class Dashboard {
     }
 
     protected function getCurrentSiteSearchBaseUrl(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $page = isset($_GET['page']) ? sanitize_key((string)$_GET['page']) : '';
         $storageAnalysisSlug = (string)($this->config->getMenuSettings()['site_storage_analysis_slug'] ?? 'rrze-multisite-manager-site-storage-analysis');
 
@@ -3578,6 +3615,7 @@ class Dashboard {
         }
 
         return $this->getSiteDetailsUrl();
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function getProcessActivityService(): ProcessActivityService {
@@ -3781,14 +3819,14 @@ class Dashboard {
         }
 
         $html .= '<p class="rrze-msm-plugin-status-update">';
-        $html .= '<strong>' . esc_html(sprintf(__('New version %s available.', 'rrze-multisite-manager'), (string)$pluginDetails['update_version'])) . '</strong>';
+        $html .= '<strong>' . esc_html(sprintf(/* translators: %s: available version number. */ __('New version %s available.', 'rrze-multisite-manager'), (string)$pluginDetails['update_version'])) . '</strong>';
 
         if (!empty($pluginDetails['update_details_url']) || $hasUpdateAction) {
             $html .= ' ';
         }
 
         if (!empty($pluginDetails['update_details_url'])) {
-            $html .= '<a href="' . esc_url((string)$pluginDetails['update_details_url']) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
+            $html .= '<a href="' . esc_url((string)$pluginDetails['update_details_url']) . '">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
         }
 
         if (!empty($pluginDetails['update_details_url']) && $hasUpdateAction) {
@@ -3958,7 +3996,7 @@ class Dashboard {
         $finishedAt = (int)($status['last_finished_at_timestamp'] ?? 0);
         $label = $finishedAt > 0 ? wp_date('d.m.Y H:i', $finishedAt) : '-';
 
-        return '<p class="rrze-msm-metrics-status">' . esc_html__('Stand:', 'rrze-multisite-manager') . ' ' . esc_html($label) . '</p>';
+        return '<p class="rrze-msm-metrics-status">' . esc_html__('As of:', 'rrze-multisite-manager') . ' ' . esc_html($label) . '</p>';
     }
 
     protected function renderMissingMetricsNoticeHtml(): string {
@@ -4126,7 +4164,7 @@ class Dashboard {
         $text = preg_replace('/`([^`]+)`/', '<code>$1</code>', $text);
         $text = preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $text);
         $text = preg_replace('/\*([^*]+)\*/', '<em>$1</em>', $text);
-        $text = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/', '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>', $text);
+        $text = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/', '<a href="$2">$1</a>', $text);
 
         return (string)$text;
     }

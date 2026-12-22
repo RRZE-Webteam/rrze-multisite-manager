@@ -54,6 +54,7 @@ class OverviewTab {
         $measuredBytes = $summary['storage']['used_bytes'] ?? null;
         $differenceBytes = $analysis['difference_bytes'] ?? null;
         $usedDetail = '';
+        $directoryCount = (int)($analysis['total_directories'] ?? 0);
 
         if ($used === '') {
             $used = (string)($summary['storage']['used_label'] ?? __('Unknown', 'rrze-multisite-manager'));
@@ -81,8 +82,11 @@ class OverviewTab {
             [
                 'label' => __('Files', 'rrze-multisite-manager'),
                 'value' => (int)($analysis['total_files'] ?? 0),
-                /* translators: %s: number of folders. */
-                'detail' => sprintf(__('in %s folders', 'rrze-multisite-manager'), number_format_i18n((int)($analysis['total_directories'] ?? 0))),
+                'detail' => sprintf(
+                    /* translators: %s: number of folders the files are spread over. */
+                    _n('%s folder', '%s folders', $directoryCount, 'rrze-multisite-manager'),
+                    number_format_i18n($directoryCount)
+                ),
             ],
             [
                 'label' => __('Media files', 'rrze-multisite-manager'),
@@ -246,7 +250,7 @@ class OverviewTab {
             return WidgetMarkup::notice(__('No files were found.', 'rrze-multisite-manager'));
         }
 
-        return '<table class="widefat striped rrze-msm-table"><thead><tr>'
+        return '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Largest files', 'rrze-multisite-manager') . '</caption><thead><tr>'
             . '<th scope="col">' . esc_html__('File', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col" class="rrze-msm-col-numeric">' . esc_html__('Size', 'rrze-multisite-manager') . '</th>'
             . '</tr></thead><tbody>' . $html . '</tbody></table>'

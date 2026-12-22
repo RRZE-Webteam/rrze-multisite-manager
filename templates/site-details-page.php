@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <?php $site_detail_current_section = !empty($site_detail_current_section) ? (string)$site_detail_current_section : 'overview'; ?>
@@ -37,7 +36,7 @@ defined('ABSPATH') || exit;
             <section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-site-details-hero">
                 <header class="rrze-msm-widget-header">
                     <h2><?php echo esc_html((string)$site_details['name']); ?></h2>
-                    <p><a href="<?php echo esc_url((string)$site_details['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$site_details['url']); ?></a></p>
+                    <p><a href="<?php echo esc_url((string)$site_details['url']); ?>"><?php echo esc_html((string)$site_details['url']); ?></a></p>
                 </header>
                 <div class="rrze-msm-site-details-hero-grid">
                     <div class="rrze-msm-site-details-logo">
@@ -50,11 +49,15 @@ defined('ABSPATH') || exit;
                     <div class="rrze-msm-site-details-meta">
                         <div class="rrze-msm-site-details-meta-item">
                             <strong><?php echo esc_html__('Status', 'rrze-multisite-manager'); ?></strong>
-                            <div><?php echo $status_badges_html; ?></div>
+                            <div><?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderStatusBadgesHtml() escapes all values.
+                                echo $status_badges_html; ?></div>
                         </div>
                         <div class="rrze-msm-site-details-meta-item">
                             <strong><?php echo esc_html__('Actions', 'rrze-multisite-manager'); ?></strong>
-                            <div class="rrze-msm-site-details-actions"><?php echo $site_actions; ?></div>
+                            <div class="rrze-msm-site-details-actions"><?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SiteOverviewWidget::renderActionsForSite() escapes all values.
+                                echo $site_actions; ?></div>
                         </div>
                         <div class="rrze-msm-site-details-meta-item">
                             <strong><?php echo esc_html__('Admin email', 'rrze-multisite-manager'); ?></strong>
@@ -80,10 +83,10 @@ defined('ABSPATH') || exit;
                                 <div class="rrze-msm-site-storage-text">
                                     <strong><?php echo esc_html((string)($site_details['storage']['used_label'] ?? '')); ?></strong>
                                     <?php if (!empty($site_details['storage']['max_label'])) { ?>
-                                        <br><?php echo esc_html(sprintf(__('of %s', 'rrze-multisite-manager'), (string)$site_details['storage']['max_label'])); ?>
+                                        <br><?php echo esc_html(sprintf(/* translators: %s: storage limit, shown below the used storage (e.g. "2 GB"). */ __('Limit: %s', 'rrze-multisite-manager'), (string)$site_details['storage']['max_label'])); ?>
                                     <?php } ?>
                                     <?php if (isset($site_details['storage']['percent']) && is_int($site_details['storage']['percent'])) { ?>
-                                        <br><?php echo esc_html(sprintf(__('%d%% used', 'rrze-multisite-manager'), (int)$site_details['storage']['percent'])); ?>
+                                        <br><?php echo esc_html(sprintf(/* translators: %d: storage usage percentage. */ __('%d%% used', 'rrze-multisite-manager'), (int)$site_details['storage']['percent'])); ?>
                                         <br><?php echo esc_html(sprintf(
                                             /* translators: %d: available storage percentage. */
                                             __('%d%% free', 'rrze-multisite-manager'),
@@ -120,6 +123,7 @@ defined('ABSPATH') || exit;
                     <div id="rrze-msm-site-monitoring" class="rrze-msm-site-status-monitoring-grid">
                         <div class="rrze-msm-site-status-monitoring-data">
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Status and monitoring', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Field', 'rrze-multisite-manager'); ?></th>
@@ -131,7 +135,7 @@ defined('ABSPATH') || exit;
                                         <?php foreach ($status_sections as $status_section) { ?>
                                             <tr>
                                                 <td><?php echo esc_html(sprintf(
-                                                    /* translators: 1: status title, 2: status field label. */
+                                                    /* translators: 1: label, 2: value. */
                                                     __('%1$s: %2$s', 'rrze-multisite-manager'),
                                                     (string)$status_section['title'],
                                                     (string)$status_section['date_label']
@@ -140,7 +144,7 @@ defined('ABSPATH') || exit;
                                             </tr>
                                             <tr>
                                                 <td><?php echo esc_html(sprintf(
-                                                    /* translators: 1: status title, 2: status field label. */
+                                                    /* translators: 1: label, 2: value. */
                                                     __('%1$s: %2$s', 'rrze-multisite-manager'),
                                                     (string)$status_section['title'],
                                                     (string)$status_section['user_label']
@@ -148,7 +152,7 @@ defined('ABSPATH') || exit;
                                                 <td><?php echo esc_html((string)$status_section['user_value']); ?></td>
                                             </tr>
                                             <tr>
-                                                <td><?php echo esc_html(sprintf(__('%1$s: %2$s', 'rrze-multisite-manager'), (string)$status_section['title'], __('Note', 'rrze-multisite-manager'))); ?></td>
+                                                <td><?php echo esc_html(sprintf(/* translators: 1: label, 2: value. */ __('%1$s: %2$s', 'rrze-multisite-manager'), (string)$status_section['title'], __('Note', 'rrze-multisite-manager'))); ?></td>
                                                 <td>
                                                     <?php if (trim((string)$status_section['note']) !== '') { ?>
                                                         <?php echo nl2br(esc_html((string)$status_section['note'])); ?>
@@ -170,6 +174,7 @@ defined('ABSPATH') || exit;
                             <?php if (!empty($site_monitoring_history) && is_array($site_monitoring_history)) { ?>
                                 <h3><?php echo esc_html__('Latest monitoring checks', 'rrze-multisite-manager'); ?></h3>
                                 <table class="widefat striped rrze-msm-table">
+                                    <caption class="screen-reader-text"><?php echo esc_html__('Latest monitoring checks', 'rrze-multisite-manager'); ?></caption>
                                     <thead>
                                         <tr>
                                             <th><?php echo esc_html__('Timestamp', 'rrze-multisite-manager'); ?></th>
@@ -248,6 +253,7 @@ defined('ABSPATH') || exit;
                     <p><a class="button button-secondary" href="<?php echo esc_url($site_users_url); ?>"><?php echo esc_html__('Go to site user management', 'rrze-multisite-manager'); ?></a></p>
                     <?php if (!empty($site_details['users']) && is_array($site_details['users'])) { ?>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Users', 'rrze-multisite-manager'); ?></caption>
                             <thead>
                                 <tr>
                                     <th><?php echo esc_html__('Username', 'rrze-multisite-manager'); ?></th>
@@ -430,7 +436,9 @@ defined('ABSPATH') || exit;
                     <?php } ?>
                     <p><a class="button button-secondary" href="<?php echo esc_url($site_plugins_url); ?>"><?php echo esc_html__('Go to site plugin management', 'rrze-multisite-manager'); ?></a></p>
                     <?php if (!empty($site_details['plugins']) && is_array($site_details['plugins'])) { ?>
-                        <?php echo $site_plugin_widget->renderTable((array)$site_details['plugins'], ['table_id' => 'site-details-plugins', 'default_per_page' => 20, 'sort_key' => 'name', 'sort_direction' => 'asc', 'only_provided_plugins' => true, 'show_bulk_actions' => false, 'show_network_actions' => false, 'show_status_columns' => false, 'show_site_deactivate_action' => true, 'show_active_sites' => true, 'show_active_site_list' => false]); ?>
+                        <?php
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- PluginUsageWidget::renderTable() escapes all values.
+                            echo $site_plugin_widget->renderTable((array)$site_details['plugins'], ['table_id' => 'site-details-plugins', 'default_per_page' => 20, 'sort_key' => 'name', 'sort_direction' => 'asc', 'only_provided_plugins' => true, 'show_bulk_actions' => false, 'show_network_actions' => false, 'show_status_columns' => false, 'show_site_deactivate_action' => true, 'show_active_sites' => true, 'show_active_site_list' => false]); ?>
                     <?php } else { ?>
                         <p><?php echo esc_html__('No active plugins were detected for this website.', 'rrze-multisite-manager'); ?></p>
                     <?php } ?>
@@ -439,7 +447,7 @@ defined('ABSPATH') || exit;
                 <?php } ?>
 
                 <?php if ($site_detail_current_section === 'image-sizes') { ?>
-                <?php $image_sizes = is_array($site_details['image_sizes'] ?? null) ? $site_details['image_sizes'] : []; ?>
+                    <?php $image_sizes = is_array($site_details['image_sizes'] ?? null) ? $site_details['image_sizes'] : []; ?>
                 <section class="rrze-msm-widget rrze-msm-widget-span-12">
                     <header class="rrze-msm-widget-header">
                         <h2><?php echo esc_html__('Registered image sizes', 'rrze-multisite-manager'); ?></h2>
@@ -460,6 +468,7 @@ defined('ABSPATH') || exit;
                     </header>
                     <?php if (!empty($image_sizes['rows']) && is_array($image_sizes['rows'])) { ?>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Registered image sizes', 'rrze-multisite-manager'); ?></caption>
                             <thead>
                                 <tr>
                                     <th><?php echo esc_html__('Name', 'rrze-multisite-manager'); ?></th>
@@ -523,6 +532,7 @@ defined('ABSPATH') || exit;
                     <?php if ($site_content_current_tab === 'overview') { ?>
                         <?php if (!empty($site_details['content_types']) && is_array($site_details['content_types'])) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Content types', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Post type', 'rrze-multisite-manager'); ?></th>
@@ -551,6 +561,7 @@ defined('ABSPATH') || exit;
                     <?php } elseif ($site_content_current_tab === 'custom-post-types') { ?>
                         <?php if (!empty($customPostTypes)) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Custom post types', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Label', 'rrze-multisite-manager'); ?></th>
@@ -623,6 +634,7 @@ defined('ABSPATH') || exit;
                     <?php } elseif ($site_content_current_tab === 'custom-pages') { ?>
                         <?php if (!empty($customPages)) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Custom pages', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Label', 'rrze-multisite-manager'); ?></th>
@@ -646,6 +658,7 @@ defined('ABSPATH') || exit;
                     <?php } elseif ($site_content_current_tab === 'block-templates') { ?>
                         <?php if (!empty($blockTemplateTypes)) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Block patterns', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Label', 'rrze-multisite-manager'); ?></th>
@@ -719,6 +732,7 @@ defined('ABSPATH') || exit;
                                     )); ?></p>
                                 <?php } ?>
                                 <table class="widefat striped rrze-msm-table">
+                                    <caption class="screen-reader-text"><?php echo esc_html((string)$site_options_group['label']); ?></caption>
                                     <thead>
                                         <tr>
                                             <th><?php echo esc_html__('Name', 'rrze-multisite-manager'); ?></th>
@@ -831,6 +845,7 @@ defined('ABSPATH') || exit;
                         <?php } ?>
                         <?php if (!empty($site_details['transients']) && is_array($site_details['transients'])) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Transients', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Name', 'rrze-multisite-manager'); ?></th>
@@ -859,6 +874,7 @@ defined('ABSPATH') || exit;
                         <?php } ?>
                         <?php if (!empty($site_details['cron_events']) && is_array($site_details['cron_events'])) { ?>
                             <table class="widefat striped rrze-msm-table">
+                                <caption class="screen-reader-text"><?php echo esc_html__('Scheduler', 'rrze-multisite-manager'); ?></caption>
                                 <thead>
                                     <tr>
                                         <th><?php echo esc_html__('Hook', 'rrze-multisite-manager'); ?></th>

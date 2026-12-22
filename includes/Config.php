@@ -247,6 +247,28 @@ class Config {
     public const OVERDUE_CRON_EVENTS_MAX_ROWS = 50;
     public const OVERDUE_CRON_EVENTS_SITE_BATCH = 50;
     public const OVERDUE_CRON_EVENTS_CACHE_SECONDS = 300;
+    // Lifetime of the result notice (deleted files, errors) of a file deletion
+    // on the storage analysis page; per user and website, read once after
+    // the redirect.
+    public const ORPHAN_FILE_NOTICE_SECONDS = 300;
+    // Storage analysis scheduler: lifetime of the lock while the schedule is
+    // set up, object cache lifetime of the batch performance summary, and the
+    // wall-clock limit of one analysis run (aborted or not resumed after it,
+    // independently of the active runtime limit per assignment mode).
+    public const STORAGE_ANALYSIS_SETUP_LOCK_SECONDS = 300;
+    public const STORAGE_ANALYSIS_PERFORMANCE_CACHE_SECONDS = 300;
+    public const STORAGE_ANALYSIS_MAX_WALL_SECONDS = 604800;
+    // Cookie of the light/dark mode of the MSM pages, written by the admin
+    // script (getColorModeCookieName()) and read by Dashboard and Settings.
+    public const COLOR_MODE_COOKIE = 'rrze_msm_color_mode';
+    // Third-party search pages, opened only by a click in the browser
+    // (README "External services", doc/integrations.md).
+    public const TINEYE_SEARCH_URL = 'https://tineye.com/search';
+    public const GOOGLE_SEARCH_URL = 'https://www.google.com/search';
+    // Largest Cron option of a website the widget decodes (SafeSerializedValue,
+    // no objects). Larger or invalid options are skipped and logged; 4 MB is
+    // far above the Cron arrays seen on the large instance.
+    public const OVERDUE_CRON_OPTION_MAX_BYTES = 4194304;
     // The widgets "Running processes" and "Waiting processes" list at most
     // this many rows each; further rows are only counted.
     public const PROCESS_ACTIVITY_MAX_ROWS = 30;
@@ -460,8 +482,6 @@ class Config {
     public const DASHBOARD_METRICS_LOCK_TTL = 900;
     // Attempts to compose the dashboard record from the batch results.
     public const DASHBOARD_COMPOSITION_MAX_ATTEMPTS = 3;
-    // Websites listed per plugin and theme row; the lists are embedded in every matching row.
-    public const DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT = 20;
     // Checkpoint of one analysis run (1 MiB).
     public const ANALYSIS_CHECKPOINT_MAX_BYTES = 1048576;
     // One stored finding (8 KiB).
@@ -514,7 +534,8 @@ class Config {
     // column labels in renderFilterTable().
     // 1.12.0: action rrze_msm_extension_enqueue_assets (Extension\AssetsAction),
     // Api::getDashboardViewUrl() with jump to a widget (Api::getWidgetAnchor()).
-    public const EXTENSION_API_VERSION = '1.12.0';
+    // 1.13.0: optional table caption (caption) in renderFilterTable().
+    public const EXTENSION_API_VERSION = '1.13.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
@@ -1368,10 +1389,6 @@ class Config {
         return is_array($options) && !empty($options['monitoring_show_local_analysis_request_notice']);
     }
 
-    public function getConstants(): array {
-        return $this->config['constants'];
-    }
-
     public function getSiteStatusColors(): array {
         return (array)($this->config['constants']['site_status_colors'] ?? []);
     }
@@ -1744,14 +1761,6 @@ class Config {
     /** @return array<string, array{hours: int, label: string}> */
     public function getSchedulerFrequencies(): array {
         return (array)($this->config['constants']['scheduler_frequencies'] ?? []);
-    }
-
-    /** @return array<string, string> */
-    public function getSchedulerFrequencyChoices(): array {
-        return array_map(
-            static fn(array $frequency): string => (string)($frequency['label'] ?? ''),
-            $this->getSchedulerFrequencies()
-        );
     }
 
     public function getSchedulerFrequencyHours(string $frequency): int {

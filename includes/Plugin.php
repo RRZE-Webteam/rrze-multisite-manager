@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- This file does not render user-controlled output; Plugin Check flags the thrown exception text anyway.
 
 namespace RRZE\MultisiteManager;
 
@@ -118,6 +117,8 @@ class Plugin {
             );
 
             if (defined('WP_DEBUG') && WP_DEBUG) {
+                // The message is built with esc_html__() above; the values are a class and a method name.
+                // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
                 throw new \BadMethodCallException($message);
             }
         }

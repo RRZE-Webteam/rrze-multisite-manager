@@ -15,6 +15,7 @@ defined('ABSPATH') || exit;
         <?php } ?>
         <div class="rrze-msm-table-wrap">
             <table class="striped rrze-msm-datatable">
+                <caption class="screen-reader-text"><?php echo esc_html((string)$widget_title); ?></caption>
                 <thead>
                     <tr>
                         <th scope="col"><?php echo esc_html__('Website', 'rrze-multisite-manager'); ?></th>

@@ -54,11 +54,6 @@ class PageContext {
         return $this->data[$key] ?? $fallback;
     }
 
-    /** @return array<string, mixed> */
-    public function getData(): array {
-        return $this->data;
-    }
-
     public function getPermissions(): Permissions {
         return $this->permissions;
     }

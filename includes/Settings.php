@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- This controller assembles trusted internal admin settings markup and delegates escaping to templates and callbacks.
 
 namespace RRZE\MultisiteManager;
 
@@ -59,14 +58,10 @@ class Settings {
     protected array $settingsMenu = [];
     protected array $settingsSections = [];
     protected array $settingsFields = [];
-    protected array $allTabs = [];
-    protected string $defaultTab = '';
-    protected string $currentTab = '';
     protected string $settingsPrefix = '';
     protected Config $config;
     protected ScheduleFrequency $scheduleFrequency;
     protected StatusFormatter $statusFormatter;
-    protected array $sectionDescriptions = [];
 
     public function __construct(Plugin $plugin) {
         $this->plugin = $plugin;
@@ -258,14 +253,14 @@ class Settings {
         return $this->normalizeOptions($options);
     }
 
-    public function getOption(string $section, string $name, mixed $default = ''): mixed {
+    public function getOption(string $section, string $name, mixed $fallback = ''): mixed {
         $option = $section . '_' . $name;
 
         if (array_key_exists($option, $this->options)) {
             return $this->options[$option];
         }
 
-        return $default;
+        return $fallback;
     }
 
     public function sanitizeOptions(mixed $options): array {
@@ -390,6 +385,7 @@ class Settings {
     }
 
     public function renderOptionsPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $currentTab = $this->getSettingsTab();
         $extensionTabs = Extension\Registry::getSettingsTabs();
 
@@ -527,6 +523,7 @@ class Settings {
 
         echo '</div>';
         echo '</div>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function refreshMetrics(): void {
@@ -987,6 +984,8 @@ class Settings {
 
     /** @return StorageAnalysisSchedulerService|ShortcodeBlockAnalysisSchedulerService|null */
     protected function getAnalysisScheduleInitializationScheduler() {
+        // Called only by the AJAX handlers above after check_ajax_referer().
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $analysisType = sanitize_key(wp_unslash($_POST['analysis_type'] ?? ''));
 
         if ($analysisType === 'storage') {
@@ -1093,18 +1092,24 @@ class Settings {
 
     /** @return array<int, int> */
     protected function getSelectedAnalysisSiteIds(): array {
+        // Called only by the admin-post handlers above after check_admin_referer().
+        // phpcs:disable WordPress.Security.NonceVerification.Missing
         $siteIds = isset($_POST['site_ids']) && is_array($_POST['site_ids'])
             ? array_map('absint', wp_unslash($_POST['site_ids']))
             : [];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         return array_slice(array_values(array_unique(array_filter($siteIds))), 0, 100);
     }
 
     protected function hasSelectedAnalysisBulkAction(string $expectedAction = 'schedule'): bool {
+        // Called only by the admin-post handlers above after check_admin_referer().
+        // phpcs:disable WordPress.Security.NonceVerification.Missing
         $actions = [
             isset($_POST['bulk_action_top']) ? sanitize_key((string)wp_unslash($_POST['bulk_action_top'])) : '',
             isset($_POST['bulk_action_bottom']) ? sanitize_key((string)wp_unslash($_POST['bulk_action_bottom'])) : '',
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         return in_array($expectedAction, $actions, true);
     }
@@ -1417,6 +1422,23 @@ class Settings {
         return is_super_admin();
     }
 
+    /**
+     * Selection cell of a website row in the monitoring tables, with a label
+     * for screen readers (the checkbox has no visible text).
+     */
+    protected function getSiteSelectionCell(int $siteId, string $siteName, string $formId): string {
+        $inputId = $formId . '-site-' . $siteId;
+
+        return '<th scope="row" class="check-column">'
+            . '<label class="screen-reader-text" for="' . esc_attr($inputId) . '">' . esc_html(sprintf(
+                /* translators: %s: name of the item to select (website or file path). */
+                __('Select %s', 'rrze-multisite-manager'),
+                $siteName
+            )) . '</label>'
+            . '<input type="checkbox" id="' . esc_attr($inputId) . '" name="site_ids[]" value="' . esc_attr((string)$siteId) . '" form="' . esc_attr($formId) . '">'
+            . '</th>';
+    }
+
     protected function getAdminPostActionUrl(string $action): string {
         return add_query_arg(
             [
@@ -1534,7 +1556,7 @@ class Settings {
         // Marks the field as submitted, so that removing every row saves an
         // empty list instead of keeping the stored one.
         echo '<input type="hidden" name="' . esc_attr($inputName . '[__present]') . '" value="1">';
-        echo '<table class="widefat striped rrze-msm-plugin-folder-map" id="' . esc_attr($fieldId) . '">';
+        echo '<table class="widefat striped rrze-msm-plugin-folder-map" id="' . esc_attr($fieldId) . '"><caption class="screen-reader-text">' . esc_html__('Plugin folders', 'rrze-multisite-manager') . '</caption>';
         echo '<thead><tr><th scope="col">' . esc_html__('Folder in the uploads directory', 'rrze-multisite-manager') . '</th><th scope="col">' . esc_html__('Plugin', 'rrze-multisite-manager') . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__('Action', 'rrze-multisite-manager') . '</span></th></tr></thead>';
         echo '<tbody>';
 
@@ -1626,7 +1648,7 @@ class Settings {
                 continue;
             }
 
-            $folder = trim(sanitize_text_field((string)($row['folder'] ?? '')), " /\\");
+            $folder = trim(sanitize_text_field((string)($row['folder'] ?? '')), ' /\\');
             $plugin = trim(sanitize_text_field((string)($row['plugin'] ?? '')));
 
             if ($folder === '' || $plugin === ''
@@ -1779,11 +1801,12 @@ class Settings {
     }
 
     protected function getColorMode(): string {
-        $mode = isset($_COOKIE['rrze_msm_color_mode']) ? sanitize_key((string)wp_unslash($_COOKIE['rrze_msm_color_mode'])) : 'light';
+        $mode = isset($_COOKIE[Config::COLOR_MODE_COOKIE]) ? sanitize_key((string)wp_unslash($_COOKIE[Config::COLOR_MODE_COOKIE])) : 'light';
         return $mode === 'dark' ? 'dark' : 'light';
     }
 
     protected function getSettingsTab(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $tab = isset($_GET['tab']) ? sanitize_key((string)$_GET['tab']) : 'general';
 
         if (!in_array($tab, ['general', 'monitoring', 'reporting', 'views'], true) && !isset(Extension\Registry::getSettingsTabs()[$tab])) {
@@ -1791,6 +1814,7 @@ class Settings {
         }
 
         return $tab;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderSettingsTabs(string $currentTab): void {
@@ -1862,11 +1886,13 @@ class Settings {
     }
 
     protected function getMonitoringSettingsSection(string $requested = ''): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $section = $requested !== ''
             ? sanitize_key($requested)
             : (isset($_GET['monitoring_section']) ? sanitize_key((string)wp_unslash($_GET['monitoring_section'])) : 'general');
 
         return array_key_exists($section, $this->getMonitoringSettingsSections()) ? $section : 'general';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -2113,7 +2139,7 @@ class Settings {
 
         $this->renderMonitoringAscendingNotice($ascendingGroups, $fieldsByName);
         echo '<div class="rrze-msm-settings-matrix-wrap">';
-        echo '<table class="widefat striped rrze-msm-settings-matrix">';
+        echo '<table class="widefat striped rrze-msm-settings-matrix"><caption class="screen-reader-text">' . esc_html($title) . '</caption>';
         echo '<thead><tr><td></td>';
 
         foreach ($columns as $columnLabel) {
@@ -2277,6 +2303,7 @@ class Settings {
     }
 
     public function renderMonitoringPage(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $currentTab = isset($_GET['monitoring_tab']) ? sanitize_key((string)wp_unslash($_GET['monitoring_tab'])) : 'network';
         $baseUrl = $this->getMonitoringPageUrl();
 
@@ -2324,9 +2351,11 @@ class Settings {
         }
         echo '</div>';
         echo '</div>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderCentralScheduleActionNotices(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $metricsAction = isset($_GET['metrics-schedule-action'])
             ? sanitize_key((string)wp_unslash($_GET['metrics-schedule-action']))
             : '';
@@ -2355,9 +2384,11 @@ class Settings {
         }
 
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($messages[$messageKey]) . '</p></div>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderMonitoringNotices(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $this->renderCentralScheduleActionNotices();
 
         if (isset($_GET['website-status-report-sent'])) {
@@ -2612,22 +2643,27 @@ class Settings {
             echo '</div>';
         }
 
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function getMonitoringTablePage(string $parameter): int {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         if (!in_array($parameter, ['storage_monitoring_page', 'storage_unassigned_monitoring_page', 'shortcode_monitoring_page', 'shortcode_unassigned_monitoring_page'], true)) {
             return 1;
         }
 
         return isset($_GET[$parameter]) ? max(1, absint(wp_unslash($_GET[$parameter]))) : 1;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function getMonitoringWebsiteSearchTerm(string $parameter = 'monitoring_site_search'): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $search = isset($_GET[$parameter])
             ? trim(sanitize_text_field(wp_unslash($_GET[$parameter])))
             : '';
 
         return strlen($search) >= 3 ? $search : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderMonitoringWebsiteSearchForm(string $search, string $fieldId, string $monitoringTab = 'storage', string $parameter = 'monitoring_site_search'): void {
@@ -2774,7 +2810,7 @@ class Settings {
             return;
         }
 
-        echo '<table class="striped rrze-msm-datatable"><thead><tr>';
+        echo '<table class="striped rrze-msm-datatable"><caption class="screen-reader-text">' . esc_html($title) . '</caption><thead><tr>';
         echo '<th>' . esc_html__('Purpose', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Table', 'rrze-multisite-manager') . '</th>';
         echo '<th class="rrze-msm-col-numeric">' . esc_html__('Data', 'rrze-multisite-manager') . '</th>';
@@ -2793,11 +2829,11 @@ class Settings {
             echo '</tr>';
         }
         echo '</tbody><tfoot><tr>';
-        echo '<th colspan="2"><strong>' . esc_html__('Displayed tables total', 'rrze-multisite-manager') . '</strong></th>';
-        echo '<th class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalDataBytes)) . '</strong></th>';
-        echo '<th class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalIndexBytes)) . '</strong></th>';
-        echo '<th class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalDataBytes + $totalIndexBytes)) . '</strong></th>';
-        echo '<th class="rrze-msm-col-numeric"></th>';
+        echo '<th scope="row" colspan="2"><strong>' . esc_html__('Displayed tables total', 'rrze-multisite-manager') . '</strong></th>';
+        echo '<td class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalDataBytes)) . '</strong></td>';
+        echo '<td class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalIndexBytes)) . '</strong></td>';
+        echo '<td class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalDataBytes + $totalIndexBytes)) . '</strong></td>';
+        echo '<td class="rrze-msm-col-numeric"></td>';
         echo '</tr></tfoot></table>';
         echo '</div>';
     }
@@ -2851,7 +2887,7 @@ class Settings {
             return;
         }
 
-        echo '<table class="striped rrze-msm-datatable"><thead><tr>';
+        echo '<table class="striped rrze-msm-datatable"><caption class="screen-reader-text">' . esc_html__('Live MSM workers', 'rrze-multisite-manager') . '</caption><thead><tr>';
         echo '<th>' . esc_html__('Hook', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Website', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Started', 'rrze-multisite-manager') . '</th>';
@@ -2913,7 +2949,7 @@ class Settings {
             return;
         }
 
-        echo '<table class="striped rrze-msm-datatable"><thead><tr>';
+        echo '<table class="striped rrze-msm-datatable"><caption class="screen-reader-text">' . esc_html__('MSM options and transient caches', 'rrze-multisite-manager') . '</caption><thead><tr>';
         echo '<th>' . esc_html__('Storage type', 'rrze-multisite-manager') . '</th>';
         echo '<th class="rrze-msm-col-numeric">' . esc_html__('Entries', 'rrze-multisite-manager') . '</th>';
         echo '<th class="rrze-msm-col-numeric">' . esc_html__('Stored key and value data', 'rrze-multisite-manager') . '</th>';
@@ -2936,9 +2972,9 @@ class Settings {
             echo '</tr>';
         }
         echo '</tbody><tfoot><tr>';
-        echo '<th>' . esc_html__('Options and transient caches total', 'rrze-multisite-manager') . '</th>';
-        echo '<th class="rrze-msm-col-numeric">' . esc_html(number_format_i18n($totalEntries)) . '</th>';
-        echo '<th class="rrze-msm-col-numeric">' . esc_html($this->formatDatabaseStorageMegabytes($totalBytes)) . '</th>';
+        echo '<th scope="row">' . esc_html__('Options and transient caches total', 'rrze-multisite-manager') . '</th>';
+        echo '<td class="rrze-msm-col-numeric"><strong>' . esc_html(number_format_i18n($totalEntries)) . '</strong></td>';
+        echo '<td class="rrze-msm-col-numeric"><strong>' . esc_html($this->formatDatabaseStorageMegabytes($totalBytes)) . '</strong></td>';
         echo '</tr></tfoot></table>';
         echo '</div>';
     }
@@ -2983,9 +3019,9 @@ class Settings {
             COUNT(*) AS entry_count,
             COALESCE(SUM(OCTET_LENGTH(meta_key) + OCTET_LENGTH(meta_value)), 0) AS byte_count
             FROM {$wpdb->sitemeta}
-            WHERE site_id = %d AND (" . implode(' OR ', $networkConditions) . ")
-            GROUP BY bucket";
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The table is a WordPress core table and all values are prepared.
+            WHERE site_id = %d AND (" . implode(' OR ', $networkConditions) . ')
+            GROUP BY bucket';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- The table is a WordPress core table; the query template is built from fixed fragments and all values are prepared.
         $networkRows = (array)$wpdb->get_results($wpdb->prepare($networkSql, ...$networkArguments), ARRAY_A);
         $this->mergeMsmOptionStorageUsage($usage, $networkRows);
 
@@ -3016,9 +3052,9 @@ class Settings {
                 COUNT(*) AS entry_count,
                 COALESCE(SUM(OCTET_LENGTH(option_name) + OCTET_LENGTH(option_value)), 0) AS byte_count
                 FROM $optionsTable
-                WHERE " . implode(' OR ', $siteConditions) . "
-                GROUP BY bucket";
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The options table name comes from wpdb::get_blog_prefix() and values are prepared.
+                WHERE " . implode(' OR ', $siteConditions) . '
+                GROUP BY bucket';
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- The options table name comes from wpdb::get_blog_prefix() and is checked; the query template is built from fixed fragments and values are prepared.
             $siteRows = (array)$wpdb->get_results($wpdb->prepare($siteSql, ...$siteArguments), ARRAY_A);
             $this->mergeMsmOptionStorageUsage($usage, $siteRows);
         }
@@ -3077,161 +3113,166 @@ class Settings {
         }
 
         if (!empty($processes)) {
-        $selectionFormId = wp_unique_id('rrze-msm-remove-storage-sites-');
-        echo '<form id="' . esc_attr($selectionFormId) . '" method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_remove_selected_storage_analysis_sites')) . '">';
-        wp_nonce_field('rrze_multisite_manager_remove_selected_storage_analysis_sites');
-        echo '</form>';
-        echo '<div class="rrze-msm-site-table-wrap rrze-msm-server-paginated" data-table-id="monitoring-site-storage" data-sort-key="method" data-sort-direction="asc">';
-        echo '<div class="tablenav top">';
-        $this->renderSelectedSiteBulkActions($selectionFormId, 'top', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
-        echo '<div class="alignleft actions">';
-        echo '</div><div class="alignright">';
-        $this->renderMonitoringWebsiteSearchForm($search, 'rrze-msm-search-monitoring-site-storage');
-        echo '</div><br class="clear"></div>';
-        echo '<table class="widefat striped rrze-msm-table">';
-        echo '<thead><tr>';
-        echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all"></th>';
-        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="url" data-sort-direction="asc"><span>' . esc_html__('Site', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
-        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="status" data-sort-direction="asc"><span>' . esc_html__('Status', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
-        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="method" data-sort-direction="asc"><span>' . esc_html__('Method', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
-        echo '<th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th>';
-        echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
-        echo '<th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th>';
-        echo '<th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th>';
-        echo '<th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
-        echo '</tr></thead><tbody>';
+            $selectionFormId = wp_unique_id('rrze-msm-remove-storage-sites-');
+            echo '<form id="' . esc_attr($selectionFormId) . '" method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_remove_selected_storage_analysis_sites')) . '">';
+            wp_nonce_field('rrze_multisite_manager_remove_selected_storage_analysis_sites');
+            echo '</form>';
+            echo '<div class="rrze-msm-site-table-wrap rrze-msm-server-paginated" data-table-id="monitoring-site-storage" data-sort-key="method" data-sort-direction="asc">';
+            echo '<div class="tablenav top">';
+            $this->renderSelectedSiteBulkActions($selectionFormId, 'top', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
+            echo '<div class="alignleft actions">';
+            echo '</div><div class="alignright">';
+            $this->renderMonitoringWebsiteSearchForm($search, 'rrze-msm-search-monitoring-site-storage');
+            echo '</div><br class="clear"></div>';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Website storage analyses', 'rrze-multisite-manager') . '</caption>';
+            echo '<thead><tr>';
+            echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all"></th>';
+            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="url" data-sort-direction="asc"><span>' . esc_html__('Site', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="status" data-sort-direction="asc"><span>' . esc_html__('Status', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="method" data-sort-direction="asc"><span>' . esc_html__('Method', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+            echo '<th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th>';
+            echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="last-run" data-sort-direction="desc"><span>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
+            echo '<th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th>';
+            echo '<th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th>';
+            echo '<th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
+            echo '</tr></thead><tbody>';
 
-        foreach ($processes as $process) {
-            $siteId = (int)($process['site_id'] ?? 0);
-            $statusKey = (string)($process['status_key'] ?? 'not_scheduled');
-            $lastRun = (string)($process['last_run'] ?? '');
-            $lastRunTimestamp = $lastRun !== '' ? (int)strtotime($lastRun . ' UTC') : 0;
+            foreach ($processes as $process) {
+                $siteId = (int)($process['site_id'] ?? 0);
+                $statusKey = (string)($process['status_key'] ?? 'not_scheduled');
+                $lastRun = (string)($process['last_run'] ?? '');
+                $lastRunTimestamp = $lastRun !== '' ? (int)strtotime($lastRun . ' UTC') : 0;
 
-            echo '<tr data-sort-name="' . esc_attr(strtolower((string)($process['name'] ?? ''))) . '" data-sort-url="' . esc_attr(strtolower((string)($process['url'] ?? ''))) . '" data-sort-status="' . esc_attr(strtolower((string)($process['status'] ?? ''))) . '" data-sort-method="' . esc_attr((string)($process['method_sort'] ?? '9-999999999999')) . '" data-sort-last-run="' . esc_attr((string)$lastRunTimestamp) . '" data-site-status="' . esc_attr((string)($process['website_status_key'] ?? 'inactive')) . '">';
-            echo '<th scope="row" class="check-column"><input type="checkbox" name="site_ids[]" value="' . esc_attr((string)$siteId) . '" form="' . esc_attr($selectionFormId) . '"></th>';
-            echo '<td class="rrze-msm-monitoring-site-url">';
-            echo '<div class="rrze-msm-monitoring-site-identity"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span>';
-            $scheduleMode = (string)($process['schedule_mode'] ?? '');
-            $cronSiteId = in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true)
+                echo '<tr data-sort-name="' . esc_attr(strtolower((string)($process['name'] ?? ''))) . '" data-sort-url="' . esc_attr(strtolower((string)($process['url'] ?? ''))) . '" data-sort-status="' . esc_attr(strtolower((string)($process['status'] ?? ''))) . '" data-sort-method="' . esc_attr((string)($process['method_sort'] ?? '9-999999999999')) . '" data-sort-last-run="' . esc_attr((string)$lastRunTimestamp) . '" data-site-status="' . esc_attr((string)($process['website_status_key'] ?? 'inactive')) . '">';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getSiteSelectionCell() escapes all values.
+                echo $this->getSiteSelectionCell($siteId, (string)($process['name'] ?? ($process['url'] ?? '')), $selectionFormId);
+                echo '<td class="rrze-msm-monitoring-site-url">';
+                echo '<div class="rrze-msm-monitoring-site-identity"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span>';
+                $scheduleMode = (string)($process['schedule_mode'] ?? '');
+                $cronSiteId = in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true)
                 ? (int)get_main_site_id(get_current_network_id())
                 : $siteId;
-            $this->renderMonitoringSiteHoverLinks($siteId, $this->getSiteStorageAnalysisPageUrl($siteId), __('Storage Analysis', 'rrze-multisite-manager'), $cronSiteId);
-            echo '</div>';
-            echo '</td>';
-            echo '<td>' . $this->renderScheduledJobStatusHtml($process);
-            if ($this->getStorageMonitoringNote($process) !== '') {
-                echo '<br><span>' . esc_html($this->getStorageMonitoringNote($process)) . '</span>';
-            }
-            if ($this->getStorageIndexProgressNote($process) !== '') {
-                echo '<br><small>' . esc_html($this->getStorageIndexProgressNote($process)) . '</small>';
-            }
-            echo '</td>';
-            $assignment = $scheduleMode === 'small-batch'
+                $this->renderMonitoringSiteHoverLinks($siteId, $this->getSiteStorageAnalysisPageUrl($siteId), __('Storage Analysis', 'rrze-multisite-manager'), $cronSiteId);
+                echo '</div>';
+                echo '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderScheduledJobStatusHtml() escapes all values.
+                echo '<td>' . $this->renderScheduledJobStatusHtml($process);
+                if ($this->getStorageMonitoringNote($process) !== '') {
+                    echo '<br><span>' . esc_html($this->getStorageMonitoringNote($process)) . '</span>';
+                }
+                if ($this->getStorageIndexProgressNote($process) !== '') {
+                    echo '<br><small>' . esc_html($this->getStorageIndexProgressNote($process)) . '</small>';
+                }
+                echo '</td>';
+                $assignment = $scheduleMode === 'small-batch'
                 ? __('Small shared batch', 'rrze-multisite-manager')
                 : ($scheduleMode === 'medium-batch' ? __('Medium shared batch', 'rrze-multisite-manager') : ($scheduleMode === 'large-batch' ? __('Large shared batch', 'rrze-multisite-manager') : __('Individual schedule', 'rrze-multisite-manager')));
-            echo '<td>' . esc_html($assignment) . '</td>';
-            echo '<td>' . esc_html($this->formatMonitoringTimestamp((string)($process['last_started_at'] ?? ''))) . '</td>';
-            echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'base', true);
-            echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'orphan', true);
-            echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'metadata', true);
-            $durationSeconds = (int)($process['last_duration_seconds'] ?? 0);
-            if (!empty($process['is_running'])) {
-                $durationLabel = __('-', 'rrze-multisite-manager');
-            } elseif (!empty($process['last_was_aborted'])) {
-                $durationLabel = __('Aborted', 'rrze-multisite-manager');
-            } elseif ($lastRun !== '' && $durationSeconds <= 0) {
-                $durationLabel = __('<1 sec.', 'rrze-multisite-manager');
-            } else {
-                $durationLabel = $this->formatProcessDuration($durationSeconds);
-            }
-            echo '<td>' . esc_html($durationLabel) . '</td>';
-            echo '<td>' . esc_html($this->formatMonitoringTimestamp($lastRun)) . '</td>';
-            echo '<td class="rrze-msm-col-numeric">' . esc_html($this->getStorageMonitoringMediaCountLabel($process)) . '</td>';
-            $batchRunState = (string)($process['batch_run_state'] ?? '');
-            $canRestartBatchSite = !empty($process['can_restart_batch_site']);
-            if ($canRestartBatchSite && !in_array($batchRunState, ['stopped', 'not_planned'], true)) {
-                $nextBatchTimestamp = (int)($process['next_run_timestamp'] ?? 0);
-                echo '<td>' . esc_html($nextBatchTimestamp > time()
+                echo '<td>' . esc_html($assignment) . '</td>';
+                echo '<td>' . esc_html($this->formatMonitoringTimestamp((string)($process['last_started_at'] ?? ''))) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderAnalysisPhaseCell() escapes all values.
+                echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'base', true);
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderAnalysisPhaseCell() escapes all values.
+                echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'orphan', true);
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderAnalysisPhaseCell() escapes all values.
+                echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'metadata', true);
+                $durationSeconds = (int)($process['last_duration_seconds'] ?? 0);
+                if (!empty($process['is_running'])) {
+                    $durationLabel = __('-', 'rrze-multisite-manager');
+                } elseif (!empty($process['last_was_aborted'])) {
+                    $durationLabel = __('Aborted', 'rrze-multisite-manager');
+                } elseif ($lastRun !== '' && $durationSeconds <= 0) {
+                    $durationLabel = __('<1 sec.', 'rrze-multisite-manager');
+                } else {
+                    $durationLabel = $this->formatProcessDuration($durationSeconds);
+                }
+                echo '<td>' . esc_html($durationLabel) . '</td>';
+                echo '<td>' . esc_html($this->formatMonitoringTimestamp($lastRun)) . '</td>';
+                echo '<td class="rrze-msm-col-numeric">' . esc_html($this->getStorageMonitoringMediaCountLabel($process)) . '</td>';
+                $batchRunState = (string)($process['batch_run_state'] ?? '');
+                $canRestartBatchSite = !empty($process['can_restart_batch_site']);
+                if ($canRestartBatchSite && !in_array($batchRunState, ['stopped', 'not_planned'], true)) {
+                    $nextBatchTimestamp = (int)($process['next_run_timestamp'] ?? 0);
+                    echo '<td>' . esc_html($nextBatchTimestamp > time()
                     ? $this->formatMonitoringScheduledTimestamp($nextBatchTimestamp)
                     : __('Next cycle', 'rrze-multisite-manager')) . '</td>';
-            } elseif ($batchRunState === 'running') {
-                echo '<td>' . esc_html($this->getRunningBatchNextRunLabel($process)) . '</td>';
-            } elseif ($batchRunState === 'stopped') {
-                echo '<td>' . esc_html__('Stopped', 'rrze-multisite-manager') . '</td>';
-            } elseif ($batchRunState === 'not_planned') {
-                echo '<td>' . esc_html__('Not planned', 'rrze-multisite-manager') . '</td>';
-            } elseif (!empty($process['is_waiting_for_current_batch'])) {
-                echo '<td>' . esc_html($this->formatMonitoringScheduledTimestamp((int)($process['next_run_timestamp'] ?? 0))) . '</td>';
-            } else {
-                echo '<td>' . esc_html(!empty($process['is_due']) ? __('Waiting for cron', 'rrze-multisite-manager') : $this->formatMonitoringScheduledTimestamp((int)($process['next_run_timestamp'] ?? 0))) . '</td>';
-            }
-            echo '<td class="rrze-msm-col-actions">';
-
-            if ($statusKey === 'inactive' || empty($process['is_eligible'])) {
-                echo '&mdash;';
-            } elseif (!empty($process['is_running'])) {
-                if (in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true) && !empty($process['is_current_batch_site'])) {
-                    echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_abort_batch_site_storage_analysis')) . '">';
-                    echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
-                    wp_nonce_field('rrze_multisite_manager_abort_batch_site_storage_analysis_' . $siteId);
-                    echo '<button type="submit" class="button button-secondary">' . esc_html__('Stop this website', 'rrze-multisite-manager') . '</button>';
-                    echo '</form>';
-                } elseif ($scheduleMode === 'site') {
-                    echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_abort_individual_site_storage_analysis')) . '">';
-                    echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
-                    wp_nonce_field('rrze_multisite_manager_abort_individual_site_storage_analysis_' . $siteId);
-                    echo '<button type="submit" class="button button-secondary">' . esc_html__('Stop individual task', 'rrze-multisite-manager') . '</button>';
-                    echo '</form>';
+                } elseif ($batchRunState === 'running') {
+                    echo '<td>' . esc_html($this->getRunningBatchNextRunLabel($process)) . '</td>';
+                } elseif ($batchRunState === 'stopped') {
+                    echo '<td>' . esc_html__('Stopped', 'rrze-multisite-manager') . '</td>';
+                } elseif ($batchRunState === 'not_planned') {
+                    echo '<td>' . esc_html__('Not planned', 'rrze-multisite-manager') . '</td>';
+                } elseif (!empty($process['is_waiting_for_current_batch'])) {
+                    echo '<td>' . esc_html($this->formatMonitoringScheduledTimestamp((int)($process['next_run_timestamp'] ?? 0))) . '</td>';
                 } else {
-                    echo esc_html__('Running', 'rrze-multisite-manager');
+                    echo '<td>' . esc_html(!empty($process['is_due']) ? __('Waiting for cron', 'rrze-multisite-manager') : $this->formatMonitoringScheduledTimestamp((int)($process['next_run_timestamp'] ?? 0))) . '</td>';
                 }
-            } elseif (in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true)) {
-                if ($canRestartBatchSite) {
+                echo '<td class="rrze-msm-col-actions">';
+
+                if ($statusKey === 'inactive' || empty($process['is_eligible'])) {
+                    echo '&mdash;';
+                } elseif (!empty($process['is_running'])) {
+                    if (in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true) && !empty($process['is_current_batch_site'])) {
+                        echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_abort_batch_site_storage_analysis')) . '">';
+                        echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
+                        wp_nonce_field('rrze_multisite_manager_abort_batch_site_storage_analysis_' . $siteId);
+                        echo '<button type="submit" class="button button-secondary">' . esc_html__('Stop this website', 'rrze-multisite-manager') . '</button>';
+                        echo '</form>';
+                    } elseif ($scheduleMode === 'site') {
+                        echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_abort_individual_site_storage_analysis')) . '">';
+                        echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
+                        wp_nonce_field('rrze_multisite_manager_abort_individual_site_storage_analysis_' . $siteId);
+                        echo '<button type="submit" class="button button-secondary">' . esc_html__('Stop individual task', 'rrze-multisite-manager') . '</button>';
+                        echo '</form>';
+                    } else {
+                        echo esc_html__('Running', 'rrze-multisite-manager');
+                    }
+                } elseif (in_array($scheduleMode, ['small-batch', 'medium-batch', 'large-batch'], true)) {
+                    if ($canRestartBatchSite) {
+                        echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_start_site_storage_analysis')) . '">';
+                        echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
+                        wp_nonce_field('rrze_multisite_manager_start_site_storage_analysis_' . $siteId);
+                        echo '<button type="submit" class="button button-secondary">' . esc_html__('Restart as individual task', 'rrze-multisite-manager') . '</button>';
+                        echo '</form>';
+                    } else {
+                        echo '&mdash;';
+                    }
+                } else {
+                    $hasSuccessfulRun = $statusKey === 'ok'
+                    && (int)($process['next_run_timestamp'] ?? 0) > time();
                     echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_start_site_storage_analysis')) . '">';
                     echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
                     wp_nonce_field('rrze_multisite_manager_start_site_storage_analysis_' . $siteId);
-                    echo '<button type="submit" class="button button-secondary">' . esc_html__('Restart as individual task', 'rrze-multisite-manager') . '</button>';
+                    echo '<button type="submit" class="button button-secondary">' . esc_html($hasSuccessfulRun ? __('Start now', 'rrze-multisite-manager') : __('Start', 'rrze-multisite-manager')) . '</button>';
                     echo '</form>';
-                } else {
-                    echo '&mdash;';
                 }
-            } else {
-                $hasSuccessfulRun = $statusKey === 'ok'
-                    && (int)($process['next_run_timestamp'] ?? 0) > time();
-                echo '<form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_start_site_storage_analysis')) . '">';
-                echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
-                wp_nonce_field('rrze_multisite_manager_start_site_storage_analysis_' . $siteId);
-                echo '<button type="submit" class="button button-secondary">' . esc_html($hasSuccessfulRun ? __('Start now', 'rrze-multisite-manager') : __('Start', 'rrze-multisite-manager')) . '</button>';
-                echo '</form>';
+
+                echo '</td>';
+                echo '</tr>';
             }
 
-            echo '</td>';
-            echo '</tr>';
-        }
-
-        echo '</tbody><tfoot><tr>';
-        echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all-bottom">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all-bottom"></th>';
-        echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Method', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
-        echo '</tr></tfoot></table>';
-        echo '<div class="tablenav bottom">';
-        $this->renderSelectedSiteBulkActions($selectionFormId, 'bottom', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
-        echo '<br class="clear"></div>';
-        $this->renderMonitoringTablePagination('storage_monitoring_page', $currentPage, $totalItems, $perPage);
-        echo '</div>';
-        echo '<div class="rrze-msm-site-actions">';
-        foreach (['small-batch', 'medium-batch', 'large-batch'] as $batchMode) {
-            if ($scheduler->isBatchRunning($batchMode)) {
-                $this->renderStopStorageAnalysisBatchForm($batchMode);
-            } elseif ($scheduler->canStartBatchNow($batchMode)) {
-                $this->renderStartSharedBatchForm('storage', $batchMode);
+            echo '</tbody><tfoot><tr>';
+            echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all-bottom">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all-bottom"></th>';
+            echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Method', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th><th>' . esc_html__('File index', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Orphans', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Metadata', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Runtime', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Last completed', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-numeric" title="' . esc_attr__('Media library entries counted after the last completed analysis; this number decides the shared batch.', 'rrze-multisite-manager') . '">' . esc_html_x('Media', 'monitoring column: number of media library entries counted for the batch assignment', 'rrze-multisite-manager') . '</th><th>' . esc_html__('Next run', 'rrze-multisite-manager') . '</th><th class="rrze-msm-col-actions">' . esc_html__('Action', 'rrze-multisite-manager') . '</th>';
+            echo '</tr></tfoot></table>';
+            echo '<div class="tablenav bottom">';
+            $this->renderSelectedSiteBulkActions($selectionFormId, 'bottom', 'remove', __('Remove selected tasks', 'rrze-multisite-manager'));
+            echo '<br class="clear"></div>';
+            $this->renderMonitoringTablePagination('storage_monitoring_page', $currentPage, $totalItems, $perPage);
+            echo '</div>';
+            echo '<div class="rrze-msm-site-actions">';
+            foreach (['small-batch', 'medium-batch', 'large-batch'] as $batchMode) {
+                if ($scheduler->isBatchRunning($batchMode)) {
+                    $this->renderStopStorageAnalysisBatchForm($batchMode);
+                } elseif ($scheduler->canStartBatchNow($batchMode)) {
+                    $this->renderStartSharedBatchForm('storage', $batchMode);
+                }
             }
-        }
-        $this->renderWebsiteAnalysisTaskRemovalForm('storage');
-        echo '</div>';
+            $this->renderWebsiteAnalysisTaskRemovalForm('storage');
+            echo '</div>';
         }
         echo '</section>';
         $this->renderUnscheduledStorageMonitoringTable($scheduler, $unassignedPage, $perPage, $unassignedSearch);
@@ -3265,7 +3306,7 @@ class Settings {
             echo '</div>';
             $this->renderSelectedSiteBulkActions($selectionFormId, 'top');
             echo '</div>';
-            echo '<table class="widefat striped rrze-msm-table"><thead><tr>';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Websites without a scheduled storage analysis', 'rrze-multisite-manager') . '</caption><thead><tr>';
             echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all"></th>';
             echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('Status', 'rrze-multisite-manager') . '</th>';
@@ -3281,7 +3322,8 @@ class Settings {
                     : ($expectedAssignment === 'medium-batch'
                         ? __('Medium shared batch', 'rrze-multisite-manager')
                         : ($expectedAssignment === 'large-batch' ? __('Large shared batch', 'rrze-multisite-manager') : __('Individual schedule', 'rrze-multisite-manager')));
-                echo '<tr><th scope="row" class="check-column"><input type="checkbox" name="site_ids[]" value="' . esc_attr((string)$siteId) . '" form="' . esc_attr($selectionFormId) . '"></th><td class="rrze-msm-monitoring-site-url"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span></td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getSiteSelectionCell() escapes all values.
+                echo '<tr>' . $this->getSiteSelectionCell($siteId, (string)($process['name'] ?? ($process['url'] ?? '')), $selectionFormId) . '<td class="rrze-msm-monitoring-site-url"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span></td>';
                 echo '<td><span class="rrze-msm-badge rrze-msm-badge-neutral">' . esc_html__('Not scheduled', 'rrze-multisite-manager') . '</span></td>';
                 echo '<td>' . esc_html($expectedAssignmentLabel) . '</td>';
                 echo '<td class="rrze-msm-col-actions"><form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_start_site_storage_analysis')) . '">';
@@ -3352,7 +3394,7 @@ class Settings {
             echo '</div><div class="alignright">';
             $this->renderMonitoringWebsiteSearchForm($search, 'rrze-msm-search-monitoring-shortcode-block', 'shortcode-block');
             echo '</div><br class="clear"></div>';
-            echo '<table class="widefat striped rrze-msm-table"><thead><tr>';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Website shortcode and block analyses', 'rrze-multisite-manager') . '</caption><thead><tr>';
             echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all"></th>';
             echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="url" data-sort-direction="asc"><span>' . esc_html__('Site', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
             echo '<th><button type="button" class="rrze-msm-site-table-sort" data-sort-key="status" data-sort-direction="asc"><span>' . esc_html__('Status', 'rrze-multisite-manager') . '</span><span class="rrze-msm-site-table-sort-indicator" aria-hidden="true"></span></button></th>';
@@ -3372,7 +3414,8 @@ class Settings {
                 $lastFinishedAt = (string)($process['last_finished_at'] ?? '');
                 $lastRunTimestamp = $lastFinishedAt !== '' ? (int)strtotime($lastFinishedAt . ' UTC') : 0;
                 echo '<tr data-sort-name="' . esc_attr(strtolower((string)($process['name'] ?? ''))) . '" data-sort-url="' . esc_attr(strtolower((string)($process['url'] ?? ''))) . '" data-sort-status="' . esc_attr(strtolower((string)($process['status'] ?? ''))) . '" data-sort-last-run="' . esc_attr((string)$lastRunTimestamp) . '" data-site-status="' . esc_attr((string)($process['website_status_key'] ?? 'inactive')) . '">';
-                echo '<th scope="row" class="check-column"><input type="checkbox" name="site_ids[]" value="' . esc_attr((string)$siteId) . '" form="' . esc_attr($selectionFormId) . '"></th>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getSiteSelectionCell() escapes all values.
+                echo $this->getSiteSelectionCell($siteId, (string)($process['name'] ?? ($process['url'] ?? '')), $selectionFormId);
                 echo '<td class="rrze-msm-monitoring-site-url">';
                 echo '<div class="rrze-msm-monitoring-site-identity"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span>';
                 $cronSiteId = in_array(($process['assignment_mode'] ?? ''), ['small-batch', 'medium-batch', 'large-batch', 'batch'], true)
@@ -3384,6 +3427,7 @@ class Settings {
                 $this->renderMonitoringSiteHoverLinks($siteId, $this->getSiteShortcodeBlockAnalysisPageUrl($siteId), __('Shortcodes and Blocks', 'rrze-multisite-manager'), $cronSiteId, $cronHook);
                 echo '</div>';
                 echo '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderScheduledJobStatusHtml() escapes all values.
                 echo '<td>' . $this->renderScheduledJobStatusHtml($process);
                 if (!empty($process['last_error'])) {
                     echo '<br><span>' . esc_html((string)$process['last_error']) . '</span>';
@@ -3401,7 +3445,9 @@ class Settings {
                                 : __('Not assigned', 'rrze-multisite-manager'))));
                 echo '<td>' . esc_html($assignmentLabel) . '</td>';
                 echo '<td>' . esc_html($this->formatMonitoringTimestamp((string)($process['last_started_at'] ?? ''))) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderAnalysisPhaseCell() escapes all values.
                 echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'shortcodes', true);
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderAnalysisPhaseCell() escapes all values.
                 echo $this->renderAnalysisPhaseCell((array)($process['phases'] ?? []), 'blocks', true);
                 $runtimeSeconds = $process['last_runtime_seconds'] ?? null;
                 $runtimeLabel = $runtimeSeconds === null || $lastFinishedAt === ''
@@ -3497,7 +3543,7 @@ class Settings {
             echo '</div>';
             $this->renderSelectedSiteBulkActions($selectionFormId, 'top');
             echo '</div>';
-            echo '<table class="widefat striped rrze-msm-table"><thead><tr>';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Websites without a scheduled shortcode or block analysis', 'rrze-multisite-manager') . '</caption><thead><tr>';
             echo '<th class="check-column"><label class="screen-reader-text" for="' . esc_attr($selectionFormId) . '-all">' . esc_html__('Select all visible websites', 'rrze-multisite-manager') . '</label><input type="checkbox" class="rrze-msm-select-visible-sites" id="' . esc_attr($selectionFormId) . '-all"></th>';
             echo '<th>' . esc_html__('Site', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('Assignment', 'rrze-multisite-manager') . '</th>';
@@ -3506,7 +3552,8 @@ class Settings {
 
             foreach ($processes as $process) {
                 $siteId = (int)($process['site_id'] ?? 0);
-                echo '<tr><th scope="row" class="check-column"><input type="checkbox" name="site_ids[]" value="' . esc_attr((string)$siteId) . '" form="' . esc_attr($selectionFormId) . '"></th><td class="rrze-msm-monitoring-site-url"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span></td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getSiteSelectionCell() escapes all values.
+                echo '<tr>' . $this->getSiteSelectionCell($siteId, (string)($process['name'] ?? ($process['url'] ?? '')), $selectionFormId) . '<td class="rrze-msm-monitoring-site-url"><strong>' . esc_html((string)($process['name'] ?? ($process['url'] ?? ''))) . '</strong><br><span>' . esc_html((string)($process['url'] ?? '')) . '</span></td>';
                 echo '<td><span class="rrze-msm-badge rrze-msm-badge-neutral">' . esc_html__('Not scheduled', 'rrze-multisite-manager') . '</span></td>';
                 echo '<td class="rrze-msm-col-actions"><form method="post" action="' . esc_url($this->getAdminPostActionUrl('rrze_multisite_manager_request_shortcode_block_analysis')) . '">';
                 echo '<input type="hidden" name="site_id" value="' . esc_attr((string)$siteId) . '">';
@@ -3857,7 +3904,7 @@ class Settings {
         echo '</header>';
 
         if (!empty($processes)) {
-            echo '<table class="widefat striped rrze-msm-table">';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Monitoring processes', 'rrze-multisite-manager') . '</caption>';
             echo '<thead><tr>';
             echo '<th rowspan="2">' . esc_html__('Process', 'rrze-multisite-manager') . '</th>';
             echo '<th rowspan="2">' . esc_html__('Description', 'rrze-multisite-manager') . '</th>';
@@ -3878,20 +3925,25 @@ class Settings {
             foreach ($processes as $process) {
                 echo '<tr>';
                 echo '<td>' . esc_html((string)($process['title'] ?? '')) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderProcessDescriptionHtml() escapes all values.
                 echo '<td>' . $this->renderProcessDescriptionHtml($process) . '</td>';
                 $siteCount = isset($process['target_site_count'])
                     ? (int)$process['target_site_count']
                     : (int)($process['last_site_count'] ?? 0);
                 echo '<td class="rrze-msm-col-numeric">' . esc_html(number_format_i18n($siteCount)) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderProcessStatusHtml() escapes all values.
                 echo '<td>' . $this->renderProcessStatusHtml($process) . '</td>';
                 if ($showProgressColumns) {
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderProcessProgressHtml() escapes all values.
                     echo '<td>' . $this->renderProcessProgressHtml($process) . '</td>';
                 }
                 $finishedAt = (string)($process['finished_at'] ?? '');
                 echo '<td>' . esc_html($this->formatProcessTimestamp((string)($process['started_at'] ?? ''))) . '</td>';
                 echo '<td>' . esc_html($finishedAt === '' ? '-' : $this->formatProcessTimestamp($finishedAt)) . '</td>';
                 echo '<td>' . esc_html($this->formatNetworkProcessDuration($process, $finishedAt !== '')) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderProcessNextRunHtml() escapes all values.
                 echo '<td>' . $this->renderProcessNextRunHtml($process) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderProcessActionsHtml() escapes all values.
                 echo '<td>' . $this->renderProcessActionsHtml($process, $this->getMonitoringPageUrl()) . '</td>';
                 echo '</tr>';
             }
@@ -3939,7 +3991,7 @@ class Settings {
         echo '</header>';
 
         if (!empty($runHistory)) {
-            echo '<table class="widefat striped rrze-msm-table">';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Last monitoring runs', 'rrze-multisite-manager') . '</caption>';
             echo '<thead><tr>';
             echo '<th>' . esc_html__('Start', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('End', 'rrze-multisite-manager') . '</th>';
@@ -3966,6 +4018,7 @@ class Settings {
                 echo '<td class="rrze-msm-col-numeric">' . esc_html(number_format_i18n((int)($run['http_issues'] ?? 0))) . '</td>';
                 echo '<td class="rrze-msm-col-numeric">' . esc_html(number_format_i18n((int)($run['dns_missing_sites'] ?? 0))) . '</td>';
                 echo '<td class="rrze-msm-col-numeric">' . esc_html(number_format_i18n((int)($run['unreachable_sites'] ?? 0))) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderMonitoringRunDetailsHtml() escapes all values.
                 echo '<td>' . $this->renderMonitoringRunDetailsHtml($run) . '</td>';
                 echo '</tr>';
             }
@@ -3984,7 +4037,7 @@ class Settings {
         echo '</header>';
 
         if (!empty($recentEvents)) {
-            echo '<table class="widefat striped rrze-msm-table">';
+            echo '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Most recently detected issues', 'rrze-multisite-manager') . '</caption>';
             echo '<thead><tr>';
             echo '<th>' . esc_html__('Timestamp', 'rrze-multisite-manager') . '</th>';
             echo '<th>' . esc_html__('Website', 'rrze-multisite-manager') . '</th>';
@@ -3998,6 +4051,7 @@ class Settings {
             foreach ($recentEvents as $event) {
                 echo '<tr>';
                 echo '<td>' . esc_html($this->formatProcessTimestamp((string)($event['checked_at'] ?? ''))) . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderMonitoringEventSiteHtml() escapes all values.
                 echo '<td>' . $this->renderMonitoringEventSiteHtml($event) . '</td>';
                 echo '<td>' . esc_html($this->getMonitoringEventTypeLabel((string)($event['type'] ?? ''))) . '</td>';
                 echo '<td>' . esc_html($this->formatMonitoringEventStatus($event)) . '</td>';
@@ -4478,16 +4532,6 @@ class Settings {
         return __('-', 'rrze-multisite-manager');
     }
 
-    protected function formatProcessRemaining(array $process): string {
-        $remainingSites = (int)($process['remaining_sites'] ?? 0);
-
-        if ((int)($process['batch_total'] ?? 0) <= 0 && (int)($process['last_site_count'] ?? 0) <= 0) {
-            return __('-', 'rrze-multisite-manager');
-        }
-
-        return number_format_i18n($remainingSites);
-    }
-
     protected function getProcessStatusLabel(array $process): string {
         if (!empty($process['run_state']['is_composing'])) {
             return __('Composition pending', 'rrze-multisite-manager');
@@ -4785,6 +4829,7 @@ class Settings {
     }
 
     protected function renderStopNetworkMonitoringProcessForm(string $processId, string $label): void {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- getStopNetworkMonitoringProcessFormHtml() escapes all values.
         echo $this->getStopNetworkMonitoringProcessFormHtml($processId, $label, $this->getMonitoringPageUrl());
     }
 
@@ -4865,6 +4910,7 @@ class Settings {
     }
 
     protected function renderFullDataCleanupSection(MetricsService $metricsService): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $status = $metricsService->getFullDataCleanupStatus();
         $isRunning = MetricsService::isFullDataCleanupInProgress();
         $showStatus = $isRunning || !empty($_GET['full-data-cleanup-started']);
@@ -4915,6 +4961,7 @@ class Settings {
         }
 
         echo '</section>';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderDashboardMetricStatisticsCleanupSection(): void {
@@ -5044,7 +5091,7 @@ class Settings {
         $text = $label !== '' ? $label : $siteUrl;
 
         if ($text === '') {
-            $text = sprintf(__('Site %d', 'rrze-multisite-manager'), $siteId);
+            $text = sprintf(/* translators: %d: site ID. */ __('Site %d', 'rrze-multisite-manager'), $siteId);
         }
 
         $html = $detailsUrl !== ''
@@ -5092,10 +5139,6 @@ class Settings {
         }
 
         return __('Monitoring event', 'rrze-multisite-manager');
-    }
-
-    protected function getMonitoringStatusLabel(string $status): string {
-        return $this->statusFormatter->getMonitoringLabel($status, __('-', 'rrze-multisite-manager'));
     }
 
     protected function formatMonitoringStatusValue(string $status, string $detail = '', int $code = 0): string {

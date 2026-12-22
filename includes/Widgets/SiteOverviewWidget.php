@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer methods in this file escape dynamic data locally and intentionally return HTML fragments.
 
 namespace RRZE\MultisiteManager\Widgets;
 
@@ -121,15 +120,20 @@ class SiteOverviewWidget extends Widgets {
         ob_start();
         echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-server-sorted rrze-msm-site-overview-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top rrze-msm-site-table-controls">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Search control from SiteOverviewWidget::renderSiteSearchControl() (set by Dashboard); it escapes all values.
         echo $topControlsHtml;
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTablePerPageControl() escapes all values.
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-overview-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-site-overview-table rrze-msm-site-hover-actions-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-site-overview-table rrze-msm-site-hover-actions-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Websites', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
         echo '<th class="rrze-msm-site-branding-column">' . esc_html__('Logo', 'rrze-multisite-manager') . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
         echo '<th>' . esc_html__('Operational status', 'rrze-multisite-manager') . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('registered', __('Registered', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('last-updated', __('Last updated', 'rrze-multisite-manager')) . '</th>';
         if ($showArchivedAt) {
             echo '<th>' . esc_html__('Archived since', 'rrze-multisite-manager') . '</th>';
@@ -137,9 +141,11 @@ class SiteOverviewWidget extends Widgets {
         if ($showDeletedAt) {
             echo '<th>' . esc_html__('Marked for deletion since', 'rrze-multisite-manager') . '</th>';
         }
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('admin-email', __('Admin email', 'rrze-multisite-manager')) . '</th>';
         echo '<th>' . esc_html__('Users', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('Content', 'rrze-multisite-manager') . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th class="rrze-msm-col-numeric">' . $this->renderSiteTableSortButton('storage', __('Storage', 'rrze-multisite-manager')) . '</th>';
         echo '</tr></thead><tbody>';
 
@@ -157,8 +163,11 @@ class SiteOverviewWidget extends Widgets {
             echo ' data-sort-admin-email="' . esc_attr((string)($site['admin_email_sort'] ?? strtolower((string)($site['admin_email'] ?? '')))) . '"';
             echo ' data-sort-storage="' . esc_attr((string)($site['storage']['used_bytes'] ?? 0)) . '"';
             echo '>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteBranding() escapes all values.
             echo '<td class="rrze-msm-site-branding-cell">' . $this->renderSiteBranding((array)($site['branding'] ?? []), (string)$site['name']) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteOverviewTitleAndUrl() escapes all values.
             echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderWebsiteOverviewOperationalStatusBadges() escapes all values.
             echo '<td>' . $this->renderWebsiteOverviewOperationalStatusBadges($site) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['registered_timestamp'] ?? 0))) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['last_updated_timestamp'] ?? 0))) . '</td>';
@@ -168,15 +177,20 @@ class SiteOverviewWidget extends Widgets {
             if ($showDeletedAt) {
                 echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['deleted_at'] ?? ''))) . '</td>';
             }
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteAdminEmail() escapes all values.
             echo '<td>' . $this->renderSiteAdminEmail((string)($site['admin_email'] ?? '')) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderRoleCounts() escapes all values.
             echo '<td>' . $this->renderRoleCounts((int)($site['id'] ?? 0), (array)($site['role_counts'] ?? [])) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderContentCounts() escapes all values.
             echo '<td>' . $this->renderContentCounts((array)($site['content_counts'] ?? [])) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderStorageUsage() escapes all values.
             echo '<td class="' . esc_attr(trim('rrze-msm-col-numeric ' . $this->getStorageCellClass((array)($site['storage'] ?? [])))) . '">' . $this->renderStorageUsage((array)($site['storage'] ?? [])) . '</td>';
             echo '</tr>';
         }
 
         echo '</tbody></table>';
         echo '<div class="tablenav bottom">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pagination markup from Widgets::getServerPaginatedSiteRows(); URLs and texts are escaped there.
         echo $serverPagination['html'];
         echo '</div>';
         echo '</div>';
@@ -225,7 +239,7 @@ class SiteOverviewWidget extends Widgets {
         $html = '<div class="rrze-msm-storage-usage"><strong>' . esc_html($usedLabel) . '</strong>';
 
         if ($maxLabel !== '') {
-            $html .= '<br><span>' . esc_html(sprintf(__('of %s', 'rrze-multisite-manager'), $maxLabel)) . '</span>';
+            $html .= '<br><span>' . esc_html(sprintf(/* translators: %s: storage limit, shown below the used storage (e.g. "2 GB"). */ __('Limit: %s', 'rrze-multisite-manager'), $maxLabel)) . '</span>';
         }
 
         if ($percent !== null) {
@@ -269,11 +283,13 @@ class SiteOverviewWidget extends Widgets {
      * Config::SITE_TABLE_SEARCH_MIN_LENGTH are ignored.
      */
     public function getSiteSearchTerm(string $parameter): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $search = isset($_GET[$parameter])
             ? trim(sanitize_text_field(wp_unslash((string)$_GET[$parameter])))
             : '';
 
         return mb_strlen($search) >= Config::SITE_TABLE_SEARCH_MIN_LENGTH ? $search : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -360,6 +376,7 @@ class SiteOverviewWidget extends Widgets {
      * @return array<string, string>
      */
     protected function getCurrentQueryArgs(array $exclude): array {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $queryArgs = [];
         $key = '';
         $value = null;
@@ -375,5 +392,6 @@ class SiteOverviewWidget extends Widgets {
         }
 
         return $queryArgs;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

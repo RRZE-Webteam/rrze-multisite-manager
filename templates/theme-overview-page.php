@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -21,7 +20,11 @@ defined('ABSPATH') || exit;
             </div>
         <?php } ?>
 
-        <?php if (!empty($metrics_notice_html)) { echo $metrics_notice_html; } ?>
+        <?php
+        if (!empty($metrics_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMetricsStatusNoticeHtml() escapes its values.
+            echo $metrics_notice_html;
+        } ?>
 
         <?php if (!empty($metrics_has_data)) { ?>
             <section class="rrze-msm-widget rrze-msm-widget-span-12">
@@ -33,7 +36,9 @@ defined('ABSPATH') || exit;
                 <?php } else { ?>
                     <div class="rrze-msm-theme-card-list">
                         <?php foreach ($themes as $theme) { ?>
-                            <?php echo $theme_widget->renderThemeCard((array)$theme); ?>
+                            <?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderThemeCard() escapes all values.
+                                echo $theme_widget->renderThemeCard((array)$theme); ?>
                         <?php } ?>
                     </div>
                 <?php } ?>

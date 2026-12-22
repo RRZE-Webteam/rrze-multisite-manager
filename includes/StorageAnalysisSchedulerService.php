@@ -80,6 +80,9 @@ class StorageAnalysisSchedulerService {
         // Priority 5: WordPress drops the site tables at priority 10.
         add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
+        // Cron path of the task removal (form without script); was scheduled
+        // by queueScheduledTaskRemoval() but had no handler until 1.4.29-7.
+        add_action(self::TASK_REMOVAL_HOOK, [$this, 'runScheduledTaskRemoval']);
         add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
         add_action('init', [$this, 'ensureRecurringSchedules'], 20);
     }
@@ -504,75 +507,6 @@ class StorageAnalysisSchedulerService {
         return 'small-batch';
     }
 
-    public function syncRecurringSchedules(): void {
-        $siteIds = get_sites([
-            'fields' => 'ids',
-            'number' => 0,
-            'orderby' => 'domain',
-            'order' => 'ASC',
-        ]);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            // Remove continuation events created by earlier plugin versions.
-            $this->unschedule($siteId, self::BASE_PHASE);
-            $this->unschedule($siteId, self::ORPHAN_PHASE);
-            $this->unschedule($siteId, self::LEGACY_ACTIVE_PHASE);
-
-            if (!$this->isSiteEligible($siteId)) {
-                $this->deactivateIneligibleSite($siteId);
-                continue;
-            }
-
-            if (!$this->hasRecurringScheduledAnalysis($siteId)) {
-                continue;
-            }
-
-            $this->unschedule($siteId, self::SCHEDULED_PHASE);
-            $this->scheduleRecurringAnalysisAt($siteId, time() + MINUTE_IN_SECONDS + wp_rand(0, MINUTE_IN_SECONDS));
-        }
-
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
-    }
-
-    /**
-     * Schedules currently eligible, unscheduled sites after an explicit user request.
-     */
-    public function initializeActiveSiteSchedules(): int {
-        if ($this->isScheduleMigrationInProgress()) {
-            return 0;
-        }
-
-        $siteIds = get_sites([
-            'fields' => 'ids',
-            'number' => 0,
-            'orderby' => 'domain',
-            'order' => 'ASC',
-        ]);
-        $initialized = 0;
-
-        update_site_option(self::GLOBAL_INITIALIZATION_OPTION, 1);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if (!$this->isSiteAwaitingSchedule($siteId)) {
-                continue;
-            }
-
-            if ($this->scheduleRecurringAnalysis($siteId)) {
-                $this->allowSiteScheduling($siteId);
-                $this->resetRunStatusForScheduledRestart($siteId);
-                $initialized++;
-            }
-        }
-
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
-
-        return $initialized;
-    }
-
     /**
      * Schedules one bounded group of websites after an explicit administrator
      * request. Option reads therefore never happen for all sites on page load.
@@ -709,7 +643,7 @@ class StorageAnalysisSchedulerService {
     protected function acquireScheduleInitializationLock(string $runId): string {
         return $this->acquireProcessLock(self::SCHEDULE_INITIALIZATION_LOCK_OPTION, [
             'run_id' => $runId,
-            'expires_at' => time() + (5 * MINUTE_IN_SECONDS),
+            'expires_at' => time() + Config::STORAGE_ANALYSIS_SETUP_LOCK_SECONDS,
         ]);
     }
 
@@ -791,13 +725,6 @@ class StorageAnalysisSchedulerService {
         return $removed;
     }
 
-    public function getUnscheduledEligibleSiteCount(): int {
-        // Kept for backward compatibility. The monitoring page deliberately
-        // does not determine this dynamically, because that opens options for
-        // every website in a network.
-        return 0;
-    }
-
     protected function isSiteSchedulingRemoved(int $siteId): bool {
         $siteIds = get_site_option(self::REMOVED_SITE_IDS_OPTION, []);
 
@@ -840,35 +767,6 @@ class StorageAnalysisSchedulerService {
         if (!$this->isSiteEligible($siteId)) {
             $this->deactivateIneligibleSite($siteId);
         }
-    }
-
-    public function resetAllSiteSchedules(): int {
-        $siteIds = get_sites([
-            'fields' => 'ids',
-            'number' => 0,
-            'orderby' => 'id',
-            'order' => 'ASC',
-        ]);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-            $this->unscheduleSite($siteId);
-
-            if (!$this->isSiteEligible($siteId)) {
-                $this->storageAnalysis->clearProcessStates($siteId);
-            }
-        }
-
-        $eligibleSiteIds = $this->getEligibleSiteIds($siteIds);
-        $this->scheduleRecurringAnalyses($eligibleSiteIds);
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
-
-        return count($eligibleSiteIds);
-    }
-
-    public function scheduleNewSiteRecurringAnalysis(int $siteId): void {
-        // Scheduling is deliberately only initiated by an explicit user action.
-        // A newly eligible site must not recreate a removed recurring event.
     }
 
     public function isSiteEligible(int $siteId): bool {
@@ -1980,7 +1878,7 @@ class StorageAnalysisSchedulerService {
             $summary[$mode]['slowest_duration_seconds'] = max($durations);
         }
 
-        wp_cache_set($cacheKey, $summary, 'rrze-msm', 5 * MINUTE_IN_SECONDS);
+        wp_cache_set($cacheKey, $summary, 'rrze-msm', Config::STORAGE_ANALYSIS_PERFORMANCE_CACHE_SECONDS);
 
         return $summary;
     }
@@ -2196,17 +2094,6 @@ class StorageAnalysisSchedulerService {
         }
     }
 
-    /** @param array<int, int> $siteIds */
-    protected function getNextBatchSiteId(array $siteIds, int $lastSiteId): int {
-        foreach ($siteIds as $siteId) {
-            if ($siteId > $lastSiteId) {
-                return $siteId;
-            }
-        }
-
-        return 0;
-    }
-
     protected function getBatchCronSiteId(): int {
         return (int)get_main_site_id(get_current_network_id());
     }
@@ -2321,7 +2208,7 @@ class StorageAnalysisSchedulerService {
             'phase' => $phase,
         ]);
         $startedAt = (int)strtotime((string)$status['last_started_at'] . ' UTC');
-        if ((float)($status['active_duration_seconds'] ?? 0) >= $this->getTimeoutSeconds($assignmentMode) || ($startedAt > 0 && time() - $startedAt >= 7 * DAY_IN_SECONDS)) {
+        if ((float)($status['active_duration_seconds'] ?? 0) >= $this->getTimeoutSeconds($assignmentMode) || ($startedAt > 0 && time() - $startedAt >= Config::STORAGE_ANALYSIS_MAX_WALL_SECONDS)) {
             $this->abortSingleProcessAnalysis($siteId, $phase, __('The storage analysis was aborted because it exceeded the configured runtime limit.', 'rrze-multisite-manager'));
             return;
         }
@@ -2527,26 +2414,6 @@ class StorageAnalysisSchedulerService {
                 'progress' => $progressContext,
             ]
         );
-    }
-
-    public function getSiteProcesses(): array {
-        $siteIds = get_sites([
-            'fields' => 'ids',
-            'number' => 0,
-            'orderby' => 'id',
-            'order' => 'ASC',
-        ]);
-        $processes = [];
-
-        foreach ($siteIds as $siteId) {
-            $process = $this->getSiteProcess((int)$siteId);
-
-            if ($process !== null) {
-                $processes[] = $process;
-            }
-        }
-
-        return $processes;
     }
 
     /**
@@ -2979,23 +2846,6 @@ class StorageAnalysisSchedulerService {
         return $scheduled;
     }
 
-    protected function scheduleRecurringAnalyses(array $siteIds): void {
-        $nextTimestamp = time();
-        $siteId = 0;
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if (!$this->isSiteEligible($siteId)) {
-                continue;
-            }
-
-            // Spread first executions to prevent a bulk reset from creating a cron spike.
-            $nextTimestamp += MINUTE_IN_SECONDS + wp_rand(0, MINUTE_IN_SECONDS);
-            $this->scheduleRecurringAnalysisAt($siteId, $nextTimestamp);
-        }
-    }
-
     protected function unschedule(int $siteId, string $phase): void {
         foreach (array_unique([$siteId, $this->getBatchCronSiteId()]) as $cronSiteId) {
             $this->inSiteCronContext($cronSiteId, function () use ($siteId, $phase): void {
@@ -3073,10 +2923,6 @@ class StorageAnalysisSchedulerService {
         return $siteTimestamp > 0 ? min($siteTimestamp, $centralTimestamp) : $centralTimestamp;
     }
 
-    protected function hasRecurringScheduledAnalysis(int $siteId): bool {
-        return $this->getNextRecurringScheduledTimestamp($siteId) > 0;
-    }
-
     /**
      * @return array<int, true>
      */
@@ -3147,20 +2993,6 @@ class StorageAnalysisSchedulerService {
         $frequency = is_array($options) ? (string)($options[$option] ?? ($options['monitoring_storage_analysis_frequency'] ?? 'twiceweekly')) : 'twiceweekly';
 
         return $this->config->getStorageAnalysisScheduleKey($frequency);
-    }
-
-    protected function getEligibleSiteIds(array $siteIds): array {
-        $eligibleSiteIds = [];
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if ($this->isSiteEligible($siteId)) {
-                $eligibleSiteIds[] = $siteId;
-            }
-        }
-
-        return $eligibleSiteIds;
     }
 
     protected function getScheduleSignature(): string {
@@ -3450,7 +3282,7 @@ class StorageAnalysisSchedulerService {
         }
 
         if ($runId !== '' && $startedTimestamp > 0 && (float)($stored['active_duration_seconds'] ?? 0) < $this->getTimeoutSeconds($this->getSiteAssignmentMode($siteId))
-            && time() - $startedTimestamp < 7 * DAY_IN_SECONDS
+            && time() - $startedTimestamp < Config::STORAGE_ANALYSIS_MAX_WALL_SECONDS
             && !$this->isTaskRemovalInProgress() && !$this->isSiteSchedulingRemoved($siteId)
             && $this->getSiteAssignmentMode($siteId) !== 'unassigned'
         ) {

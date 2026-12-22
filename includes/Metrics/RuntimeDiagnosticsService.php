@@ -768,8 +768,10 @@ class RuntimeDiagnosticsService {
             'upload' => __('Media upload', 'rrze-multisite-manager'),
         ];
         $stateLabels = [
-            'idle' => __('without running analysis', 'rrze-multisite-manager'),
-            'during_analysis' => __('during an analysis', 'rrze-multisite-manager'),
+            /* translators: %s: request type, e.g. "Save". */
+            'idle' => __('%s, no analysis running', 'rrze-multisite-manager'),
+            /* translators: %s: request type, e.g. "Save". */
+            'during_analysis' => __('%s, during an analysis', 'rrze-multisite-manager'),
         ];
         $rows = [];
         $category = '';
@@ -807,7 +809,7 @@ class RuntimeDiagnosticsService {
 
                 $bound = ResponseTimeSampler::getPercentileBound(array_map('intval', (array)($entry['buckets'] ?? [])), 0.95);
                 $rows[] = [
-                    'label' => $categoryLabel . ' – ' . $stateLabel,
+                    'label' => sprintf($stateLabel, $categoryLabel),
                     'value' => sprintf(
                         /* translators: 1: number of requests, 2: average milliseconds, 3: 95th percentile statement, 4: maximum milliseconds, 5: average database queries. */
                         __('%1$s requests, average %2$s ms, %3$s, maximum %4$s ms, average %5$s database queries', 'rrze-multisite-manager'),
@@ -937,7 +939,7 @@ class RuntimeDiagnosticsService {
         if (!AtomicLock::owns($key, $token)) {
             AtomicLock::release($key, $token);
 
-            return ['ok' => false, 'message' => __('the lock was not visible as owned by this connection', 'rrze-multisite-manager')];
+            return ['ok' => false, 'message' => __('The lock was not visible as owned by this connection', 'rrze-multisite-manager')];
         }
 
         if (!AtomicLock::release($key, $token)) {

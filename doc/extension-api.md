@@ -27,6 +27,7 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 | 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
+| 1.13.0 | 1.4.29-4 | Optional table caption for screen readers in `Api::renderFilterTable()` (`caption`) |
 | 1.12.0 | 1.4.28-2 | Action `rrze_msm_extension_enqueue_assets` for the assets of an extension on MSM pages; `Api::getDashboardViewUrl()` with optional jump to a widget, `Api::getWidgetAnchor()`, `id` attribute on extension widgets |
 | 1.11.0 | 1.4.27-2 | Status icons (component *StatusIndicator* of the design system) and hidden column labels in `Api::renderFilterTable()` |
 | 1.10.0 | 1.4.26-7 | Addresses of the MSM pages *Plugin details* and *Theme details*: `Api::getPluginDetailsUrl()`, `Api::getThemeDetailsUrl()`; optional link of the first cell in `Api::renderFilterTable()` (`url`) |
@@ -188,7 +189,7 @@ Legend entries: `label`, `color`, `color_dark`. `$label` names the list for scre
 | --- | --- |
 | `$columns` | Header labels; the first column holds the name. Since 1.11.0 a label may be `['label' => text, 'hidden' => true]`: the header stays empty, the label is read by screen readers |
 | `$rows` | In the order to show: `name` (text the filter searches, case ignored), `cells` (plain text, one per column; the first is the row header `th`; since 1.11.0 a cell may be `['status' => …, 'label' => word, 'color' => …]` with status `ok`, `warning`, `critical`, `info` or `unknown` (`color`: optional, one of the same keys): icon of the design system component *StatusIndicator* in the colour of the status or of `color`, the word for screen readers and as tooltip), `url` (optional, since 1.10.0: the first cell becomes a link; only http(s) addresses) |
-| `$args` | `table_id` (unique on the page, key characters), `filter_label` (default "Filter:"), `filter_placeholder` |
+| `$args` | `table_id` (unique on the page, key characters), `filter_label` (default "Filter:"), `filter_placeholder`, `caption` (since 1.13.0: caption for screen readers, usually the widget title; recommended, without it the table has no caption) |
 
 All values are escaped by the MSM; without columns or rows the method returns `""`.
 ## Dashboard views: `rrze_msm_extension_views`

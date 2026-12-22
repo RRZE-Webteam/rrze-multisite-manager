@@ -14,7 +14,6 @@ class DashboardMetricsRefreshService {
     use \RRZE\MultisiteManager\Support\ProcessLocks;
     protected const CACHE_KEY_PREFIX = 'rrze_multisite_manager_dashboard_metrics_v7_';
     protected const LOCK_OPTION = 'rrze_msm_dashboard_metrics_refresh_lock_state';
-    protected const LEGACY_LOCK_KEY = 'rrze_msm_dashboard_metrics_refresh_lock';
     protected const BATCH_OFFSET_OPTION = 'rrze_msm_dashboard_metrics_batch_offset';
     protected const BATCH_TOTAL_OPTION = 'rrze_msm_dashboard_metrics_batch_total';
     protected const BATCH_STATE_OPTION = 'rrze_msm_dashboard_metrics_batch_state';

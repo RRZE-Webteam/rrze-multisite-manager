@@ -24,10 +24,6 @@ class ScheduleFrequency {
         return $this->config->getSchedulerFrequencyHours($frequency);
     }
 
-    public function toSeconds(string $frequency): int {
-        return $this->toHours($frequency) * HOUR_IN_SECONDS;
-    }
-
     public function label(string $frequency): string {
         return $this->config->getSchedulerFrequencyLabel($frequency);
     }

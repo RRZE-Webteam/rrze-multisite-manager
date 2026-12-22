@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -27,21 +26,31 @@ defined('ABSPATH') || exit;
             </div>
         <?php } ?>
 
-        <?php if (!empty($metrics_notice_html)) { echo $metrics_notice_html; } ?>
+        <?php
+        if (!empty($metrics_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMetricsStatusNoticeHtml() escapes its values.
+            echo $metrics_notice_html;
+        } ?>
 
-        <?php if (!empty($metrics_missing_notice_html)) { echo $metrics_missing_notice_html; } ?>
+        <?php
+        if (!empty($metrics_missing_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMissingMetricsNoticeHtml() escapes its text.
+            echo $metrics_missing_notice_html;
+        } ?>
 
         <?php if (!empty($metrics_has_data)) { ?>
             <section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-site-overview-page-section">
                 <nav class="rrze-msm-overview-tabs" aria-label="<?php echo esc_attr__('Status filter for websites', 'rrze-multisite-manager'); ?>">
-                    <?php foreach ($overview_tabs as $tab) { ?>
-                        <a class="rrze-msm-overview-tab <?php echo esc_attr((string)$tab['class']); ?><?php echo $current_tab === (string)$tab['slug'] ? ' is-active' : ''; ?>" href="<?php echo esc_url((string)$tab['url']); ?>">
-                            <span><?php echo esc_html((string)$tab['label']); ?></span>
-                            <strong>(<?php echo esc_html(number_format_i18n((int)$tab['count'])); ?>)</strong>
+                    <?php foreach ($overview_tabs as $overview_tab) { ?>
+                        <a class="rrze-msm-overview-tab <?php echo esc_attr((string)$overview_tab['class']); ?><?php echo $current_tab === (string)$overview_tab['slug'] ? ' is-active' : ''; ?>" href="<?php echo esc_url((string)$overview_tab['url']); ?>">
+                            <span><?php echo esc_html((string)$overview_tab['label']); ?></span>
+                            <strong>(<?php echo esc_html(number_format_i18n((int)$overview_tab['count'])); ?>)</strong>
                         </a>
                     <?php } ?>
                 </nav>
-                <?php echo $site_overview_table; ?>
+                <?php
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SiteOverviewWidget::renderSiteOverviewTable()/renderOperationalStatusSiteTable() escape all values.
+                    echo $site_overview_table; ?>
                 <?php if (!empty($inactive_status_labels) && is_array($inactive_status_labels)) { ?>
                     <p class="description">
                         <?php

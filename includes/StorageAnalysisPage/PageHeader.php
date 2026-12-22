@@ -73,7 +73,7 @@ class PageHeader {
             esc_html__('%1$s (%2$s, %3$s)', 'rrze-multisite-manager'),
             $title,
             esc_html((string)($summary['name'] ?? '')),
-            '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($url) . '</a>'
+            '<a href="' . esc_url($url) . '">' . esc_html($url) . '</a>'
         );
     }
 
@@ -142,7 +142,7 @@ class PageHeader {
         $texts = [];
 
         if ((string)$this->context->get('orphan_file_error', '') !== '') {
-            $messages['error'][] = rawurldecode((string)$this->context->get('orphan_file_error'));
+            $messages['error'][] = (string)$this->context->get('orphan_file_error');
         }
 
         if (!empty($analysis['error'])) {

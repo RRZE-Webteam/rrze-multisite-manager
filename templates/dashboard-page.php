@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -37,7 +36,11 @@ defined('ABSPATH') || exit;
             </div>
         </div>
 
-        <?php if (!empty($metrics_missing_notice_html)) { echo $metrics_missing_notice_html; } ?>
+        <?php
+        if (!empty($metrics_missing_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMissingMetricsNoticeHtml() escapes its text.
+            echo $metrics_missing_notice_html;
+        } ?>
 
         <div class="rrze-msm-view-caption">
             <strong><?php echo esc_html__('Active view:', 'rrze-multisite-manager'); ?></strong>
@@ -46,7 +49,11 @@ defined('ABSPATH') || exit;
 
         <?php if (!empty($metrics_has_data)) { ?>
             <div class="rrze-msm-grid rrze-msm-grid-primary" data-current-view="<?php echo esc_attr($current_view_slug); ?>">
-                <?php foreach ($widget_markup as $markup) { echo $markup; } ?>
+                <?php
+                foreach ($widget_markup as $markup) {
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widget markup from Widgets::render() and the registered widgets of active subplugins (trusted code, see doc/extension-api.md); MSM widgets escape all values.
+                    echo $markup;
+                } ?>
             </div>
         <?php } ?>
     </div>

@@ -220,7 +220,7 @@ check(str_contains($message, 'repaired automatically') && $trackingStore->repair
 $message = $describe->invoke($errorStore, 'Deadlock found when trying to get lock', 7);
 check(str_contains($message, 'Deadlock') && !str_contains($message, 'repaired automatically') && $trackingStore->repairRequests === 1, 'Other errors must not request a schema repair.');
 $message = $describe->invoke($errorStore, '', 0);
-check(str_contains($message, 'no error text from the database'), 'An empty database error must be stated as such.');
+check(str_contains($message, 'The database returned no error text.'), 'An empty database error must be stated as such.');
 
 // 5. Saving without the optional column (schema not yet upgraded)
 class TestInsertWpdb {

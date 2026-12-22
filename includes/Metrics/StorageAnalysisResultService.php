@@ -25,11 +25,6 @@ class StorageAnalysisResultService {
         return $this->readBoundedOption(self::RESULT_OPTION);
     }
 
-    /** @return array<int, string> */
-    public function getPersistentOptionNames(): array {
-        return [self::RESULT_OPTION, self::META_OPTION, self::MEDIA_METADATA_RESULT_OPTION];
-    }
-
     public function saveCurrentResult(array $result): void {
         $this->updateCurrentOption(self::RESULT_OPTION, $result);
         $this->saveCurrentMeta($this->buildMeta($result));

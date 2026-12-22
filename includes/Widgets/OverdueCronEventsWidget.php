@@ -3,6 +3,8 @@
 namespace RRZE\MultisiteManager\Widgets;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\LoggingService;
+use RRZE\MultisiteManager\Support\SafeSerializedValue;
 
 defined('ABSPATH') || exit;
 
@@ -137,12 +139,24 @@ class OverdueCronEventsWidget extends Widgets {
         $row = [];
         $index = 0;
         $site = null;
+        $decoder = new SafeSerializedValue();
+        $decoded = [];
+        $skippedSites = [];
 
         foreach (array_chunk(array_map('intval', (array)$siteIds), max(1, Config::OVERDUE_CRON_EVENTS_SITE_BATCH)) as $batch) {
             $values = $this->readCronOptions($batch);
 
             foreach ($values as $siteId => $value) {
-                $siteRows = self::buildOverdueRows((array)maybe_unserialize($value), $now, Config::CRON_OVERDUE_SECONDS);
+                // Raw option values of all websites: decode without objects
+                // and with a size limit instead of maybe_unserialize().
+                $decoded = $decoder->decode($value, Config::OVERDUE_CRON_OPTION_MAX_BYTES);
+
+                if (!$decoded['valid'] || !is_array($decoded['value'])) {
+                    $skippedSites[] = (int)$siteId;
+                    continue;
+                }
+
+                $siteRows = self::buildOverdueRows($decoded['value'], $now, Config::CRON_OVERDUE_SECONDS);
 
                 if ($siteRows === []) {
                     continue;
@@ -155,6 +169,13 @@ class OverdueCronEventsWidget extends Widgets {
                     $rows[] = $row;
                 }
             }
+        }
+
+        if ($skippedSites !== []) {
+            LoggingService::warning('RRZE-MSM: Overdue Cron events: Cron option skipped (invalid, contains objects or too large)', [
+                'site_ids' => $skippedSites,
+                'max_bytes' => Config::OVERDUE_CRON_OPTION_MAX_BYTES,
+            ]);
         }
 
         usort($rows, [self::class, 'compareRows']);

@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -37,7 +36,9 @@ defined('ABSPATH') || exit;
                 <header class="rrze-msm-widget-header">
                     <h2><?php echo esc_html__('Theme', 'rrze-multisite-manager'); ?></h2>
                 </header>
-                <?php echo $theme_widget->renderThemeCard((array)$theme_details, ['link_title' => false, 'show_sites' => false]); ?>
+                <?php
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderThemeCard() escapes all values.
+                    echo $theme_widget->renderThemeCard((array)$theme_details, ['link_title' => false, 'show_sites' => false]); ?>
             </section>
 
             <section class="rrze-msm-widget rrze-msm-widget-span-12">
@@ -52,7 +53,9 @@ defined('ABSPATH') || exit;
                 <?php if (empty($theme_details['usage_data_available'])) { ?>
                     <p><?php echo esc_html__('The central plugin and theme usage index has not run yet.', 'rrze-multisite-manager'); ?> <a href="<?php echo esc_url((string)($theme_details['usage_monitoring_url'] ?? '')); ?>"><?php echo esc_html__('Open monitoring and start or review the task.', 'rrze-multisite-manager'); ?></a></p>
                 <?php } elseif (!empty($theme_details['active_sites']) && is_array($theme_details['active_sites'])) { ?>
-                    <?php echo $site_overview_widget->renderSiteOverviewTable((array)$theme_details['active_sites'], ['table_id' => 'theme-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc', 'search' => true]); ?>
+                    <?php
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SiteOverviewWidget::renderSiteOverviewTable() escapes all values.
+                        echo $site_overview_widget->renderSiteOverviewTable((array)$theme_details['active_sites'], ['table_id' => 'theme-details-sites', 'default_per_page' => 20, 'sort_key' => 'registered', 'sort_direction' => 'desc', 'search' => true]); ?>
                 <?php } else { ?>
                     <p><?php echo esc_html__('This theme is currently not used actively on any website.', 'rrze-multisite-manager'); ?></p>
                 <?php } ?>
@@ -63,7 +66,9 @@ defined('ABSPATH') || exit;
                     <header class="rrze-msm-widget-header">
                         <h2><?php echo esc_html__('Actions', 'rrze-multisite-manager'); ?></h2>
                     </header>
-                    <div class="rrze-msm-site-details-actions"><?php echo $theme_actions_html; ?></div>
+                    <div class="rrze-msm-site-details-actions"><?php
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderThemeActionsHtml() escapes all values.
+                        echo $theme_actions_html; ?></div>
                 </section>
             <?php } ?>
 
@@ -75,16 +80,17 @@ defined('ABSPATH') || exit;
                     <div class="rrze-msm-plugin-meta-table-wrap">
                         <h3><?php echo esc_html__('Core data', 'rrze-multisite-manager'); ?></h3>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Core data', 'rrze-multisite-manager'); ?></caption>
                             <tbody>
                                 <tr>
-                                    <th><?php echo esc_html__('Version', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Version', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($theme_details['version'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Author', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Author', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['author_url'])) { ?>
-                                            <a href="<?php echo esc_url((string)$theme_details['author_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)($theme_details['author'] ?? '')); ?></a>
+                                            <a href="<?php echo esc_url((string)$theme_details['author_url']); ?>"><?php echo esc_html((string)($theme_details['author'] ?? '')); ?></a>
                                         <?php } else { ?>
                                             <?php echo esc_html((string)($theme_details['author'] ?? '')); ?>
                                         <?php } ?>
@@ -94,25 +100,25 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Theme URL', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Theme URL', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['theme_uri'])) { ?>
-                                            <a href="<?php echo esc_url((string)$theme_details['theme_uri']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$theme_details['theme_uri']); ?></a>
+                                            <a href="<?php echo esc_url((string)$theme_details['theme_uri']); ?>"><?php echo esc_html((string)$theme_details['theme_uri']); ?></a>
                                         <?php } else { ?>
                                             <?php echo esc_html__('Not present', 'rrze-multisite-manager'); ?>
                                         <?php } ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Tags', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Tags', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo !empty($theme_details['tags']) ? esc_html(implode(', ', (array)$theme_details['tags'])) : esc_html__('No information', 'rrze-multisite-manager'); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('License', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('License', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['license']['name'])) { ?>
                                             <?php if (!empty($theme_details['license']['url'])) { ?>
-                                                <a href="<?php echo esc_url((string)$theme_details['license']['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$theme_details['license']['name']); ?></a>
+                                                <a href="<?php echo esc_url((string)$theme_details['license']['url']); ?>"><?php echo esc_html((string)$theme_details['license']['name']); ?></a>
                                             <?php } else { ?>
                                                 <?php echo esc_html((string)$theme_details['license']['name']); ?>
                                             <?php } ?>
@@ -122,11 +128,11 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Date of latest version', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Date of latest version', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($theme_details['last_release_date_label'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Installation date', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Installation date', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($theme_details['installation_date_label'] ?? '')); ?></td>
                                 </tr>
                             </tbody>
@@ -135,17 +141,18 @@ defined('ABSPATH') || exit;
                     <div class="rrze-msm-plugin-meta-table-wrap">
                         <h3><?php echo esc_html__('Technical data', 'rrze-multisite-manager'); ?></h3>
                         <table class="widefat striped rrze-msm-table">
+                            <caption class="screen-reader-text"><?php echo esc_html__('Technical data', 'rrze-multisite-manager'); ?></caption>
                             <tbody>
                                 <tr>
-                                    <th><?php echo esc_html__('Stylesheet', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Stylesheet', 'rrze-multisite-manager'); ?></th>
                                     <td><code><?php echo esc_html((string)($theme_details['stylesheet'] ?? '')); ?></code></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Template', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Template', 'rrze-multisite-manager'); ?></th>
                                     <td><code><?php echo esc_html((string)($theme_details['template'] ?? '')); ?></code></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Repository', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Repository', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['repository']['type'])) { ?>
                                             <div><?php echo esc_html(sprintf(
@@ -153,10 +160,10 @@ defined('ABSPATH') || exit;
                                                 __('Type: %s', 'rrze-multisite-manager'), (string)$theme_details['repository']['type'])); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($theme_details['repository']['url'])) { ?>
-                                            <div><a href="<?php echo esc_url((string)$theme_details['repository']['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html((string)$theme_details['repository']['url']); ?></a></div>
+                                            <div><a href="<?php echo esc_url((string)$theme_details['repository']['url']); ?>"><?php echo esc_html((string)$theme_details['repository']['url']); ?></a></div>
                                         <?php } ?>
                                         <?php if (!empty($theme_details['repository']['issues'])) { ?>
-                                            <div><a href="<?php echo esc_url((string)$theme_details['repository']['issues']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('Issues', 'rrze-multisite-manager'); ?></a></div>
+                                            <div><a href="<?php echo esc_url((string)$theme_details['repository']['issues']); ?>"><?php echo esc_html__('Issues', 'rrze-multisite-manager'); ?></a></div>
                                         <?php } ?>
                                         <?php if (!empty($theme_details['repository']['clone'])) { ?>
                                             <div><code><?php echo esc_html((string)$theme_details['repository']['clone']); ?></code></div>
@@ -164,25 +171,25 @@ defined('ABSPATH') || exit;
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Compatibility', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Compatibility', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['compatibility']['wp_requires'])) { ?>
-                                            <div><?php echo esc_html(sprintf(__('WP from: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['wp_requires'])); ?></div>
+                                            <div><?php echo esc_html(sprintf(/* translators: %s: minimum supported WordPress version. */ __('WP from: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['wp_requires'])); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($theme_details['compatibility']['wp_tested_up_to'])) { ?>
-                                            <div><?php echo esc_html(sprintf(__('Tested up to: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['wp_tested_up_to'])); ?></div>
+                                            <div><?php echo esc_html(sprintf(/* translators: %s: latest WordPress version tested with the plugin or theme. */ __('Tested up to: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['wp_tested_up_to'])); ?></div>
                                         <?php } ?>
                                         <?php if (!empty($theme_details['compatibility']['php_requires'])) { ?>
-                                            <div><?php echo esc_html(sprintf(__('PHP from: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['php_requires'])); ?></div>
+                                            <div><?php echo esc_html(sprintf(/* translators: %s: minimum supported PHP version. */ __('PHP from: %s', 'rrze-multisite-manager'), (string)$theme_details['compatibility']['php_requires'])); ?></div>
                                         <?php } ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Text domain', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Text domain', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo esc_html((string)($theme_details['text_domain'] ?? '')); ?></td>
                                 </tr>
                                 <tr>
-                                    <th><?php echo esc_html__('Translations', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Translations', 'rrze-multisite-manager'); ?></th>
                                     <td>
                                         <?php if (!empty($theme_details['translation_languages']) && is_array($theme_details['translation_languages'])) { ?>
                                             <?php foreach ($theme_details['translation_languages'] as $translation_language) { ?>
@@ -195,12 +202,12 @@ defined('ABSPATH') || exit;
                                 </tr>
                                 <?php if (!empty($theme_details['supports'])) { ?>
                                     <tr>
-                                        <th><?php echo esc_html__('Supports', 'rrze-multisite-manager'); ?></th>
+                                        <th scope="row"><?php echo esc_html__('Supports', 'rrze-multisite-manager'); ?></th>
                                         <td><?php echo esc_html(implode(', ', (array)$theme_details['supports'])); ?></td>
                                     </tr>
                                 <?php } ?>
                                 <tr>
-                                    <th><?php echo esc_html__('Metadata sources', 'rrze-multisite-manager'); ?></th>
+                                    <th scope="row"><?php echo esc_html__('Metadata sources', 'rrze-multisite-manager'); ?></th>
                                     <td><?php echo !empty($theme_details['metadata_sources']) ? esc_html(implode(', ', (array)$theme_details['metadata_sources'])) : esc_html__('Theme header only', 'rrze-multisite-manager'); ?></td>
                                 </tr>
                             </tbody>
@@ -220,7 +227,9 @@ defined('ABSPATH') || exit;
                         </p>
                         <div class="rrze-msm-readme-toggle-content" hidden>
                             <p><button type="button" class="button-link rrze-msm-readme-toggle-button" data-readme-id="theme-readme" aria-expanded="true"><?php echo esc_html__('Hide README markdown', 'rrze-multisite-manager'); ?></button></p>
-                            <div class="rrze-msm-readme-markdown"><?php echo $theme_readme_html; ?></div>
+                            <div class="rrze-msm-readme-markdown"><?php
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderSimpleMarkdown() escapes the text first and only adds fixed tags and http(s) links.
+                                echo $theme_readme_html; ?></div>
                         </div>
                     </div>
                 </section>

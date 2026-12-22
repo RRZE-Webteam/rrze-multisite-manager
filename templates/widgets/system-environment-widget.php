@@ -25,6 +25,7 @@ defined('ABSPATH') || exit;
     <?php } else { ?>
         <div class="rrze-msm-environment-table-wrap">
             <table class="striped rrze-msm-datatable">
+                <caption class="screen-reader-text"><?php echo esc_html((string)$widget_title); ?></caption>
                 <tbody>
                     <?php foreach ((array)$rows as $row) { ?>
                         <tr>

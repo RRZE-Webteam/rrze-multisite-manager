@@ -62,7 +62,7 @@ class StatusFormatter {
         }
 
         return sprintf(
-            /* translators: 1: monitoring status label, 2: monitoring detail text. */
+            /* translators: 1: main value, 2: additional information in parentheses. */
             __('%1$s (%2$s)', 'rrze-multisite-manager'),
             $label,
             implode(' | ', $parts)

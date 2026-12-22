@@ -33,7 +33,7 @@ class PluginFolderTable {
             return '';
         }
 
-        return '<table class="widefat striped rrze-msm-table rrze-msm-plugin-folder-table"><thead><tr>'
+        return '<table class="widefat striped rrze-msm-table rrze-msm-plugin-folder-table"><caption class="screen-reader-text">' . esc_html__('Folders managed by plugins', 'rrze-multisite-manager') . '</caption><thead><tr>'
             . '<th scope="col">' . esc_html__('Folder', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col">' . esc_html__('Plugin', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col">' . esc_html__('Status', 'rrze-multisite-manager') . '</th>'

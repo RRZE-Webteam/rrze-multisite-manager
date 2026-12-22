@@ -35,4 +35,14 @@ class Template {
 
         return (string)ob_get_clean();
     }
+
+    /**
+     * Prints a template. Templates escape every value where they print it;
+     * they are checked by PHPCS without a file-wide exception, and markup
+     * built elsewhere is released there line by line with its source.
+     */
+    public function output(string $templateName, array $templateData = [], ?object $context = null): void {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output of a template; templates escape at output (see above).
+        echo $this->render($templateName, $templateData, $context);
+    }
 }

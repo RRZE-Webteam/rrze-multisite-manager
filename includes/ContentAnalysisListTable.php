@@ -194,7 +194,7 @@ class ContentAnalysisListTable extends \WP_List_Table {
         $url = (string)($location['post_url'] ?? '');
         $output = '<li>';
         $output .= $url !== ''
-            ? '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($title) . '</a>'
+            ? '<a href="' . esc_url($url) . '">' . esc_html($title) . '</a>'
             : esc_html($title);
         $occurrences = (int)($location['occurrences'] ?? 0);
         if ($this->kind === 'blocks' && $occurrences > 1) {

@@ -112,6 +112,14 @@ function get_admin_url($id = 0, $path = '') {
     return 'https://site' . (int)$id . '.test/wp-admin/' . $path;
 }
 
+function is_serialized($data) {
+    return is_string($data) && preg_match('/^(?:[aOCsibd]:|N;)/', trim($data)) === 1;
+}
+
+function do_action($hook, ...$args) {
+    $GLOBALS['test_actions'][] = [$hook, $args];
+}
+
 function maybe_unserialize($value) {
     return is_string($value) && $value !== '' ? unserialize($value) : $value;
 }
@@ -158,7 +166,8 @@ class FakeCronWpdb {
                 return [];
             }
             if (isset($this->cron[(int)$id])) {
-                $rows[] = ['site_id' => (string)$id, 'option_value' => serialize($this->cron[(int)$id])];
+                // Strings are passed on raw (corrupt or object values).
+                $rows[] = ['site_id' => (string)$id, 'option_value' => is_string($this->cron[(int)$id]) ? $this->cron[(int)$id] : serialize($this->cron[(int)$id])];
             }
         }
         return $rows;
@@ -260,7 +269,11 @@ $GLOBALS['wpdb']->cron = [
     7 => [$now - 7200 => ['seven_hook' => ['k' => []]], $now + 60 => ['future' => ['k' => []]]],
     55 => [$now - 600 => ['late_hook' => ['k' => []]]],
     56 => [$now - 10 => ['fresh_hook' => ['k' => []]]],
+    // Not decoded: a PHP object and a corrupt value; skipped and logged.
+    58 => 'O:8:"stdClass":1:{s:4:"hook";s:3:"bad";}',
+    59 => 'a:1:{i:5;s:9:"broken',
 ];
+$GLOBALS['test_actions'] = [];
 $GLOBALS['wpdb']->missing = [42];
 $GLOBALS['transients'] = [];
 $probe = (new ReflectionClass(OverdueProbe::class))->newInstanceWithoutConstructor();
@@ -268,6 +281,7 @@ $data = $probe->data();
 check(array_column($data['rows'], 'hook') === ['seven_hook', 'main_hook', 'late_hook'], 'Overdue events of all websites, oldest first: ' . json_encode(array_column($data['rows'], 'hook')));
 check($data['rows'][0]['site'] === 'site7.test' && str_contains($data['rows'][0]['site_url'], 'site7.test/wp-admin/'), 'Rows name and link the website.');
 check(str_contains($data['summary'], 'Overdue events: 3, websites concerned: 3'), 'Summary counts events and websites: ' . $data['summary']);
+check(($GLOBALS['test_actions'][0][0] ?? '') === 'rrze.log.warning' && ($GLOBALS['test_actions'][0][1][1]['site_ids'] ?? []) === [58, 59], 'Cron options with objects or corrupt data are skipped (SafeSerializedValue) and logged.');
 check($GLOBALS['wpdb']->queries === 2 + 50, 'Two batches; the batch with a missing table is read site by site: ' . $GLOBALS['wpdb']->queries);
 $queries = $GLOBALS['wpdb']->queries;
 $probe->data();

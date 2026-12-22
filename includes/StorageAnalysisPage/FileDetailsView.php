@@ -2,6 +2,7 @@
 
 namespace RRZE\MultisiteManager\StorageAnalysisPage;
 
+use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\Support\WidgetMarkup;
 
 defined('ABSPATH') || exit;
@@ -107,7 +108,7 @@ class FileDetailsView {
     }
 
     protected function getReverseImageSearchUrl(string $imageUrl, int $attachmentId): string {
-        $url = $imageUrl !== '' ? add_query_arg('url', $imageUrl, 'https://tineye.com/search') : '';
+        $url = $imageUrl !== '' ? add_query_arg('url', $imageUrl, Config::TINEYE_SEARCH_URL) : '';
 
         return (string)apply_filters('rrze_msm_reverse_image_search_url', $url, $imageUrl, $attachmentId, $this->context->getSiteId());
     }
@@ -119,7 +120,7 @@ class FileDetailsView {
 
         return '<p class="rrze-msm-site-actions">'
             . ($editUrl !== '' ? '<a class="button button-secondary" href="' . esc_url($editUrl) . '">' . esc_html__('Edit', 'rrze-multisite-manager') . '</a>' : '')
-            . ($reverseImageSearchUrl !== '' ? ' <a class="button button-secondary" href="' . esc_url($reverseImageSearchUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Reverse image search', 'rrze-multisite-manager') . '</a>' : '')
+            . ($reverseImageSearchUrl !== '' ? ' <a class="button button-secondary" href="' . esc_url($reverseImageSearchUrl) . '">' . esc_html__('Reverse image search', 'rrze-multisite-manager') . '</a>' : '')
             . '</p>';
     }
 
@@ -133,7 +134,7 @@ class FileDetailsView {
             $rows .= '<tr><td><code>' . esc_html((string)($variant['slug'] ?? '')) . '</code></td>'
                 . '<td>' . esc_html((string)(int)($variant['width'] ?? 0) . ' x ' . (string)(int)($variant['height'] ?? 0) . ' px') . '</td>'
                 . '<td class="rrze-msm-col-numeric">' . esc_html((string)($variant['size_label'] ?? '')) . '</td>'
-                . '<td>' . ($url !== '' ? '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($url) . '</a>' : '') . '</td></tr>';
+                . '<td>' . ($url !== '' ? '<a href="' . esc_url($url) . '">' . esc_html($url) . '</a>' : '') . '</td></tr>';
         }
 
         $html = '<h3>' . esc_html__('Available image size variants', 'rrze-multisite-manager') . '</h3>';
@@ -142,7 +143,7 @@ class FileDetailsView {
             return $html . '<p>' . esc_html__('No existing image size variants were found.', 'rrze-multisite-manager') . '</p>';
         }
 
-        return $html . '<table class="widefat striped rrze-msm-table"><thead><tr>'
+        return $html . '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Available image size variants', 'rrze-multisite-manager') . '</caption><thead><tr>'
             . '<th scope="col">' . esc_html__('Image size', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col">' . esc_html__('Dimensions', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col" class="rrze-msm-col-numeric">' . esc_html__('File size', 'rrze-multisite-manager') . '</th>'
@@ -167,7 +168,7 @@ class FileDetailsView {
         }
 
         return '<h3>' . esc_html__('Detected references without code', 'rrze-multisite-manager') . '</h3>'
-            . '<table class="widefat striped rrze-msm-table"><thead><tr>'
+            . '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Detected references without code', 'rrze-multisite-manager') . '</caption><thead><tr>'
             . '<th scope="col">' . esc_html__('Type', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col">' . esc_html__('Title', 'rrze-multisite-manager') . '</th>'
             . '<th scope="col">' . esc_html__('Matches', 'rrze-multisite-manager') . '</th>'

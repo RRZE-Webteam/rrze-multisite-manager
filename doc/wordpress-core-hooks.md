@@ -135,6 +135,8 @@ einer Änderung wieder konsistent aufgebaut.
 | `cron_schedules` | Filter | `PluginThemeUsageMetricsService::registerSchedules()` | 10 / 1 | Ergänzt das Intervall des Plugin-/Theme-Nutzungsindex. |
 | `phpmailer_init` | Action | temporärer Callback in `WebsiteStatusReportService::sendReport()` | 10 / 1 | Schaltet ausschließlich während des Website-Statusberichts den HTML-Versand ein und setzt die Plain-Text-Alternative (`AltBody`). Der Callback wird danach wieder entfernt. |
 
+**Private Core-Funktion `_get_cron_array()`** (28 Aufrufe in den Schedulern der Analysen, im Monitoring, in den Metrikdiensten und in der Laufzeitdiagnose): WordPress hat keine öffentliche Funktion, die alle geplanten Ereignisse einer Website mit Zeitpunkt, Argumenten und Intervall liefert. `wp_get_scheduled_event()` und `wp_next_scheduled()` finden nur Ereignisse mit bekannten Argumenten, `wp_get_ready_cron_jobs()` nur fällige. Das Plugin braucht die vollständige Liste, um eigene Ereignisse mit wechselnden Argumenten (Website-IDs, Run-IDs) zu finden, Doppelte zu vermeiden und sie beim Entfernen von Aufgaben oder bei der Deinstallation zu löschen. Geplant und gelöscht wird weiterhin nur über die öffentlichen Funktionen (`wp_schedule_*`, `wp_unschedule_event()`, `wp_clear_scheduled_hook()`). Für fremde Websites liest das Widget die Option `cron` direkt aus der Datenbank (`SafeSerializedValue`, ohne Objekte). Ändert WordPress das Format von `_get_cron_array()`, sind diese Stellen zuerst zu prüfen.
+
 ## Hinweise für Wartung und Erweiterungen
 
 - Die Cache-Invalidierung ist absichtlich zentral in

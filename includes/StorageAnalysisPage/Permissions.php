@@ -100,16 +100,11 @@ class Permissions {
 
     /**
      * Deleting media library entries at all: whoever may delete files, and
-     * editors. Each entry is checked again with canDeleteAttachment() and in
-     * MetricsImplementationService (delete_post).
+     * editors. Each entry is checked again in MetricsImplementationService
+     * (current_user_can('delete_post')).
      */
     public function canDeleteAttachments(int $siteId): bool {
         return $this->canDeleteFiles($siteId) || $this->isLocalEditor($siteId);
-    }
-
-    /** Deleting one media library entry (checked on the current website). */
-    public function canDeleteAttachment(int $attachmentId): bool {
-        return $attachmentId > 0 && current_user_can('delete_post', $attachmentId);
     }
 
     /**

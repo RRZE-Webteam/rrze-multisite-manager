@@ -88,7 +88,7 @@ class NetworkUsersListTable extends \WP_MS_Users_List_Table {
         foreach ($this->getPerPageOptions() as $option) {
             echo '<option value="' . esc_attr((string)$option) . '"' . selected($option, $this->perPage, false) . '>';
             echo $option === $this->defaultPerPage
-                /* translators: %d: default number of rows per page. */
+                /* translators: %d: number of rows shown by default. */
                 ? esc_html(sprintf(__('Default (%d)', 'rrze-multisite-manager'), $option))
                 : esc_html((string)$option);
             echo '</option>';

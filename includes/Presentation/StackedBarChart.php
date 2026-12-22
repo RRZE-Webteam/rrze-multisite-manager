@@ -94,7 +94,7 @@ class StackedBarChart {
                     : esc_html($name))
                 . '</span><span class="rrze-msm-ranked-bars-lane">'
                 . '<span class="rrze-msm-stacked-bar" role="group" aria-label="' . esc_attr(sprintf(
-                    /* translators: 1: name of the bar, 2: its total. */
+                    /* translators: 1: label, 2: value. */
                     __('%1$s: %2$s', 'rrze-multisite-manager'),
                     $name,
                     (string)($row['total_label'] ?? '')

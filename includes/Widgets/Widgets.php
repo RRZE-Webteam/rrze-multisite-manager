@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer methods in this file escape dynamic data locally and intentionally return HTML fragments.
 
 namespace RRZE\MultisiteManager\Widgets;
 
@@ -105,6 +104,8 @@ abstract class Widgets {
      * @param array<string, mixed> $templateData data from getTemplateData()
      * @return array<int, array{label: string, text: string}>
      */
+    // Default without details; subclasses use $templateData.
+    // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
     protected function getInfoDetails(array $templateData): array {
         return [];
     }
@@ -258,7 +259,6 @@ abstract class Widgets {
             . '</svg>';
     }
 
-    /** Thin chevron in the line style of the width icons. */
     /** Info icon: "i" in a circle, drawn as fine lines like the other controls. */
     protected function getInfoIcon(): string {
         return '<svg class="rrze-msm-widget-info-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
@@ -268,6 +268,7 @@ abstract class Widgets {
             . '</svg>';
     }
 
+    /** Thin chevron in the line style of the width icons. */
     protected function getMoveIcon(string $direction): string {
         $points = $direction === 'up' ? '3,9.5 8,4.5 13,9.5' : '3,6.5 8,11.5 13,6.5';
 
@@ -384,7 +385,7 @@ abstract class Widgets {
             $html .= '<p><strong>' . esc_html__('Author:', 'rrze-multisite-manager') . '</strong> ';
 
             if ($authorUrl !== '') {
-                $html .= '<a href="' . esc_url($authorUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html($author) . '</a>';
+                $html .= '<a href="' . esc_url($authorUrl) . '">' . esc_html($author) . '</a>';
             } else {
                 $html .= esc_html($author);
             }
@@ -393,7 +394,7 @@ abstract class Widgets {
         }
 
         if ($themeUrl !== '') {
-            $html .= '<p><strong>' . esc_html__('Theme URL:', 'rrze-multisite-manager') . '</strong> <a href="' . esc_url($themeUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html($themeUrl) . '</a></p>';
+            $html .= '<p><strong>' . esc_html__('Theme URL:', 'rrze-multisite-manager') . '</strong> <a href="' . esc_url($themeUrl) . '">' . esc_html($themeUrl) . '</a></p>';
         }
 
         if ($showSites && $siteCount > 0) {
@@ -429,13 +430,18 @@ abstract class Widgets {
         ob_start();
         echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-server-sorted" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTablePerPageControl() escapes all values.
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-site-hover-actions-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-site-hover-actions-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Websites', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('registered', __('Registered', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('last-updated', __('Last updated', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('admin-email', __('Admin email', 'rrze-multisite-manager')) . '</th>';
         echo '</tr></thead><tbody>';
 
@@ -452,15 +458,18 @@ abstract class Widgets {
             echo ' data-sort-last-updated="' . esc_attr((string)($site['last_updated_timestamp'] ?? 0)) . '"';
             echo ' data-sort-admin-email="' . esc_attr((string)($site['admin_email_sort'] ?? strtolower((string)($site['admin_email'] ?? '')))) . '"';
             echo '>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteOverviewTitleAndUrl() escapes all values.
             echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['registered_timestamp'] ?? 0))) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['last_updated_timestamp'] ?? 0))) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteAdminEmail() escapes all values.
             echo '<td>' . $this->renderSiteAdminEmail((string)($site['admin_email'] ?? '')) . '</td>';
             echo '</tr>';
         }
 
         echo '</tbody></table>';
         echo '<div class="tablenav bottom">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pagination markup from Widgets::getServerPaginatedSiteRows(); URLs and texts are escaped there.
         echo $serverPagination['html'];
         echo '</div>';
         echo '</div>';
@@ -546,12 +555,16 @@ abstract class Widgets {
         ob_start();
         echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-server-sorted rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTablePerPageControl() escapes all values.
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-status-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Websites', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('registered', __('Registered', 'rrze-multisite-manager')) . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('last-updated', __('Last updated', 'rrze-multisite-manager')) . '</th>';
         echo '<th>' . esc_html($statusLabel) . '</th>';
         echo '<th>' . esc_html__('By', 'rrze-multisite-manager') . '</th>';
@@ -565,17 +578,21 @@ abstract class Widgets {
             echo ' data-sort-last-updated="' . esc_attr((string)($site['last_updated_timestamp'] ?? 0)) . '"';
             echo ' data-sort-admin-email=""';
             echo '>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteOverviewTitleAndUrl() escapes all values.
             echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['registered_timestamp'] ?? 0))) . '</td>';
             echo '<td>' . esc_html($this->formatSiteTimestamp((int)($site['last_updated_timestamp'] ?? 0))) . '</td>';
             echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site[$statusMetaKey] ?? ''))) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderStatusUser() escapes all values.
             echo '<td>' . $this->renderStatusUser((int)($site['status_user_id'] ?? 0)) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderStatusNote() escapes all values.
             echo '<td>' . $this->renderStatusNote((string)($site['status_note'] ?? '')) . '</td>';
             echo '</tr>';
         }
 
         echo '</tbody></table>';
         echo '<div class="tablenav bottom">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pagination markup from Widgets::getServerPaginatedSiteRows(); URLs and texts are escaped there.
         echo $serverPagination['html'];
         echo '</div>';
         echo '</div>';
@@ -612,12 +629,15 @@ abstract class Widgets {
         ob_start();
         echo '<div id="rrze-msm-site-table-' . esc_attr($tableId) . '" class="rrze-msm-site-table-wrap rrze-msm-server-paginated rrze-msm-status-site-table-wrap" data-table-id="' . esc_attr($tableId) . '" data-default-per-page="' . esc_attr((string)$defaultPerPage) . '" data-current-page="1" data-sort-key="' . esc_attr($sortKey) . '" data-sort-direction="' . esc_attr($sortDirection) . '" tabindex="-1">';
         echo '<div class="tablenav top rrze-msm-site-table-controls">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Search control from SiteOverviewWidget::renderSiteSearchControl() (set by Dashboard); it escapes all values.
         echo $topControlsHtml;
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTablePerPageControl() escapes all values.
         echo $this->renderSiteTablePerPageControl($tableId, 'rrze-msm-operational-per-page-' . $tableId, $defaultPerPage, $perPage);
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-status-site-table rrze-msm-site-hover-actions-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Websites', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
         echo '<th class="rrze-msm-site-branding-column">' . esc_html__('Logo', 'rrze-multisite-manager') . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th>' . $this->renderSiteTableSortButton('name', __('Site', 'rrze-multisite-manager')) . '</th>';
         echo '<th>' . esc_html__('Operational status', 'rrze-multisite-manager') . '</th>';
         echo '<th>' . esc_html__('DNS', 'rrze-multisite-manager') . '</th>';
@@ -636,8 +656,11 @@ abstract class Widgets {
             echo ' data-sort-last-updated="' . esc_attr((string)$this->getStatusMetaTimestamp((string)($site['last_availability_check'] ?? ''))) . '"';
             echo ' data-sort-admin-email=""';
             echo '>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteBranding() escapes all values.
             echo '<td class="rrze-msm-site-branding-cell">' . $this->renderSiteBranding((array)($site['branding'] ?? []), (string)$site['name']) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteOverviewTitleAndUrl() escapes all values.
             echo '<td class="rrze-msm-site-overview-site">' . $this->renderSiteOverviewTitleAndUrl($site) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderWebsiteOverviewOperationalStatusBadges() escapes all values.
             echo '<td>' . $this->renderWebsiteOverviewOperationalStatusBadges($site) . '</td>';
             echo '<td>' . esc_html((string)($site['dns_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
             echo '<td>' . esc_html((string)($site['http_status_label'] ?? __('Not set', 'rrze-multisite-manager'))) . '</td>';
@@ -645,12 +668,14 @@ abstract class Widgets {
             if ($statusSinceLabel !== '') {
                 echo '<td>' . esc_html($this->formatStatusMetaDate((string)($site['operational_status_changed_at'] ?? ''))) . '</td>';
             }
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderStatusNote() escapes all values.
             echo '<td>' . $this->renderStatusNote((string)($site['monitoring_note'] ?? '')) . '</td>';
             echo '</tr>';
         }
 
         echo '</tbody></table>';
         echo '<div class="tablenav bottom">';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pagination markup from Widgets::getServerPaginatedSiteRows(); URLs and texts are escaped there.
         echo $serverPagination['html'];
         echo '</div>';
         echo '</div>';
@@ -1052,6 +1077,7 @@ abstract class Widgets {
     }
 
     protected function renderSiteTablePerPageControl(string $tableId, string $controlId, int $defaultPerPage, int $perPage): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $pageKey = 'rrze_msm_' . $tableId . '_page';
         $perPageKey = 'rrze_msm_' . $tableId . '_per_page';
         $tableAnchor = 'rrze-msm-site-table-' . $tableId;
@@ -1073,7 +1099,7 @@ abstract class Widgets {
         foreach ($this->getSiteTablePerPageOptions($defaultPerPage) as $option) {
             $html .= '<option value="' . esc_attr((string)$option) . '"' . selected($option, $perPage, false) . '>';
             $html .= $option === $defaultPerPage
-                ? esc_html(sprintf(__('Default (%d)', 'rrze-multisite-manager'), $option))
+                ? esc_html(sprintf(/* translators: %d: number of rows shown by default. */ __('Default (%d)', 'rrze-multisite-manager'), $option))
                 : esc_html((string)$option);
             $html .= '</option>';
         }
@@ -1083,6 +1109,7 @@ abstract class Widgets {
         $html .= '</form></div>';
 
         return $html;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** @return array{sites: array<int, array<string, mixed>>, html: string, per_page: int} */
@@ -1094,6 +1121,7 @@ abstract class Widgets {
      * the caller's row order is kept.
      */
     protected function getServerPaginatedSiteRows(array $sites, string $tableId, int $perPage, string $sortKey = '', string $sortDirection = 'asc'): array {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $pageKey = 'rrze_msm_' . $tableId . '_page';
         $sortParameter = 'rrze_msm_' . $tableId . '_sort';
         $orderParameter = 'rrze_msm_' . $tableId . '_order';
@@ -1170,6 +1198,7 @@ abstract class Widgets {
             'sort_key' => $sortKey,
             'sort_direction' => $sortDirection,
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Site-overview row order on the server; ties are ordered by name. */
@@ -1371,7 +1400,6 @@ abstract class Widgets {
                 network_admin_url('site-info.php?id=' . $siteId),
                 __('Edit', 'rrze-multisite-manager'),
                 'edit',
-                false,
                 $displayMode
             );
         }
@@ -1381,14 +1409,12 @@ abstract class Widgets {
                 get_admin_url($siteId),
                 __('Dashboard', 'rrze-multisite-manager'),
                 'dashboard',
-                false,
                 $displayMode
             );
             $actions[] = $this->renderSiteActionLink(
                 (string)($site['url'] ?? ''),
                 __('Open', 'rrze-multisite-manager'),
                 'visibility',
-                true,
                 $displayMode
             );
         }
@@ -1402,14 +1428,12 @@ abstract class Widgets {
                 $this->getSiteStatusPageUrl($siteId, 'archive'),
                 __('Archive', 'rrze-multisite-manager'),
                 'archive',
-                false,
                 $displayMode
             );
             $actions[] = $this->renderSiteActionLink(
                 $this->getSiteStatusPageUrl($siteId, 'spam'),
                 __('Block', 'rrze-multisite-manager'),
                 'lock',
-                false,
                 $displayMode
             );
         }
@@ -1419,7 +1443,6 @@ abstract class Widgets {
                 $this->getSiteStatusSubmitUrl($siteId, 'restore'),
                 __('Restore', 'rrze-multisite-manager'),
                 'backup',
-                false,
                 $displayMode
             );
             $actions[] = $this->renderPermanentDeleteSiteAction($site, $displayMode);
@@ -1428,14 +1451,12 @@ abstract class Widgets {
                 $this->getSiteStatusSubmitUrl($siteId, 'restore'),
                 __('Restore', 'rrze-multisite-manager'),
                 'backup',
-                false,
                 $displayMode
             );
             $actions[] = $this->renderSiteActionLink(
                 $this->getSiteStatusSubmitUrl($siteId, 'delete'),
                 __('Mark for deletion', 'rrze-multisite-manager'),
                 'trash',
-                false,
                 $displayMode
             );
         }
@@ -1468,7 +1489,7 @@ abstract class Widgets {
             $actions[] = '<span class="rrze-msm-row-action-dashboard"><a href="' . esc_url(get_admin_url($siteId)) . '"><span class="dashicons dashicons-dashboard" aria-hidden="true"></span>' . esc_html__('Dashboard', 'rrze-multisite-manager') . '</a></span>';
 
             if ($siteUrl !== '') {
-                $actions[] = '<span class="rrze-msm-row-action-open"><a href="' . esc_url($siteUrl) . '" target="_blank" rel="noopener noreferrer"><span class="dashicons dashicons-external" aria-hidden="true"></span>' . esc_html__('Open', 'rrze-multisite-manager') . '</a></span>';
+                $actions[] = '<span class="rrze-msm-row-action-open"><a href="' . esc_url($siteUrl) . '"><span class="dashicons dashicons-external" aria-hidden="true"></span>' . esc_html__('Open', 'rrze-multisite-manager') . '</a></span>';
             }
         }
 
@@ -1533,16 +1554,15 @@ abstract class Widgets {
         return '<span class="delete rrze-msm-row-action-status"><a class="rrze-msm-open-site-delete-modal" href="' . esc_url($url) . '" data-site-name="' . esc_attr($siteName) . '" data-delete-url="' . esc_url($url) . '"><span class="dashicons dashicons-warning" aria-hidden="true"></span>' . esc_html($label) . '</a></span>';
     }
 
-    protected function renderSiteActionLink(string $url, string $label, string $icon, bool $newTab = false, string $displayMode = 'icon'): string {
-        $attributes = $newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
+    protected function renderSiteActionLink(string $url, string $label, string $icon, string $displayMode = 'icon'): string {
         $accentClass = $this->getSiteActionAccentClass($icon);
         $modeClass = $displayMode === 'text' ? 'rrze-msm-site-action-text' : 'rrze-msm-site-action-icon';
 
         if ($displayMode === 'text') {
-            return '<a class="button button-small rrze-msm-site-action ' . esc_attr($accentClass . ' ' . $modeClass) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"' . $attributes . '><span class="rrze-msm-site-action-label">' . esc_html($label) . '</span></a>';
+            return '<a class="button button-small rrze-msm-site-action ' . esc_attr($accentClass . ' ' . $modeClass) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"><span class="rrze-msm-site-action-label">' . esc_html($label) . '</span></a>';
         }
 
-        return '<a class="button button-small rrze-msm-site-action ' . esc_attr($accentClass . ' ' . $modeClass) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"' . $attributes . '><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></a>';
+        return '<a class="button button-small rrze-msm-site-action ' . esc_attr($accentClass . ' ' . $modeClass) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></a>';
     }
 
     protected function renderPermanentDeleteSiteAction(array $site, string $displayMode = 'icon'): string {
@@ -1573,7 +1593,7 @@ abstract class Widgets {
         $user = get_userdata($userId);
 
         if (!$user instanceof \WP_User) {
-            return '<span class="rrze-msm-site-note-empty">' . esc_html(sprintf(__('User-ID %d', 'rrze-multisite-manager'), $userId)) . '</span>';
+            return '<span class="rrze-msm-site-note-empty">' . esc_html(sprintf(/* translators: %d: user ID. */ __('User-ID %d', 'rrze-multisite-manager'), $userId)) . '</span>';
         }
 
         return '<div class="rrze-msm-status-user"><strong>' . esc_html($user->display_name) . '</strong><br><span>' . esc_html($user->user_email) . '</span></div>';
@@ -1907,7 +1927,7 @@ abstract class Widgets {
             echo '<p class="description">';
             echo esc_html(
                 sprintf(
-                    __('A preview of the first %1$s of %2$s websites is shown.', 'rrze-multisite-manager'),
+                    /* translators: 1: number of previewed websites, 2: total number of websites. */ __('A preview of the first %1$s of %2$s websites is shown.', 'rrze-multisite-manager'),
                     number_format_i18n(count($activeSites)),
                     number_format_i18n($siteCount)
                 )
@@ -1931,7 +1951,7 @@ abstract class Widgets {
             }
 
             echo '</strong> <span class="rrze-msm-plugin-site-sep">|</span> ';
-            echo '<a href="' . esc_url((string)($site['url'] ?? '')) . '" target="_blank" rel="noopener noreferrer">' . esc_html((string)($site['url'] ?? '')) . '</a>';
+            echo '<a href="' . esc_url((string)($site['url'] ?? '')) . '">' . esc_html((string)($site['url'] ?? '')) . '</a>';
             echo '</li>';
             $index++;
         }
@@ -1941,7 +1961,12 @@ abstract class Widgets {
         if ($totalPages > 1) {
             echo '<div class="rrze-msm-plugin-sites-pagination" data-current-page="1" data-total-pages="' . esc_attr((string)$totalPages) . '">';
             echo '<button type="button" class="button button-small rrze-msm-plugin-sites-page" data-direction="prev" disabled aria-disabled="true"><span aria-hidden="true">‹</span><span class="screen-reader-text">' . esc_html__('Previous page', 'rrze-multisite-manager') . '</span></button>';
-            echo '<span class="rrze-msm-plugin-sites-page-label">' . esc_html(sprintf(__('Page %1$d of %2$d', 'rrze-multisite-manager'), 1, $totalPages)) . '</span>';
+            echo '<span class="rrze-msm-plugin-sites-page-label">' . esc_html(sprintf(
+                /* translators: 1: current page number, 2: total page count. */
+                __('Page %1$s of %2$s', 'rrze-multisite-manager'),
+                1,
+                $totalPages
+            )) . '</span>';
             echo '<button type="button" class="button button-small rrze-msm-plugin-sites-page" data-direction="next"><span aria-hidden="true">›</span><span class="screen-reader-text">' . esc_html__('Next page', 'rrze-multisite-manager') . '</span></button>';
             echo '</div>';
         }
@@ -1974,6 +1999,7 @@ abstract class Widgets {
     }
 
     protected function getCurrentSiteOverviewTab(): string {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display only: navigation, filter and notice parameters, each sanitized or checked against known values; at most one-time notices of the current user are removed. Changes go through admin-post/AJAX handlers with nonce checks.
         $page = isset($_GET['page']) ? sanitize_key((string)wp_unslash($_GET['page'])) : '';
         $tab = isset($_GET['tab']) ? sanitize_key((string)wp_unslash($_GET['tab'])) : '';
         $siteOverviewSlug = (string)($this->config->getMenuSettings()['site_overview_slug'] ?? 'rrze-multisite-manager-site-overview');
@@ -1988,6 +2014,7 @@ abstract class Widgets {
         }
 
         return $tab;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     protected function renderSiteTableSortButton(string $key, string $label): string {

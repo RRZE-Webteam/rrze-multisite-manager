@@ -84,7 +84,6 @@ class MetricsImplementationService {
     protected FileLocator $fileLocator;
     protected StatusFormatter $statusFormatter;
     protected SafeSerializedValue $serializedValue;
-    protected array $siteNameCache = [];
     protected array $siteAdminEmailCache = [];
     protected array $currentSiteAttachmentUsagePathIndexCache = [];
     protected array $currentSiteStorageAnalysisAttachmentIndexCache = [];
@@ -256,23 +255,6 @@ class MetricsImplementationService {
             return;
         }
 
-    }
-
-    /**
-     * Schedules a one-time, batched cleanup of analysis data produced by older releases.
-     */
-    public function scheduleLegacyStorageAnalysisCleanup(): void {
-        if (self::isFullDataCleanupInProgress()) {
-            return;
-        }
-
-        if ((int)get_site_option(self::STORAGE_ANALYSIS_CLEANUP_VERSION_OPTION, 0) >= self::STORAGE_ANALYSIS_CLEANUP_VERSION) {
-            return;
-        }
-
-        if (!wp_next_scheduled(self::STORAGE_ANALYSIS_CLEANUP_HOOK)) {
-            wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::STORAGE_ANALYSIS_CLEANUP_HOOK);
-        }
     }
 
     /**
@@ -1755,10 +1737,12 @@ class MetricsImplementationService {
                 switch_to_blog($siteId);
             }
 
-            $removed += self::disableMaintenanceSchedulingOnCurrentSite();
-
-            if ($siteId !== $currentSiteId) {
-                restore_current_blog();
+            try {
+                $removed += self::disableMaintenanceSchedulingOnCurrentSite();
+            } finally {
+                if ($siteId !== $currentSiteId) {
+                    restore_current_blog();
+                }
             }
         }
 
@@ -2184,50 +2168,6 @@ class MetricsImplementationService {
         $state['unknown_site_count'] = (int)($state['unknown_site_count'] ?? 0) + (int)($partialState['unknown_site_count'] ?? 0);
     }
 
-    protected function mergeDashboardThemeAggregate(array &$state, array $partialState): void {
-        foreach ((array)($partialState['counts'] ?? []) as $stylesheet => $count) {
-            $state['counts'][$stylesheet] = (int)($state['counts'][$stylesheet] ?? 0) + (int)$count;
-            $combinedSites = array_merge(
-                (array)($state['usage_map'][$stylesheet] ?? []),
-                (array)($partialState['usage_map'][$stylesheet] ?? [])
-            );
-            $state['truncated'][$stylesheet] = !empty($state['truncated'][$stylesheet])
-                || !empty($partialState['truncated'][$stylesheet])
-                || count($combinedSites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-            $state['usage_map'][$stylesheet] = array_slice($combinedSites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
-        }
-    }
-
-    protected function mergeDashboardPluginUsageState(array &$state, array $partialState): void {
-        foreach ((array)($partialState['stats'] ?? []) as $pluginFile => $partialPlugin) {
-            if (!isset($state['stats'][$pluginFile]) || !is_array($state['stats'][$pluginFile])) {
-                $state['stats'][$pluginFile] = $partialPlugin;
-                continue;
-            }
-
-            $state['stats'][$pluginFile]['site_count'] = (int)($state['stats'][$pluginFile]['site_count'] ?? 0) + (int)($partialPlugin['site_count'] ?? 0);
-            $this->mergeDashboardActiveSitePreview($state['stats'][$pluginFile], $partialPlugin);
-        }
-
-        foreach ((array)($partialState['missing_plugins'] ?? []) as $pluginFile => $partialPlugin) {
-            if (!isset($state['missing_plugins'][$pluginFile]) || !is_array($state['missing_plugins'][$pluginFile])) {
-                $state['missing_plugins'][$pluginFile] = $partialPlugin;
-                continue;
-            }
-
-            $state['missing_plugins'][$pluginFile]['site_count'] = (int)($state['missing_plugins'][$pluginFile]['site_count'] ?? 0) + (int)($partialPlugin['site_count'] ?? 0);
-            $this->mergeDashboardActiveSitePreview($state['missing_plugins'][$pluginFile], $partialPlugin);
-        }
-    }
-
-    protected function mergeDashboardActiveSitePreview(array &$target, array $partial): void {
-        $sites = array_merge((array)($target['active_sites'] ?? []), (array)($partial['active_sites'] ?? []));
-        $target['active_sites_truncated'] = !empty($target['active_sites_truncated'])
-            || !empty($partial['active_sites_truncated'])
-            || count($sites) > Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
-        $target['active_sites'] = array_slice($sites, 0, Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT);
-    }
-
     /** @param array<string, mixed> $state */
     protected function accumulateDashboardSiteMetrics(array &$state, \WP_Site $site, array $formattedSite): void {
         $siteId = (int)$site->blog_id;
@@ -2243,58 +2183,6 @@ class MetricsImplementationService {
             $this->getDashboardSpaceUsedBytes($formattedSite)
         );
         $this->accumulateDashboardBatchEditorUsage($state['editor_usage'], $siteId);
-    }
-
-    protected function getMonthlyGrowth(): array {
-        global $wpdb;
-
-        $months = [];
-        $results = [];
-        $i = 0;
-        $monthKey = '';
-        $queryDate = null;
-        $rows = [];
-        $row = null;
-
-        for ($i = 5; $i >= 0; $i--) {
-            $queryDate = new \DateTimeImmutable('first day of this month');
-            $queryDate = $queryDate->modify('-' . $i . ' months');
-            $monthKey = $queryDate->format('Y-m');
-            $months[$monthKey] = [
-                'label' => $queryDate->format('M Y'),
-                'value' => 0,
-            ];
-        }
-
-        $sql = $wpdb->prepare(
-            "SELECT DATE_FORMAT(registered, '%%Y-%%m') AS month_key, COUNT(blog_id) AS total
-            FROM {$wpdb->blogs}
-            WHERE site_id = %d
-            AND registered >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-            GROUP BY month_key
-            ORDER BY month_key ASC",
-            get_current_network_id()
-        );
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- Aggregated dashboard metric query; result is persisted in the dashboard cache. Only fixed identifiers and generated placeholder lists are interpolated.
-        $rows = $wpdb->get_results($sql);
-
-        foreach ($rows as $row) {
-            if (!isset($months[$row->month_key])) {
-                continue;
-            }
-
-            $months[$row->month_key]['value'] = (int)$row->total;
-        }
-
-        foreach ($months as $monthKey => $monthData) {
-            $results[] = [
-                'label' => $monthData['label'],
-                'value' => (int)$monthData['value'],
-            ];
-        }
-
-        return $results;
     }
 
 
@@ -2644,14 +2532,6 @@ class MetricsImplementationService {
         }
 
         return $current;
-    }
-
-    protected function getPluginReleaseDateLabel(?object $updateItem): string {
-        if ($updateItem !== null && !empty($updateItem->last_updated) && is_string($updateItem->last_updated)) {
-            return $this->formatDate((string)$updateItem->last_updated);
-        }
-
-        return __('Not available.', 'rrze-multisite-manager');
     }
 
     protected function getThemeTranslationLanguages(string $stylesheet, string $textDomain): array {
@@ -3094,45 +2974,6 @@ class MetricsImplementationService {
         return $results;
     }
 
-    protected function getEditorUsage(): array {
-        $siteIds = get_sites([
-            'fields' => 'ids',
-            'number' => 0,
-        ]);
-        $classicSites = 0;
-        $blockSites = 0;
-        $siteId = 0;
-        $totalSites = count($siteIds);
-        $blockEditorEnabledNetworkWide = $this->isBlockEditorEnabledNetworkWide();
-
-        foreach ($siteIds as $siteId) {
-            if ($this->isBlockEditorEnabledForSite((int)$siteId, $blockEditorEnabledNetworkWide)) {
-                $blockSites++;
-            } else {
-                $classicSites++;
-            }
-        }
-
-        if ($totalSites === 0) {
-            return [];
-        }
-
-        return [
-            [
-                'label' => __('Classic Editor', 'rrze-multisite-manager'),
-                'value' => $classicSites,
-                'percent' => (int)round(($classicSites / $totalSites) * 100),
-                'accent' => 'series-2',
-            ],
-            [
-                'label' => __('Block Editor', 'rrze-multisite-manager'),
-                'value' => $blockSites,
-                'percent' => (int)round(($blockSites / $totalSites) * 100),
-                'accent' => 'series-1',
-            ],
-        ];
-    }
-
     protected function isBlockEditorEnabledNetworkWide(): bool {
         $writingSettings = $this->getRrzeSettingsWritingOptions(
             get_site_option(self::RRZE_SETTINGS_OPTION, [])
@@ -3440,18 +3281,19 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-
-        $userData = count_users();
-        $branding = $this->getSiteBranding();
-        $roleCounts = $this->normalizeRoleCounts(is_array($userData['avail_roles'] ?? null) ? $userData['avail_roles'] : []);
-        $contentCounts['pages'] = $this->countContentItems('page');
-        $contentCounts['posts'] = $this->countContentItems('post');
-        $contentCounts['media'] = $this->countContentItems('attachment');
-        $storage = $this->getSiteStorageUsage();
-        $customPostTypes = get_post_types(['_builtin' => false], 'names');
-        $databaseBytes = $this->getSiteDatabaseSizeBytes($siteId);
-
-        restore_current_blog();
+        try {
+            $userData = count_users();
+            $branding = $this->getSiteBranding();
+            $roleCounts = $this->normalizeRoleCounts(is_array($userData['avail_roles'] ?? null) ? $userData['avail_roles'] : []);
+            $contentCounts['pages'] = $this->countContentItems('page');
+            $contentCounts['posts'] = $this->countContentItems('post');
+            $contentCounts['media'] = $this->countContentItems('attachment');
+            $storage = $this->getSiteStorageUsage();
+            $customPostTypes = get_post_types(['_builtin' => false], 'names');
+            $databaseBytes = $this->getSiteDatabaseSizeBytes($siteId);
+        } finally {
+            restore_current_blog();
+        }
 
         $cached = [
             'branding' => $branding,
@@ -3829,23 +3671,6 @@ class MetricsImplementationService {
             ),
             'bulk-plugins'
         );
-    }
-
-    protected function getSiteNameById(int $siteId): string {
-        if (isset($this->siteNameCache[$siteId])) {
-            return $this->siteNameCache[$siteId];
-        }
-
-        $site = get_site($siteId);
-
-        if (!$site instanceof \WP_Site) {
-            $this->siteNameCache[$siteId] = (string)$siteId;
-            return $this->siteNameCache[$siteId];
-        }
-
-        $this->siteNameCache[$siteId] = $this->getSiteName($site);
-
-        return $this->siteNameCache[$siteId];
     }
 
     protected function sortPluginActiveSites(array $sites): array {
@@ -4360,26 +4185,6 @@ class MetricsImplementationService {
         return $roleKey;
     }
 
-    protected function sumPostCounts(\stdClass $counts): int {
-        $total = 0;
-        $status = '';
-        $count = 0;
-
-        foreach ((array)$counts as $status => $count) {
-            if (in_array($status, ['trash', 'auto-draft', 'inherit'], true)) {
-                continue;
-            }
-
-            $total += (int)$count;
-        }
-
-        if ($total === 0 && isset($counts->inherit)) {
-            $total += (int)$counts->inherit;
-        }
-
-        return $total;
-    }
-
     protected function getSiteBranding(): array {
         $customLogoId = (int)get_theme_mod('custom_logo');
         $customLogoUrl = $customLogoId > 0 ? wp_get_attachment_image_url($customLogoId, 'medium') : '';
@@ -4448,29 +4253,6 @@ class MetricsImplementationService {
         return $total;
     }
 
-    protected function countPostsForType(string $postType): int {
-        global $wpdb;
-
-        $count = 0;
-
-        if ($postType === '') {
-            return 0;
-        }
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Purpose-built post type count query used in a cached detail context.
-        $count = (int)$wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT COUNT(ID)
-                FROM {$wpdb->posts}
-                WHERE post_type = %s
-                AND post_status NOT IN ('trash', 'auto-draft')",
-                $postType
-            )
-        );
-
-        return max(0, $count);
-    }
-
     protected function getDistinctPostTypeCounts(): array {
         global $wpdb;
 
@@ -4500,14 +4282,6 @@ class MetricsImplementationService {
 
     protected function getSiteStorageUsage(): array {
         return $this->storageUsage->getCurrentSiteUsage();
-    }
-
-    public function getSiteStorageAnalysis(int $siteId): array {
-        if ($siteId <= 0) {
-            return [];
-        }
-
-        return $this->getCachedSiteStorageAnalysis($siteId);
     }
 
     /**
@@ -4620,10 +4394,6 @@ class MetricsImplementationService {
         }
 
         return $authors;
-    }
-
-    public function resetSiteStorageAnalysis(int $siteId): void {
-        $this->clearSiteStorageAnalysisProcessStates($siteId);
     }
 
     public function clearSiteStorageAnalysisProcessStates(int $siteId): void {
@@ -4800,137 +4570,12 @@ class MetricsImplementationService {
         return $status;
     }
 
-    public function getSiteMediaMetadataAnalysis(int $siteId): array {
-        return $this->mediaMetadataAnalysis->getAnalysis($siteId);
-    }
-
     public function getSiteMediaMetadataDisplayAnalysis(int $siteId): array {
         return $this->mediaMetadataAnalysis->getDisplayAnalysis($siteId);
     }
 
     public function runSiteMediaMetadataAnalysisBatch(int $siteId, bool $restart = false, string $assignmentMode = 'site'): array {
         return $this->mediaMetadataAnalysis->runBatch($siteId, $restart, $assignmentMode);
-    }
-
-    protected function buildCurrentSiteStorageAnalysis(): array {
-        $uploadDir = wp_get_upload_dir();
-        $baseDir = is_array($uploadDir) && !empty($uploadDir['basedir']) ? (string)$uploadDir['basedir'] : '';
-        $baseUrl = is_array($uploadDir) && !empty($uploadDir['baseurl']) ? (string)$uploadDir['baseurl'] : '';
-        $wordpressStorage = $this->getSiteStorageUsage();
-        $attachmentStats = [];
-        $scan = [];
-        $attachmentIndex = [];
-        $referencedFiles = [];
-        $excludedTopLevelDirectories = [];
-        $actualBytes = 0;
-        $differenceBytes = 0;
-        $summary = [];
-        $warnings = [];
-
-        if ($baseDir === '' || !is_dir($baseDir)) {
-            return [
-                'upload_basedir' => $baseDir,
-                'upload_baseurl' => $baseUrl,
-                'wordpress_storage' => $wordpressStorage,
-                'error' => __('The uploads directory of this website could not be found.', 'rrze-multisite-manager'),
-                'generated_at' => current_time('mysql', true),
-            ];
-        }
-
-        if (!is_readable($baseDir)) {
-            return [
-                'upload_basedir' => $baseDir,
-                'upload_baseurl' => $baseUrl,
-                'wordpress_storage' => $wordpressStorage,
-                'error' => __('The uploads directory of this website is not readable.', 'rrze-multisite-manager'),
-                'generated_at' => current_time('mysql', true),
-            ];
-        }
-
-        $attachmentIndex = $this->getCurrentSiteUploadAttachmentIndex();
-        $attachmentStats = $this->getCurrentSiteUploadAttachmentStats();
-        $referencedFiles = array_fill_keys(array_keys($attachmentIndex), true);
-        $excludedTopLevelDirectories = $this->getExcludedUploadTopLevelDirectoriesForCurrentSite();
-        $scan = $this->scanUploadDirectory($baseDir, $baseUrl, $attachmentIndex, $excludedTopLevelDirectories);
-        $actualBytes = (int)($scan['total_bytes'] ?? 0);
-        $differenceBytes = isset($wordpressStorage['used_bytes']) ? $actualBytes - (int)$wordpressStorage['used_bytes'] : null;
-        $warnings = $this->buildStorageAnalysisWarnings($differenceBytes, $actualBytes, $wordpressStorage);
-        $summary = [
-            [
-                'label' => __('Previously measured storage usage', 'rrze-multisite-manager'),
-                'value' => isset($wordpressStorage['used_bytes']) ? $this->formatStorageAnalysisSize((int)$wordpressStorage['used_bytes']) : __('Unknown', 'rrze-multisite-manager'),
-            ],
-            [
-                'label' => __('Found in the uploads directory', 'rrze-multisite-manager'),
-                'value' => sprintf(
-                    /* translators: %1$s: scanned upload size, %2$s: difference from WordPress storage. */
-                    __('%1$s (%2$s difference)', 'rrze-multisite-manager'),
-                    $this->formatStorageAnalysisSize($actualBytes),
-                    $differenceBytes === null ? __('Unknown', 'rrze-multisite-manager') : ($differenceBytes >= 0 ? '+' : '-') . $this->formatStorageAnalysisSize(abs($differenceBytes))
-                ),
-            ],
-            [
-                'label' => __('Files', 'rrze-multisite-manager'),
-                'value' => number_format_i18n((int)($scan['total_files'] ?? 0)),
-            ],
-            [
-                'label' => __('Files referenced according to the database', 'rrze-multisite-manager'),
-                'value' => number_format_i18n(count($referencedFiles)),
-            ],
-            [
-                'label' => __('Media library entries', 'rrze-multisite-manager'),
-                'value' => number_format_i18n((int)($attachmentStats['attachment_count'] ?? 0)),
-            ],
-            [
-                'label' => __('Generated image variants', 'rrze-multisite-manager'),
-                'value' => number_format_i18n((int)($attachmentStats['derived_variant_count'] ?? 0)),
-            ],
-            [
-                'label' => __('Folders', 'rrze-multisite-manager'),
-                'value' => number_format_i18n((int)($scan['total_directories'] ?? 0)),
-            ],
-            [
-                'label' => __('Analysis time', 'rrze-multisite-manager'),
-                'value' => $this->formatDate((string)current_time('mysql', true)),
-            ],
-        ];
-
-        return [
-            'upload_basedir' => $baseDir,
-            'upload_baseurl' => $baseUrl,
-            'wordpress_storage' => $wordpressStorage,
-            'attachment_stats' => $attachmentStats,
-            'actual_bytes' => $actualBytes,
-            'actual_label' => size_format($actualBytes),
-            'difference_bytes' => $differenceBytes,
-            'difference_label' => $differenceBytes === null ? __('Unknown', 'rrze-multisite-manager') : ($differenceBytes >= 0 ? '+' : '-') . size_format(abs($differenceBytes)),
-            'total_files' => (int)($scan['total_files'] ?? 0),
-            'total_directories' => (int)($scan['total_directories'] ?? 0),
-            'orphan_file_count' => (int)($scan['orphan_file_count'] ?? 0),
-            'orphan_total_bytes' => (int)($scan['orphan_total_bytes'] ?? 0),
-            'orphan_total_label' => size_format((int)($scan['orphan_total_bytes'] ?? 0)),
-            'largest_orphan_files' => (array)($scan['largest_orphan_files'] ?? []),
-            'orphan_files_found_in_content' => (array)($scan['orphan_files_found_in_content'] ?? []),
-            'orphan_files_without_content_matches' => (array)($scan['orphan_files_without_content_matches'] ?? []),
-            'unregistered_image_size_variant_count' => (int)($scan['unregistered_image_size_variant_count'] ?? 0),
-            'unregistered_image_size_variant_total_bytes' => (int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0),
-            'image_sizes_unknown' => !empty($scan['image_sizes_unknown']),
-            'unregistered_image_size_variant_total_label' => $this->formatStorageAnalysisSize((int)($scan['unregistered_image_size_variant_total_bytes'] ?? 0)),
-            'largest_unregistered_image_size_variants' => (array)($scan['largest_unregistered_image_size_variants'] ?? []),
-            'unregistered_image_size_variants_truncated' => !empty($scan['unregistered_image_size_variants_truncated']),
-            'unregistered_image_size_variants_found_in_content' => (array)($scan['unregistered_image_size_variants_found_in_content'] ?? []),
-            'unregistered_image_size_variants_without_content_matches' => (array)($scan['unregistered_image_size_variants_without_content_matches'] ?? []),
-            'unused_attachment_file_count' => (int)($scan['unused_attachment_file_count'] ?? 0),
-            'unused_attachment_files' => (array)($scan['unused_attachment_files'] ?? []),
-            'top_level_directories' => (array)($scan['top_level_directories'] ?? []),
-            'top_consumers' => (array)($scan['top_consumers'] ?? []),
-            'largest_files' => (array)($scan['largest_files'] ?? []),
-            'summary_rows' => $summary,
-            'warnings' => $warnings,
-            'generated_at' => current_time('mysql', true),
-            'orphan_analysis_state' => 'complete',
-            'orphan_analysis_generated_at' => current_time('mysql', true),
-        ];
     }
 
     protected function runCurrentSiteStorageAnalysisBatch(int $siteId, bool $restart = false, string $assignmentMode = 'batch'): array {
@@ -6546,7 +6191,7 @@ class MetricsImplementationService {
                 'value' => (string)$attachmentSummaryLabels['Images'],
             ],
             [
-                'label' => sprintf('%1$s (%2$s)', __('Generated image variants', 'rrze-multisite-manager'), __('without original images', 'rrze-multisite-manager')),
+                'label' => __('Generated image variants (without original images)', 'rrze-multisite-manager'),
                 'value' => (string)$attachmentSummaryLabels['Generated image variants'],
             ],
             [
@@ -6686,10 +6331,6 @@ class MetricsImplementationService {
         unset($this->currentSiteAttachmentUsagePathIndexCache[$siteId]);
     }
 
-    protected function getSiteStorageAnalysisCacheKey(int $siteId): string {
-        return $this->storageAnalysisState->getAnalysisCacheKey($siteId, $this->getDetailCacheVersion());
-    }
-
     protected function saveCurrentSiteStorageAnalysisResult(array $analysis): void {
         $result = $this->normalizeSiteStorageAnalysis($analysis);
         $this->storageAnalysisResults->saveCurrentResult($result);
@@ -6705,22 +6346,6 @@ class MetricsImplementationService {
 
     protected function ensureSiteStorageAnalysisResultMeta(int $siteId, array $analysis): void {
         $this->storageAnalysisResults->ensureMeta($siteId, $analysis);
-    }
-
-    protected function saveCurrentSiteStorageAnalysisResultMeta(array $meta): void {
-        $this->storageAnalysisResults->saveCurrentMeta($meta);
-    }
-
-    protected function buildSiteStorageAnalysisResultMeta(array $analysis): array {
-        return $this->storageAnalysisResults->buildMeta($analysis);
-    }
-
-    protected function getSiteMediaMetadataAnalysisCacheKey(int $siteId): string {
-        return $this->storageAnalysisState->getMediaMetadataCacheKey($siteId, $this->getDetailCacheVersion());
-    }
-
-    protected function saveCurrentSiteMediaMetadataAnalysisResult(array $state): void {
-        $this->storageAnalysisResults->saveCurrentMediaMetadataResult($state);
     }
 
     protected function getSiteStorageAnalysisBaseStateKey(int $siteId): string {
@@ -6775,148 +6400,6 @@ class MetricsImplementationService {
         ];
     }
 
-    protected function scanUploadDirectory(string $baseDir, string $baseUrl, array $attachmentIndex, array $excludedTopLevelDirectories = []): array {
-        $normalizedBaseDir = trailingslashit(wp_normalize_path($baseDir));
-        $directoryStats = [];
-        $topLevelDirectoryStats = [];
-        $largestFiles = [];
-        $totalBytes = 0;
-        $totalFiles = 0;
-        $totalDirectories = 0;
-        $iterator = null;
-        $fileInfo = null;
-        $normalizedPath = '';
-        $relativePath = '';
-        $sizeBytes = 0;
-        $modifiedTimestamp = 0;
-        $ancestorPath = '';
-        $topLevelKey = '';
-        $topConsumers = [];
-        $referencedFiles = array_fill_keys(array_keys($attachmentIndex), true);
-        $orphanFileCount = 0;
-        $orphanTotalBytes = 0;
-        $largestOrphanFiles = [];
-        $classifiedLargestOrphanFiles = [];
-
-        $directoryStats[$normalizedBaseDir] = [
-            'relative_path' => '.',
-            'size_bytes' => 0,
-            'file_count' => 0,
-        ];
-
-        $iterator = $this->storageUploadScanner->createIterator($baseDir, $excludedTopLevelDirectories);
-
-        if ($iterator === null) {
-            return [
-                'total_bytes' => 0,
-                'total_files' => 0,
-                'total_directories' => 0,
-                'top_level_directories' => [],
-                'top_consumers' => [],
-                'largest_files' => [],
-            ];
-        }
-
-        foreach ($iterator as $fileInfo) {
-            if (!$fileInfo instanceof \SplFileInfo) {
-                continue;
-            }
-
-            if ($fileInfo->isLink()) {
-                continue;
-            }
-
-            $normalizedPath = wp_normalize_path((string)$fileInfo->getPathname());
-            $relativePath = ltrim(substr($normalizedPath, strlen($normalizedBaseDir)), '/');
-
-            if ($fileInfo->isDir()) {
-                $totalDirectories++;
-                $this->ensureDirectoryStat($directoryStats, trailingslashit($normalizedPath), $normalizedBaseDir);
-                continue;
-            }
-
-            if (!$fileInfo->isFile()) {
-                continue;
-            }
-
-            try {
-                $sizeBytes = (int)$fileInfo->getSize();
-            } catch (\Throwable $exception) {
-                $sizeBytes = 0;
-            }
-
-            try {
-                $modifiedTimestamp = (int)$fileInfo->getMTime();
-            } catch (\Throwable $exception) {
-                $modifiedTimestamp = 0;
-            }
-
-            $totalBytes += max(0, $sizeBytes);
-            $totalFiles++;
-            $topLevelKey = $this->getTopLevelDirectoryKey($relativePath);
-            $this->addToTopLevelDirectoryStats($topLevelDirectoryStats, $topLevelKey, $sizeBytes);
-            $this->pushLargestFileEntry(
-                $largestFiles,
-                $this->buildStorageFileEntry(
-                    $relativePath === '' ? basename($normalizedPath) : $relativePath,
-                    max(0, $sizeBytes),
-                    $modifiedTimestamp,
-                    $baseUrl,
-                    $attachmentIndex
-                )
-            );
-
-            if ($this->isPotentiallyOrphanUploadFile($relativePath, $referencedFiles)) {
-                $orphanFileCount++;
-                $orphanTotalBytes += max(0, $sizeBytes);
-                $this->pushLargestFileEntry(
-                    $largestOrphanFiles,
-                    $this->buildStorageFileEntry(
-                        $relativePath === '' ? basename($normalizedPath) : $relativePath,
-                        max(0, $sizeBytes),
-                        $modifiedTimestamp,
-                        $baseUrl,
-                        $attachmentIndex
-                    ),
-                    $this->config->getStorageAnalysisOrphanFilesLimit()
-                );
-            }
-
-            $ancestorPath = trailingslashit(wp_normalize_path(dirname($normalizedPath)));
-
-            while (str_starts_with($ancestorPath, $normalizedBaseDir)) {
-                $this->ensureDirectoryStat($directoryStats, $ancestorPath, $normalizedBaseDir);
-                $directoryStats[$ancestorPath]['size_bytes'] += max(0, $sizeBytes);
-                $directoryStats[$ancestorPath]['file_count']++;
-
-                if ($ancestorPath === $normalizedBaseDir) {
-                    break;
-                }
-
-                $ancestorPath = trailingslashit(wp_normalize_path(dirname(rtrim($ancestorPath, '/'))));
-            }
-        }
-
-        $topConsumers = $this->buildTopStorageConsumers($directoryStats, $largestFiles, $normalizedBaseDir);
-        $classifiedLargestOrphanFiles = $this->classifyCurrentSitePotentialOrphanFiles($largestOrphanFiles);
-
-        return [
-            'total_bytes' => $totalBytes,
-            'total_files' => $totalFiles,
-            'total_directories' => $totalDirectories,
-            'orphan_file_count' => $orphanFileCount,
-            'orphan_total_bytes' => $orphanTotalBytes,
-            'largest_orphan_files' => $largestOrphanFiles,
-            'orphan_files_truncated' => $orphanFileCount > $this->config->getStorageAnalysisOrphanFilesLimit(),
-            'orphan_files_limit' => $this->config->getStorageAnalysisOrphanFilesLimit(),
-            'orphan_files_found_in_content' => (array)($classifiedLargestOrphanFiles['found_in_content'] ?? []),
-            'orphan_files_without_content_matches' => (array)($classifiedLargestOrphanFiles['without_matches'] ?? []),
-            'top_level_directories' => $this->finalizeTopLevelDirectoryStats($topLevelDirectoryStats, $totalBytes),
-            'top_consumers' => $topConsumers,
-            'largest_files' => array_slice($largestFiles, 0, Config::STORAGE_LARGEST_FILES_LIMIT),
-        ];
-    }
-
     protected function getExcludedUploadTopLevelDirectoriesForCurrentSite(): array {
         if (!is_multisite() || !is_main_site()) {
             return [];
@@ -6930,45 +6413,6 @@ class MetricsImplementationService {
             $this->normalizeRelativeUploadPath($relativePath),
             $excludedTopLevelDirectories
         );
-    }
-
-    protected function classifyCurrentSitePotentialOrphanFiles(array $files): array {
-        $foundInContent = [];
-        $withoutMatches = [];
-        $fileRow = [];
-        $matches = [];
-        $matchCount = 0;
-
-        foreach ($files as $fileRow) {
-            if (!is_array($fileRow)) {
-                continue;
-            }
-
-            $matches = $this->searchCurrentSiteFileUsageMatches(
-                is_string($fileRow['file_url'] ?? null) ? (string)$fileRow['file_url'] : '',
-                is_string($fileRow['path'] ?? null) ? (string)$fileRow['path'] : ''
-            );
-            $matchCount = count($matches);
-            $fileRow['content_usage_count'] = $matchCount;
-            $fileRow['content_usage_label'] = sprintf(
-                /* translators: %d: number of content usage matches. */
-                _n('%d matches', '%d matches', $matchCount, 'rrze-multisite-manager'),
-                $matchCount
-            );
-
-            if ($matchCount > 0) {
-                $fileRow['content_usage_results'] = $matches;
-                $foundInContent[] = $fileRow;
-                continue;
-            }
-
-            $withoutMatches[] = $fileRow;
-        }
-
-        return [
-            'found_in_content' => $foundInContent,
-            'without_matches' => $withoutMatches,
-        ];
     }
 
     protected function getCurrentSiteUploadAttachmentIndex(): array {
@@ -7447,18 +6891,6 @@ class MetricsImplementationService {
         return $warnings;
     }
 
-    public function searchSiteFileUsage(int $siteId, string $fileUrl, string $relativePath): array {
-        if ($siteId <= 0 || trim($fileUrl) === '') {
-            return [];
-        }
-
-        switch_to_blog($siteId);
-        $results = $this->searchCurrentSiteFileUsageMatches($fileUrl, $relativePath);
-        restore_current_blog();
-
-        return $results;
-    }
-
     public function getSiteStorageAttachmentDebug(int $siteId, int $attachmentId): array {
         $result = [];
         $attachment = null;
@@ -7468,21 +6900,23 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $attachment = get_post($attachmentId);
+        try {
+            $attachment = get_post($attachmentId);
 
-        if (!$attachment instanceof \WP_Post) {
-            $result = [
-                'error' => __('The media ID does not belong to the selected website, so no information can be displayed.', 'rrze-multisite-manager'),
-            ];
-        } elseif ($attachment->post_type !== 'attachment') {
-            $result = [
-                'error' => __('The entered ID does not belong to a media library item.', 'rrze-multisite-manager'),
-            ];
-        } else {
-            $result = $this->getCurrentSiteStorageAttachmentDebug($attachmentId);
+            if (!$attachment instanceof \WP_Post) {
+                $result = [
+                    'error' => __('The media ID does not belong to the selected website, so no information can be displayed.', 'rrze-multisite-manager'),
+                ];
+            } elseif ($attachment->post_type !== 'attachment') {
+                $result = [
+                    'error' => __('The entered ID does not belong to a media library item.', 'rrze-multisite-manager'),
+                ];
+            } else {
+                $result = $this->getCurrentSiteStorageAttachmentDebug($attachmentId);
+            }
+        } finally {
+            restore_current_blog();
         }
-
-        restore_current_blog();
 
         return $result;
     }
@@ -7498,8 +6932,11 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $result = $this->deleteCurrentSiteOrphanFile($relativePath);
-        restore_current_blog();
+        try {
+            $result = $this->deleteCurrentSiteOrphanFile($relativePath);
+        } finally {
+            restore_current_blog();
+        }
 
         return $result;
     }
@@ -7515,8 +6952,11 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $result = $this->deleteCurrentSiteUnusedAttachment($attachmentId);
-        restore_current_blog();
+        try {
+            $result = $this->deleteCurrentSiteUnusedAttachment($attachmentId);
+        } finally {
+            restore_current_blog();
+        }
 
         return $result;
     }
@@ -7911,21 +7351,6 @@ class MetricsImplementationService {
         return $results;
     }
 
-    protected function sumStorageEntriesSize(array $entries): int {
-        $total = 0;
-        $entry = [];
-
-        foreach ($entries as $entry) {
-            if (!is_array($entry)) {
-                continue;
-            }
-
-            $total += max(0, (int)($entry['size_bytes'] ?? 0));
-        }
-
-        return $total;
-    }
-
     protected function deleteCurrentSiteOrphanFile(string $relativePath): array {
         $uploadDir = wp_get_upload_dir();
         $baseDir = is_array($uploadDir) && !empty($uploadDir['basedir']) ? (string)$uploadDir['basedir'] : '';
@@ -8240,17 +7665,17 @@ class MetricsImplementationService {
             $absolute = trailingslashit($baseDir) . $candidate;
 
             if (isset($owned[$candidate])) {
-                $result['kept'][] = ['path' => $candidate, 'message' => __('belongs to another media library entry', 'rrze-multisite-manager')];
+                $result['kept'][] = ['path' => $candidate, 'message' => __('This file belongs to another media library entry and is therefore not deleted.', 'rrze-multisite-manager')];
                 continue;
             }
 
             if (is_link($absolute)) {
-                $result['kept'][] = ['path' => $candidate, 'message' => __('is a symbolic link', 'rrze-multisite-manager')];
+                $result['kept'][] = ['path' => $candidate, 'message' => __('This file is a symbolic link and is therefore not deleted.', 'rrze-multisite-manager')];
                 continue;
             }
 
             if (!empty($this->searchCurrentSiteFileUsageMatches(trailingslashit($baseUrl) . $candidate, $candidate, 0))) {
-                $result['kept'][] = ['path' => $candidate, 'message' => __('is referenced in the content of a post or page', 'rrze-multisite-manager')];
+                $result['kept'][] = ['path' => $candidate, 'message' => __('This file is referenced in the content of a post or page and is therefore not deleted.', 'rrze-multisite-manager')];
                 continue;
             }
 
@@ -8259,7 +7684,7 @@ class MetricsImplementationService {
             clearstatcache(true, $absolute);
 
             if (file_exists($absolute)) {
-                $result['kept'][] = ['path' => $candidate, 'message' => __('could not be deleted', 'rrze-multisite-manager')];
+                $result['kept'][] = ['path' => $candidate, 'message' => __('The file could not be deleted.', 'rrze-multisite-manager')];
                 continue;
             }
 
@@ -8568,11 +7993,7 @@ class MetricsImplementationService {
             __('Images', 'rrze-multisite-manager'),
             __('Original images', 'rrze-multisite-manager')
         );
-        $variantSummaryLabel = sprintf(
-            '%1$s (%2$s)',
-            __('Generated image variants', 'rrze-multisite-manager'),
-            __('without original images', 'rrze-multisite-manager')
-        );
+        $variantSummaryLabel = __('Generated image variants (without original images)', 'rrze-multisite-manager');
         $summaryLabelAliases = [
             'Images' => 'Images',
             $imageSummaryLabel => 'Images',
@@ -8630,81 +8051,6 @@ class MetricsImplementationService {
         return $analysis;
     }
 
-    protected function getCurrentSiteAttachmentBaseEntriesForAnalysis(string $baseUrl): array {
-        global $wpdb;
-
-        $uploadDir = wp_get_upload_dir();
-        $baseDir = is_array($uploadDir) && !empty($uploadDir['basedir']) ? (string)$uploadDir['basedir'] : '';
-        $normalizedBaseDir = trailingslashit(wp_normalize_path($baseDir));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- This site-local attachment index is an analysis input and is persisted in the resulting storage analysis.
-        $rows = $wpdb->get_results(
-            "SELECT p.ID, p.post_mime_type, pm_file.meta_value AS attached_file
-            FROM {$wpdb->posts} p
-            LEFT JOIN {$wpdb->postmeta} pm_file
-                ON pm_file.post_id = p.ID AND pm_file.meta_key = '_wp_attached_file'
-            WHERE p.post_type = 'attachment'"
-        );
-        $results = [];
-        $row = null;
-        $attachmentId = 0;
-        $attachedPath = '';
-        $normalizedPath = '';
-        $mimeType = '';
-        $absolutePath = '';
-        $sizeBytes = 0;
-        $modifiedTimestamp = 0;
-
-        foreach ($rows as $row) {
-            $attachmentId = (int)($row->ID ?? 0);
-            $attachedPath = is_string($row->attached_file ?? null) ? (string)$row->attached_file : '';
-            $normalizedPath = $this->normalizeRelativeUploadPath($attachedPath);
-            $mimeType = is_string($row->post_mime_type ?? null) ? (string)$row->post_mime_type : '';
-            $absolutePath = $normalizedBaseDir . ltrim($normalizedPath, '/');
-
-            if ($attachmentId <= 0 || $normalizedPath === '' || !is_file($absolutePath)) {
-                continue;
-            }
-
-            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
-            $sizeBytes = (int)@filesize($absolutePath);
-            // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file can disappear between listing and stat call; a failed call counts as 0.
-            $modifiedTimestamp = (int)@filemtime($absolutePath);
-
-            $results[] = [
-                'attachment_id' => $attachmentId,
-                'path' => $normalizedPath,
-                'size_bytes' => max(0, $sizeBytes),
-                'size_label' => $this->formatStorageAnalysisSize(max(0, $sizeBytes)),
-                'modified_timestamp' => max(0, $modifiedTimestamp),
-                'modified_label' => $this->formatTimestamp(max(0, $modifiedTimestamp)),
-                'file_url' => trailingslashit($baseUrl) . ltrim($normalizedPath, '/'),
-                'media_edit_url' => get_edit_post_link($attachmentId, ''),
-                'mime_type' => $mimeType,
-                'type_label' => $this->getStorageFileTypeLabel($normalizedPath, $mimeType),
-            ];
-        }
-
-        return $results;
-    }
-
-    protected function ensureDirectoryStat(array &$directoryStats, string $directoryPath, string $normalizedBaseDir): void {
-        $relativePath = '.';
-
-        if (isset($directoryStats[$directoryPath])) {
-            return;
-        }
-
-        if ($directoryPath !== $normalizedBaseDir) {
-            $relativePath = rtrim(ltrim(substr($directoryPath, strlen($normalizedBaseDir)), '/'), '/');
-        }
-
-        $directoryStats[$directoryPath] = [
-            'relative_path' => $relativePath === '' ? '.' : $relativePath,
-            'size_bytes' => 0,
-            'file_count' => 0,
-        ];
-    }
-
     protected function getTopLevelDirectoryKey(string $relativePath): string {
         $segments = [];
 
@@ -8734,33 +8080,6 @@ class MetricsImplementationService {
         $largestFiles[] = $entry;
         usort($largestFiles, [self::class, 'compareStorageEntries']);
         $largestFiles = array_slice($largestFiles, 0, max(1, $limit));
-    }
-
-    protected function buildTopStorageConsumers(array $directoryStats, array $largestFiles, string $normalizedBaseDir): array {
-        $directoryEntries = [];
-        $stats = [];
-        $entries = [];
-
-        foreach ($directoryStats as $path => $stats) {
-            if ($path === $normalizedBaseDir || empty($stats['relative_path']) || (string)$stats['relative_path'] === '.') {
-                continue;
-            }
-
-            $directoryEntries[] = [
-                'type' => 'directory',
-                'path' => (string)$stats['relative_path'],
-                'size_bytes' => (int)($stats['size_bytes'] ?? 0),
-                'size_label' => $this->formatStorageAnalysisSize((int)($stats['size_bytes'] ?? 0)),
-                'file_count' => (int)($stats['file_count'] ?? 0),
-            ];
-        }
-
-        usort($directoryEntries, [self::class, 'compareStorageEntries']);
-        $directoryEntries = array_slice($directoryEntries, 0, 10);
-        $entries = array_merge($directoryEntries, $largestFiles);
-        usort($entries, [self::class, 'compareStorageEntries']);
-
-        return array_slice($entries, 0, 10);
     }
 
     protected function finalizeTopLevelDirectoryStats(array $topLevelDirectoryStats, int $totalBytes): array {
@@ -9010,8 +8329,11 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $deleted = delete_option($optionName);
-        restore_current_blog();
+        try {
+            $deleted = delete_option($optionName);
+        } finally {
+            restore_current_blog();
+        }
 
         return (bool)$deleted;
     }
@@ -9091,33 +8413,35 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Check the value size before retrieving an option for an explicit edit action.
-        $currentValueBytes = $wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT OCTET_LENGTH(option_value)
-                FROM {$wpdb->options}
-                WHERE option_name = %s
-                LIMIT 1",
-                $optionName
-            )
-        );
+        try {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Check the value size before retrieving an option for an explicit edit action.
+            $currentValueBytes = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT OCTET_LENGTH(option_value)
+                    FROM {$wpdb->options}
+                    WHERE option_name = %s
+                    LIMIT 1",
+                    $optionName
+                )
+            );
 
-        if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES) {
+            if (!is_numeric($currentValueBytes) || (int)$currentValueBytes > Config::DETAIL_OPTION_VALUE_MAX_BYTES) {
+                return false;
+            }
+
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Single option row lookup for explicit admin edit action.
+            $currentRawValue = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT option_value
+                    FROM {$wpdb->options}
+                    WHERE option_name = %s
+                    LIMIT 1",
+                    $optionName
+                )
+            );
+        } finally {
             restore_current_blog();
-            return false;
         }
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Single option row lookup for explicit admin edit action.
-        $currentRawValue = $wpdb->get_var(
-            $wpdb->prepare(
-                "SELECT option_value
-                FROM {$wpdb->options}
-                WHERE option_name = %s
-                LIMIT 1",
-                $optionName
-            )
-        );
-        restore_current_blog();
 
         if (!is_string($currentRawValue)) {
             return false;
@@ -9134,8 +8458,11 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $updated = update_option($optionName, $decodedValue['value']);
-        restore_current_blog();
+        try {
+            $updated = update_option($optionName, $decodedValue['value']);
+        } finally {
+            restore_current_blog();
+        }
 
         return (bool)$updated;
     }
@@ -9172,33 +8499,35 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        do {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Batch selection for CPT deletion is necessary and bounded to 100 rows per loop.
-            $rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT ID
-                    FROM {$wpdb->posts}
-                    WHERE post_type = %s
-                    LIMIT %d",
-                    $postType,
-                    100
-                )
-            );
+        try {
+            do {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Batch selection for CPT deletion is necessary and bounded to 100 rows per loop.
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT ID
+                        FROM {$wpdb->posts}
+                        WHERE post_type = %s
+                        LIMIT %d",
+                        $postType,
+                        100
+                    )
+                );
 
-            foreach ($rows as $row) {
-                $postId = (int)($row->ID ?? 0);
+                foreach ($rows as $row) {
+                    $postId = (int)($row->ID ?? 0);
 
-                if ($postId <= 0) {
-                    continue;
+                    if ($postId <= 0) {
+                        continue;
+                    }
+
+                    if (wp_delete_post($postId, true)) {
+                        $deleted++;
+                    }
                 }
-
-                if (wp_delete_post($postId, true)) {
-                    $deleted++;
-                }
-            }
-        } while (!empty($rows));
-
-        restore_current_blog();
+            } while (!empty($rows));
+        } finally {
+            restore_current_blog();
+        }
 
         return $deleted;
     }
@@ -9217,42 +8546,44 @@ class MetricsImplementationService {
         }
 
         switch_to_blog($siteId);
-        $whereData = $this->getOptionGroupWhereData($groupKey);
+        try {
+            $whereData = $this->getOptionGroupWhereData($groupKey);
 
-        if (!empty($whereData['where'])) {
-            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Option group selection is a targeted admin delete action. Only fixed identifiers and generated placeholder lists are interpolated.
-            $rows = $wpdb->get_results(
-                $wpdb->prepare(
+            if (!empty($whereData['where'])) {
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Option group selection is a targeted admin delete action. Only fixed identifiers and generated placeholder lists are interpolated.
+                $rows = $wpdb->get_results(
+                    $wpdb->prepare(
+                        "SELECT option_name
+                        FROM {$wpdb->options}
+                        WHERE " . (string)$whereData['where'] . '
+                        ORDER BY option_name ASC',
+                        ...((array)($whereData['params'] ?? []))
+                    )
+                );
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            } else {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group fallback selection is a targeted admin delete action.
+                $rows = $wpdb->get_results(
                     "SELECT option_name
                     FROM {$wpdb->options}
-                    WHERE " . (string)$whereData['where'] . '
-                    ORDER BY option_name ASC',
-                    ...((array)($whereData['params'] ?? []))
-                )
-            );
-            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-        } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Option group fallback selection is a targeted admin delete action.
-            $rows = $wpdb->get_results(
-                "SELECT option_name
-                FROM {$wpdb->options}
-                ORDER BY option_name ASC"
-            );
-        }
-
-        foreach ($rows as $row) {
-            $optionName = (string)($row->option_name ?? '');
-
-            if ($optionName === '' || $this->getOptionGroupKey($optionName) !== $groupKey) {
-                continue;
+                    ORDER BY option_name ASC"
+                );
             }
 
-            if (delete_option($optionName)) {
-                $deleted++;
-            }
-        }
+            foreach ($rows as $row) {
+                $optionName = (string)($row->option_name ?? '');
 
-        restore_current_blog();
+                if ($optionName === '' || $this->getOptionGroupKey($optionName) !== $groupKey) {
+                    continue;
+                }
+
+                if (delete_option($optionName)) {
+                    $deleted++;
+                }
+            }
+        } finally {
+            restore_current_blog();
+        }
 
         return $deleted;
     }
@@ -9598,10 +8929,6 @@ class MetricsImplementationService {
         return $this->statusFormatter->getOperationalAccent($status);
     }
 
-    protected function getMonitoringStatusLabel(string $status): string {
-        return $this->statusFormatter->getMonitoringLabel($status);
-    }
-
     protected function formatMonitoringStatusValue(string $status, string $detail = '', int $code = 0): string {
         return $this->statusFormatter->formatMonitoringValue($status, $detail, $code);
     }
@@ -9719,18 +9046,6 @@ class MetricsImplementationService {
         $this->themeSiteAggregate = $aggregate;
 
         return $this->themeSiteAggregate;
-    }
-
-    protected function getThemeSiteCounts(): array {
-        $aggregate = $this->getThemeSiteAggregate();
-
-        return (array)($aggregate['counts'] ?? []);
-    }
-
-    protected function getThemeSiteUsageMap(): array {
-        $aggregate = $this->getThemeSiteAggregate();
-
-        return (array)($aggregate['usage_map'] ?? []);
     }
 
     protected function getAllowedThemes(): array {
@@ -9874,34 +9189,6 @@ class MetricsImplementationService {
         }
 
         return strcmp((string)($left['label'] ?? ''), (string)($right['label'] ?? ''));
-    }
-
-    protected static function comparePluginOptions(array $left, array $right): int {
-        if ((string)($left['scope'] ?? '') === (string)($right['scope'] ?? '')) {
-            return strcmp((string)($left['name'] ?? ''), (string)($right['name'] ?? ''));
-        }
-
-        return strcmp((string)($left['scope'] ?? ''), (string)($right['scope'] ?? ''));
-    }
-
-    protected static function comparePluginNamedRows(array $left, array $right): int {
-        return strcmp((string)($left['name'] ?? ''), (string)($right['name'] ?? ''));
-    }
-
-    protected static function comparePluginPostTypeRows(array $left, array $right): int {
-        if ((string)($left['type'] ?? '') === (string)($right['type'] ?? '')) {
-            return strcmp((string)($left['label'] ?? $left['slug'] ?? ''), (string)($right['label'] ?? $right['slug'] ?? ''));
-        }
-
-        return strcmp((string)($left['type'] ?? ''), (string)($right['type'] ?? ''));
-    }
-
-    protected static function comparePluginTaxonomyRows(array $left, array $right): int {
-        if ((string)($left['object_type'] ?? '') === (string)($right['object_type'] ?? '')) {
-            return strcmp((string)($left['label'] ?? $left['slug'] ?? ''), (string)($right['label'] ?? $right['slug'] ?? ''));
-        }
-
-        return strcmp((string)($left['object_type'] ?? ''), (string)($right['object_type'] ?? ''));
     }
 
     protected static function compareImageSizeRows(array $left, array $right): int {
@@ -10372,10 +9659,6 @@ class MetricsImplementationService {
         return $this->multisiteContext->isCentralSite();
     }
 
-    protected function getCentralNetworkCronSiteId(): int {
-        return $this->multisiteContext->getCentralSiteId();
-    }
-
     protected function inCentralNetworkCronContext(callable $callback): mixed {
         return $this->multisiteContext->inCentralSite($callback);
     }
@@ -10396,10 +9679,12 @@ class MetricsImplementationService {
                 switch_to_blog($siteId);
             }
 
-            $removed += $this->clearScheduledDashboardRefreshEvents();
-
-            if ($siteId !== $currentSiteId) {
-                restore_current_blog();
+            try {
+                $removed += $this->clearScheduledDashboardRefreshEvents();
+            } finally {
+                if ($siteId !== $currentSiteId) {
+                    restore_current_blog();
+                }
             }
         }
 
@@ -10609,10 +9894,6 @@ class MetricsImplementationService {
         return $this->metricsCache->getSiteDetailsKey($siteId, $load);
     }
 
-    protected function getSiteDetailSectionCacheKey(int $siteId, string $section, string $suffix = ''): string {
-        return $this->metricsCache->getSectionKey($siteId, $section, $suffix);
-    }
-
     protected function getCachedCurrentSiteDetailSection(string $section, string $suffix = ''): mixed {
         return $this->metricsCache->getCurrentSection($section, $suffix);
     }
@@ -10663,10 +9944,6 @@ class MetricsImplementationService {
 
     protected function getDashboardRefreshBatchState(): array {
         return $this->dashboardRefresh->getBatchState();
-    }
-
-    protected function saveDashboardRefreshBatchState(array $state): void {
-        $this->dashboardRefresh->saveBatchState($state);
     }
 
     protected function resetDashboardRefreshBatchState(): void {
@@ -10884,62 +10161,6 @@ class MetricsImplementationService {
         return $pluginStats;
     }
 
-    protected function accumulatePluginUsageStats(array &$pluginStats, array &$missingPlugins, int $siteId, string $siteName, string $siteUrl, array $sitePluginFiles): void {
-        $pluginFile = '';
-
-        foreach ($sitePluginFiles as $pluginFile) {
-            if (!isset($pluginStats[$pluginFile])) {
-                $missingPlugins[$pluginFile] = $this->accumulateMissingPluginUsage(
-                    (array)($missingPlugins[$pluginFile] ?? []),
-                    $pluginFile,
-                    $siteId,
-                    $siteName,
-                    $siteUrl
-                );
-                continue;
-            }
-
-            $pluginStats[$pluginFile]['site_count']++;
-
-            if (count((array)$pluginStats[$pluginFile]['active_sites']) < $this->getDashboardActiveSitePreviewLimit()) {
-                $pluginStats[$pluginFile]['active_sites'][] = [
-                    'id' => $siteId,
-                    'name' => $siteName,
-                    'url' => $siteUrl,
-                ];
-            } else {
-                $pluginStats[$pluginFile]['active_sites_truncated'] = true;
-            }
-        }
-    }
-
-    protected function accumulateMissingPluginUsage(array $missingPlugin, string $pluginFile, int $siteId, string $siteName, string $siteUrl): array {
-        if (empty($missingPlugin)) {
-            $missingPlugin = [
-                'file' => $pluginFile,
-                'site_count' => 0,
-                'active_sites' => [],
-                'active_sites_truncated' => false,
-            ];
-        }
-
-        $missingPlugin['site_count'] = (int)($missingPlugin['site_count'] ?? 0) + 1;
-
-        if (count((array)$missingPlugin['active_sites']) < $this->getDashboardActiveSitePreviewLimit()) {
-            $missingPlugin['active_sites'][] = [
-                'id' => $siteId,
-                'name' => $siteName,
-                'url' => $siteUrl,
-            ];
-        } else {
-            $missingPlugin['active_sites_truncated'] = true;
-        }
-
-        $missingPlugin['active_sites'] = $this->sortPluginActiveSites((array)$missingPlugin['active_sites']);
-
-        return $missingPlugin;
-    }
-
     protected function finalizePluginUsageStats(array $pluginStats, array $missingPlugins, int $totalSites): array {
         $pluginFile = '';
         $pluginData = [];
@@ -10967,56 +10188,6 @@ class MetricsImplementationService {
                 )
             ),
         ];
-    }
-
-    protected function accumulateDashboardBatchPluginUsage(array &$pluginUsageState, int $siteId, string $siteName, string $siteUrl, array $sitePluginFiles): void {
-        if (!isset($pluginUsageState['stats']) || !is_array($pluginUsageState['stats'])) {
-            $pluginUsageState['stats'] = $this->createBasePluginUsageStats();
-        }
-
-        if (!isset($pluginUsageState['total_sites'])) {
-            $pluginUsageState['total_sites'] = 0;
-        }
-
-        if (!isset($pluginUsageState['missing_plugins']) || !is_array($pluginUsageState['missing_plugins'])) {
-            $pluginUsageState['missing_plugins'] = [];
-        }
-
-        $this->accumulatePluginUsageStats($pluginUsageState['stats'], $pluginUsageState['missing_plugins'], $siteId, $siteName, $siteUrl, $sitePluginFiles);
-    }
-
-    protected function accumulateDashboardBatchThemeUsage(array &$themeAggregate, int $siteId, string $siteName, string $siteUrl, string $stylesheet): void {
-        if ($stylesheet === '') {
-            return;
-        }
-
-        if (!isset($themeAggregate['counts'][$stylesheet])) {
-            $themeAggregate['counts'][$stylesheet] = 0;
-        }
-
-        if (!isset($themeAggregate['usage_map'][$stylesheet]) || !is_array($themeAggregate['usage_map'][$stylesheet])) {
-            $themeAggregate['usage_map'][$stylesheet] = [];
-        }
-
-        if (!isset($themeAggregate['truncated'][$stylesheet])) {
-            $themeAggregate['truncated'][$stylesheet] = false;
-        }
-
-        $themeAggregate['counts'][$stylesheet]++;
-
-        if (count($themeAggregate['usage_map'][$stylesheet]) < $this->getDashboardActiveSitePreviewLimit()) {
-            $themeAggregate['usage_map'][$stylesheet][] = [
-                'id' => $siteId,
-                'name' => $siteName,
-                'url' => $siteUrl,
-            ];
-        } else {
-            $themeAggregate['truncated'][$stylesheet] = true;
-        }
-    }
-
-    protected function getDashboardActiveSitePreviewLimit(): int {
-        return Config::DASHBOARD_ACTIVE_SITE_PREVIEW_LIMIT;
     }
 
     protected function getDashboardSiteCount(): int {
@@ -11114,7 +10285,7 @@ class MetricsImplementationService {
 
         if ($siteQuotaMax > 0) {
             $siteQuotaLabel = ($siteQuotaMin > 0 && $siteQuotaMin < $siteQuotaMax)
-                ? sprintf(/* translators: 1: smallest storage quota of a website, 2: largest storage quota of a website. */ __('%1$s to %2$s', 'rrze-multisite-manager'), size_format($siteQuotaMin), size_format($siteQuotaMax))
+                ? sprintf(/* translators: 1: lower value, 2: upper value (dates, sizes or storage quotas). */ __('%1$s to %2$s', 'rrze-multisite-manager'), size_format($siteQuotaMin), size_format($siteQuotaMax))
                 : size_format($siteQuotaMax);
         }
 
@@ -11196,10 +10367,6 @@ class MetricsImplementationService {
 
     protected function invalidateSiteDetailCaches(int $siteId): void {
         $this->metricsCache->invalidateSite($siteId);
-    }
-
-    protected function getSiteDetailCacheVersion(int $siteId): int {
-        return $this->metricsCache->getSiteVersion($siteId);
     }
 
     protected function getActivitySiteLimit(): int {

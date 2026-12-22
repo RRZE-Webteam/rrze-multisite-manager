@@ -8,7 +8,6 @@ defined('ABSPATH') || exit;
 
 class ShortcodeBlockAnalysisSchedulerService {
     use \RRZE\MultisiteManager\Support\ProcessLocks;
-    protected const HOOK_FALLBACK = 'rrze_msm_run_shortcode_block_analysis';
     protected const STATUS_OPTION = 'rrze_msm_shortcode_block_analysis_status';
     protected const LOCK_OPTION_PREFIX = 'rrze_msm_shortcode_block_analysis_lock_';
     protected const SCHEDULE_SIGNATURE_OPTION = 'rrze_msm_shortcode_block_analysis_schedule_signature';
@@ -57,6 +56,9 @@ class ShortcodeBlockAnalysisSchedulerService {
         add_action($this->config->getLegacyShortcodeBlockAnalysisHook(), [$this, 'runScheduledAnalysis'], 10, 1);
         add_action($this->config->getShortcodeBlockAnalysisBatchHook(), [$this, 'runBatchScheduledAnalysis'], 10, 2);
         add_action(self::FREQUENCY_RESCHEDULE_HOOK, [$this, 'runFrequencyRescheduleBatch']);
+        // Cron path of the task removal (form without script); was scheduled
+        // by queueScheduledTaskRemoval() but had no handler until 1.4.29-7.
+        add_action(self::TASK_REMOVAL_HOOK, [$this, 'runScheduledTaskRemoval']);
         // Priority 5: WordPress drops the site tables at priority 10.
         add_action('wp_uninitialize_site', [$this, 'forgetUninitializedSite'], 5, 1);
         add_filter('cron_schedules', [$this, 'registerSchedules']); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- intervals come from Config scheduler frequencies (at least six hours) or are at least one day.
@@ -161,36 +163,6 @@ class ShortcodeBlockAnalysisSchedulerService {
 
         update_site_option(self::FREQUENCY_RESCHEDULE_STATE_OPTION, $state);
         $this->inBatchCronContext(fn(): bool => wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::FREQUENCY_RESCHEDULE_HOOK));
-    }
-
-    public function syncRecurringSchedules(): void {
-        $siteIds = get_sites(['fields' => 'ids', 'number' => 0, 'orderby' => 'id', 'order' => 'ASC']);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if (!$this->isSiteActive($siteId)) {
-                $this->deactivateSite($siteId);
-                continue;
-            }
-
-            $this->recoverInterruptedAnalysis($siteId);
-
-            if ($this->isRunning($siteId)) {
-                continue;
-            }
-
-            // A removed schedule is an explicit administrator decision. Frequency
-            // changes may reschedule existing tasks, but must never recreate them.
-            if (!$this->hasRecurringScheduledAnalysis($siteId)) {
-                continue;
-            }
-
-            $this->unschedule($siteId);
-            $this->scheduleRecurringAnalysis($siteId);
-        }
-
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
     }
 
     public static function clearScheduledEvents(?Config $config = null, bool $acrossNetwork = true): int {
@@ -846,17 +818,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         );
     }
 
-    public function getSiteProcesses(): array {
-        $siteIds = get_sites(['fields' => 'ids', 'number' => 0, 'orderby' => 'id', 'order' => 'ASC']);
-        $processes = [];
-
-        foreach ($siteIds as $siteId) {
-            $processes[] = $this->getSiteProcess((int)$siteId);
-        }
-
-        return $processes;
-    }
-
     /**
      * Returns one bounded page for the monitoring table.  This deliberately
      * includes unscheduled sites so pagination never requires scanning every
@@ -1083,34 +1044,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         return $phases;
     }
 
-    public function getUnscheduledActiveSiteCount(): int {
-        // Kept for backward compatibility. The monitoring page always shows
-        // the explicit setup action instead of scanning every site on load.
-        return 0;
-    }
-
-    public function initializeUnscheduledActiveSites(): int {
-        $initialized = 0;
-        $siteIds = get_sites(['fields' => 'ids', 'number' => 0]);
-
-        delete_site_option(self::TASK_REMOVAL_OPTION);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if ($this->isSiteUnscheduled($siteId)) {
-                if ($this->scheduleRecurringAnalysis($siteId, true)) {
-                    $initialized++;
-                }
-            }
-        }
-
-        update_site_option(self::GLOBAL_INITIALIZATION_OPTION, 1);
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
-
-        return $initialized;
-    }
-
     /**
      * Schedules one bounded group of active websites after an explicit
      * administrator request.
@@ -1307,28 +1240,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         }
 
         return $removed;
-    }
-
-    public function resetAllSiteAnalyses(): int {
-        $scheduled = 0;
-        $siteIds = get_sites(['fields' => 'ids', 'number' => 0]);
-
-        foreach ($siteIds as $siteId) {
-            $siteId = (int)$siteId;
-
-            if (!$this->isSiteActive($siteId) || $this->isRunning($siteId)) {
-                continue;
-            }
-
-            $this->unschedule($siteId);
-            $this->scheduleRecurringAnalysis($siteId, true);
-            $scheduled++;
-        }
-
-        update_site_option(self::GLOBAL_INITIALIZATION_OPTION, 1);
-        update_site_option(self::SCHEDULE_SIGNATURE_OPTION, $this->getScheduleSignature());
-
-        return $scheduled;
     }
 
     protected function runAnalysis(int $siteId): bool {
@@ -2101,10 +2012,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         @set_time_limit(max(1, $deadline - time() + MINUTE_IN_SECONDS));
     }
 
-    protected function getLockTtl(): int {
-        return max(5 * MINUTE_IN_SECONDS, Config::SHORTCODE_BLOCK_ANALYSIS_INDIVIDUAL_REQUEST_BUDGET_SECONDS + MINUTE_IN_SECONDS);
-    }
-
     protected function unschedule(int $siteId): void {
         $this->unscheduleIndividualEvents($siteId);
 
@@ -2142,11 +2049,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         if (!$this->isSiteActive($siteId)) {
             $this->deactivateSite($siteId);
         }
-    }
-
-    public function scheduleNewSiteRecurringAnalysis(int $siteId): void {
-        // Scheduling is deliberately only initiated by an explicit user action.
-        // A newly active site must not recreate a removed recurring event.
     }
 
     protected function scheduleRecurringAnalysis(int $siteId, bool $resetPreviousRun = false): bool {
@@ -2509,10 +2411,6 @@ class ShortcodeBlockAnalysisSchedulerService {
         });
     }
 
-    protected function hasRecurringScheduledAnalysis(int $siteId): bool {
-        return $this->getNextRecurringScheduledTimestamp($siteId) > 0;
-    }
-
     /**
      * @return array<int, true>
      */
@@ -2560,20 +2458,6 @@ class ShortcodeBlockAnalysisSchedulerService {
 
         $this->currentRecurringScheduleTimestamps = $currentTimestamps;
         $this->recurringScheduledSiteIds = $siteIds;
-    }
-
-    protected function hasAnyRecurringScheduledAnalysis(): bool {
-        $cron = _get_cron_array();
-
-        foreach ((array)$cron as $events) {
-            foreach ((array)($events[$this->getHook()] ?? []) as $event) {
-                if (!empty($event['schedule'])) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     protected function getScheduleKey(string $mode = 'site'): string {

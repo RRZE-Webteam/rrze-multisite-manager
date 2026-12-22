@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer methods in this file escape dynamic data locally and intentionally return HTML fragments.
 
 namespace RRZE\MultisiteManager\Widgets;
 
@@ -191,7 +190,7 @@ class PluginUsageWidget extends Widgets {
         echo '</select>';
         echo '</div>';
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-plugin-table rrze-msm-plugin-overview-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-plugin-table rrze-msm-plugin-overview-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Plugins', 'rrze-multisite-manager'))) . '</caption>';
         echo '<colgroup>';
         if ($showBulkActions) {
             echo '<col class="rrze-msm-plugin-col-select">';
@@ -210,11 +209,14 @@ class PluginUsageWidget extends Widgets {
         if ($showBulkActions) {
             echo '<td rowspan="' . esc_attr($headerRowspan) . '" class="check-column"><input type="checkbox" class="rrze-msm-plugin-select-all" aria-label="' . esc_attr__('Select all plugins', 'rrze-multisite-manager') . '"></td>';
         }
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th rowspan="' . esc_attr($headerRowspan) . '" class="rrze-msm-plugin-col-name">' . $this->renderSiteTableSortButton('name', __('Plugin', 'rrze-multisite-manager')) . '</th>';
         echo '<th rowspan="' . esc_attr($headerRowspan) . '" class="rrze-msm-plugin-col-version">' . esc_html__('Version', 'rrze-multisite-manager') . '</th>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escapes all values.
         echo '<th rowspan="' . esc_attr($headerRowspan) . '" class="rrze-msm-plugin-col-info">' . $this->renderSiteTableSortButton('author', __('Info', 'rrze-multisite-manager')) . '</th>';
         if ($showStatusColumns) {
             echo '<th colspan="4" class="rrze-msm-plugin-status-group">' . esc_html__('Status', 'rrze-multisite-manager') . '</th>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderSiteTableSortButton() escape all values.
             echo '</tr><tr><th class="rrze-msm-col-numeric">' . $this->renderSiteTableSortButton('active-sites', __('Sites', 'rrze-multisite-manager')) . '</th><th class="rrze-msm-col-numeric">' . $this->renderSiteTableSortButton('network-wide', __('Network', 'rrze-multisite-manager')) . '</th><th class="rrze-msm-col-numeric">' . $this->renderSiteTableSortButton('auto-updates', __('Updates', 'rrze-multisite-manager')) . '</th><th class="rrze-msm-plugin-col-enabled">' . $this->renderSiteTableSortButton('available', _x('Available', 'Plugin availability status column', 'rrze-multisite-manager')) . '</th></tr></thead><tbody>';
         } else {
             echo '</tr></thead><tbody>';
@@ -258,7 +260,7 @@ class PluginUsageWidget extends Widgets {
                 echo '<div class="rrze-msm-plugin-update-note">';
                 echo '<strong>' . esc_html(
                     sprintf(
-                        /* translators: %s: available plugin version number. */
+                        /* translators: %s: available version number. */
                         __('New version %s available.', 'rrze-multisite-manager'),
                         (string)$plugin['update_version']
                     )
@@ -266,7 +268,7 @@ class PluginUsageWidget extends Widgets {
                 echo '<div class="rrze-msm-plugin-update-links">';
 
                 if (!empty($plugin['update_details_url'])) {
-                    echo '<a href="' . esc_url((string)$plugin['update_details_url']) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
+                    echo '<a href="' . esc_url((string)$plugin['update_details_url']) . '">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
                 }
 
                 if ($showNetworkActions && $canUseNetworkAdminFeatures && $pluginFile !== '') {
@@ -313,12 +315,14 @@ class PluginUsageWidget extends Widgets {
 
             echo '</div></td>';
             echo '<td class="rrze-msm-plugin-col-version">' . esc_html((string)($plugin['version'] ?? '')) . '</td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderPluginInfoHtml() escapes all values.
             echo '<td>' . $this->renderPluginInfoHtml($plugin, $showActiveSiteList) . '</td>';
 
             if ($showStatusColumns) {
                 echo '<td class="rrze-msm-plugin-col-active-sites rrze-msm-col-numeric">' . esc_html(number_format_i18n((int)($plugin['site_count'] ?? 0))) . '</td>';
                 echo '<td class="rrze-msm-plugin-col-network-active">' . ($networkActive ? '<span class="dashicons dashicons-yes-alt rrze-msm-media-metadata-present"><span class="screen-reader-text">' . esc_html__('Yes', 'rrze-multisite-manager') . '</span></span>' : '') . '</td>';
                 echo '<td class="rrze-msm-plugin-col-auto-updates">' . ($autoUpdateEnabled ? '<span class="dashicons dashicons-yes-alt rrze-msm-media-metadata-present"><span class="screen-reader-text">' . esc_html__('Enabled', 'rrze-multisite-manager') . '</span></span>' : '') . '</td>';
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderNetworkAuditEnabledStatus() escapes all values.
                 echo '<td class="rrze-msm-plugin-col-enabled">' . $this->renderNetworkAuditEnabledStatus($networkAuditState, $networkActive) . '</td>';
             }
             echo '</tr>';
@@ -454,7 +458,7 @@ class PluginUsageWidget extends Widgets {
         echo '</select>';
         echo '</div>';
         echo '</div>';
-        echo '<table class="widefat striped rrze-msm-table rrze-msm-plugin-table">';
+        echo '<table class="widefat striped rrze-msm-table rrze-msm-plugin-table"><caption class="screen-reader-text">' . esc_html((string)($args['caption'] ?? __('Plugins', 'rrze-multisite-manager'))) . '</caption>';
         echo '<thead><tr>';
         echo '<th>' . esc_html__('Plugin file', 'rrze-multisite-manager') . '</th>';
         echo '<th class="rrze-msm-plugin-col-active-sites">' . esc_html__('Active sites', 'rrze-multisite-manager') . '</th>';
@@ -467,6 +471,7 @@ class PluginUsageWidget extends Widgets {
             echo ' data-sort-active-sites="' . esc_attr((string)((int)($plugin['site_count'] ?? 0))) . '"';
             echo '><td><strong><code>' . esc_html((string)($plugin['file'] ?? '')) . '</code></strong></td>';
             echo '<td class="rrze-msm-plugin-col-active-sites"><strong>' . esc_html(number_format_i18n((int)($plugin['site_count'] ?? 0))) . '</strong></td>';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderPluginActiveSitesHtml() escapes all values.
             echo '<td>' . $this->renderPluginActiveSitesHtml($plugin) . '</td>';
             echo '</tr>';
         }
@@ -550,7 +555,7 @@ class PluginUsageWidget extends Widgets {
         }
 
         if ($authorUrl !== '') {
-            return '<a href="' . esc_url($authorUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html($author) . '</a>';
+            return '<a href="' . esc_url($authorUrl) . '">' . esc_html($author) . '</a>';
         }
 
         return esc_html($author);
@@ -591,9 +596,9 @@ class PluginUsageWidget extends Widgets {
         $requiresPhp = (string)($plugin['requires_php'] ?? '');
 
         if ($detailsUrl !== '') {
-            $items[] = '<a href="' . esc_url($detailsUrl) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
+            $items[] = '<a href="' . esc_url($detailsUrl) . '">' . esc_html__('Details', 'rrze-multisite-manager') . '</a>';
         } elseif ($pluginUri !== '') {
-            $items[] = '<a href="' . esc_url($pluginUri) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Plugin page', 'rrze-multisite-manager') . '</a>';
+            $items[] = '<a href="' . esc_url($pluginUri) . '">' . esc_html__('Plugin page', 'rrze-multisite-manager') . '</a>';
         }
 
         if ($textDomain !== '') {
@@ -687,7 +692,7 @@ class PluginUsageWidget extends Widgets {
 
             echo '</strong>';
             echo ' <span class="rrze-msm-plugin-site-sep">|</span> ';
-            echo '<a href="' . esc_url((string)($site['url'] ?? '')) . '" target="_blank" rel="noopener noreferrer">' . esc_html((string)($site['url'] ?? '')) . '</a>';
+            echo '<a href="' . esc_url((string)($site['url'] ?? '')) . '">' . esc_html((string)($site['url'] ?? '')) . '</a>';
 
             echo '</li>';
             $index++;
@@ -735,30 +740,4 @@ class PluginUsageWidget extends Widgets {
         return '<span class="dashicons dashicons-no rrze-msm-network-audit-disabled"><span class="screen-reader-text">' . esc_html__('Disabled', 'rrze-multisite-manager') . '</span></span>';
     }
 
-    protected function renderPluginActionLink(string $url, string $label, string $icon, string $accent = '', string $displayMode = 'text'): string {
-        $classes = trim('button button-small rrze-msm-site-action ' . ($accent !== '' ? 'rrze-msm-site-action-' . $accent . ' ' : '') . ($displayMode === 'text' ? 'rrze-msm-site-action-text' : 'rrze-msm-site-action-icon'));
-
-        if ($displayMode === 'text') {
-            return '<a class="' . esc_attr($classes) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"><span class="rrze-msm-site-action-label">' . esc_html($label) . '</span></a>';
-        }
-
-        return '<a class="' . esc_attr($classes) . '" href="' . esc_url($url) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></a>';
-    }
-
-    protected function renderPluginActionButton(string $label, string $icon, string $accent = '', array $dataAttributes = [], string $displayMode = 'text'): string {
-        $classes = trim('button button-small rrze-msm-site-action rrze-msm-open-plugin-deactivate-modal ' . ($accent !== '' ? 'rrze-msm-site-action-' . $accent . ' ' : '') . ($displayMode === 'text' ? 'rrze-msm-site-action-text' : 'rrze-msm-site-action-icon'));
-        $attributes = '';
-        $attributeName = '';
-        $attributeValue = '';
-
-        foreach ($dataAttributes as $attributeName => $attributeValue) {
-            $attributes .= ' ' . esc_attr($attributeName) . '="' . esc_attr((string)$attributeValue) . '"';
-        }
-
-        if ($displayMode === 'text') {
-            return '<button type="button" class="' . esc_attr($classes) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"' . $attributes . '><span class="rrze-msm-site-action-label">' . esc_html($label) . '</span></button>';
-        }
-
-        return '<button type="button" class="' . esc_attr($classes) . '" title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '"' . $attributes . '><span class="dashicons dashicons-' . esc_attr($icon) . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html($label) . '</span></button>';
-    }
 }

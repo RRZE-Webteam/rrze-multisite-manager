@@ -65,7 +65,7 @@ $renderLocation = static function (array $location): string {
     $html = '<li>';
 
     if ($url !== '') {
-        $html .= '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($title) . '</a>';
+        $html .= '<a href="' . esc_url($url) . '">' . esc_html($title) . '</a>';
     } else {
         $html .= esc_html($title);
     }
@@ -348,6 +348,7 @@ $columnCount = $analysisTab === 'shortcodes'
                     <?php } ?>
                 </nav>
                 <table class="widefat striped rrze-msm-table rrze-msm-shortcode-analysis-table">
+                    <caption class="screen-reader-text"><?php echo esc_html($analysisTab === 'blocks' ? __('Blocks', 'rrze-multisite-manager') : __('Shortcodes', 'rrze-multisite-manager')); ?></caption>
                     <thead><tr>
                         <?php echo $renderSortHeader($entryNameKey, $analysisTab === 'blocks' ? _x('Block', 'Block editor content', 'rrze-multisite-manager') : __('Shortcode', 'rrze-multisite-manager')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Header helper escapes URL and label. ?>
                         <?php if ($analysisTab === 'blocks') { ?>

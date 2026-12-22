@@ -194,7 +194,7 @@ class NetworkStorageUsageWidget extends Widgets {
     protected function getClassRowLabel(int $index, int $count, string $singleSiteLabel): string {
         if ($count === 1) {
             return sprintf(
-                /* translators: 1: name of the only website in a size class, 2: the size class, e.g. "1 GB to 5 GB". */
+                /* translators: 1: main value, 2: additional information in parentheses. */
                 __('%1$s (%2$s)', 'rrze-multisite-manager'),
                 $singleSiteLabel,
                 $this->getSizeClassLabel($index)
@@ -243,7 +243,7 @@ class NetworkStorageUsageWidget extends Widgets {
         }
 
         return sprintf(
-            /* translators: 1: lower bound of a size class, 2: its upper bound, e.g. "1 GB to 5 GB". */
+            /* translators: 1: lower value, 2: upper value (dates, sizes or storage quotas). */
             __('%1$s to %2$s', 'rrze-multisite-manager'),
             size_format($lower),
             size_format($upper)

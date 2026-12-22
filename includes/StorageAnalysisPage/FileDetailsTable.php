@@ -57,7 +57,7 @@ class FileDetailsTable {
             $html .= $this->renderDiagnosisRows();
         }
 
-        return '<table class="striped rrze-msm-datatable"><tbody>' . $html . '</tbody></table>';
+        return '<table class="striped rrze-msm-datatable"><caption class="screen-reader-text">' . esc_html__('File details', 'rrze-multisite-manager') . '</caption><tbody>' . $html . '</tbody></table>';
     }
 
     /** Internal classification of the analysis: only for super admins (diagnosis). */
@@ -75,7 +75,7 @@ class FileDetailsTable {
     protected function renderFileUrl(): string {
         $url = (string)($this->details['file_url'] ?? '');
 
-        return $url === '' ? '' : '<a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($url) . '</a>';
+        return $url === '' ? '' : '<a href="' . esc_url($url) . '">' . esc_html($url) . '</a>';
     }
 
     /** @param string $value Escaped HTML. */

@@ -143,7 +143,7 @@ class MetadataTab {
         }
 
         return '<div class="rrze-msm-site-table-wrap" data-table-id="media-metadata-' . esc_attr($category) . '" data-remember-state="1" data-default-per-page="20" data-current-page="1" data-sort-key="missing" data-sort-direction="desc">'
-            . '<table class="widefat striped rrze-msm-table rrze-msm-media-metadata-table"><thead><tr>' . $head . '</tr></thead><tbody>' . $rows . '</tbody></table>'
+            . '<table class="widefat striped rrze-msm-table rrze-msm-media-metadata-table"><caption class="screen-reader-text">' . esc_html((string)($this->getTables()[$category]['title'] ?? '')) . '</caption><thead><tr>' . $head . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . '<div class="tablenav bottom"><div class="tablenav-pages rrze-msm-site-table-pagination" aria-label="' . esc_attr__('Pagination', 'rrze-multisite-manager') . '"></div></div>'
             . '</div>';
     }

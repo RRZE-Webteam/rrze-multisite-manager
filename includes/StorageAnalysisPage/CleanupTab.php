@@ -170,6 +170,7 @@ class CleanupTab {
 
         return $this->fileTable->render((array)($analysis[$table[0]] ?? []), [
             'id' => $table[1],
+            'caption' => (string)CleanupCategories::get($category)['title'],
             'columns' => $table[2],
             'selection' => $table[3],
             'actions' => $table[4],
@@ -276,8 +277,11 @@ class CleanupTab {
         }
 
         if ($list !== '' && $count > count($files)) {
-            /* translators: %d: number of additional deleted files. */
-            $more = '<p>' . esc_html(sprintf(__('and %d more files.', 'rrze-multisite-manager'), $count - count($files))) . '</p>';
+            $more = '<p>' . esc_html(sprintf(
+                /* translators: %s: number of deleted files that are not listed. */
+                _n('%s more file is not listed.', '%s more files are not listed.', $count - count($files), 'rrze-multisite-manager'),
+                number_format_i18n($count - count($files))
+            )) . '</p>';
         }
 
         return '<div class="rrze-msm-notice is-success" role="status"><div class="rrze-msm-notice-content">'

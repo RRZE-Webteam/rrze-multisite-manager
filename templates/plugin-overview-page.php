@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal admin markup fragments.
 ?>
 <div class="wrap rrze-multisite-manager-admin <?php echo esc_attr($mode_class); ?>">
     <div class="rrze-msm-page-shell">
@@ -21,21 +20,31 @@ defined('ABSPATH') || exit;
             </div>
         <?php } ?>
 
-        <?php if (!empty($metrics_notice_html)) { echo $metrics_notice_html; } ?>
+        <?php
+        if (!empty($metrics_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMetricsStatusNoticeHtml() escapes its values.
+            echo $metrics_notice_html;
+        } ?>
 
-        <?php if (!empty($metrics_missing_notice_html)) { echo $metrics_missing_notice_html; } ?>
+        <?php
+        if (!empty($metrics_missing_notice_html)) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dashboard::renderMissingMetricsNoticeHtml() escapes its text.
+            echo $metrics_missing_notice_html;
+        } ?>
 
         <?php if (!empty($metrics_has_data)) { ?>
             <section class="rrze-msm-widget rrze-msm-widget-span-12 rrze-msm-site-overview-page-section">
                 <nav class="rrze-msm-overview-tabs" aria-label="<?php echo esc_attr__('Filter for plugins', 'rrze-multisite-manager'); ?>">
-                    <?php foreach ($plugin_overview_tabs as $tab) { ?>
-                        <a class="rrze-msm-overview-tab <?php echo esc_attr((string)($tab['class'] ?? '')); ?><?php echo $current_tab === (string)$tab['slug'] ? ' is-active' : ''; ?>" href="<?php echo esc_url((string)$tab['url']); ?>">
-                            <span><?php echo esc_html((string)$tab['label']); ?></span>
-                            <strong>(<?php echo esc_html(number_format_i18n((int)$tab['count'])); ?>)</strong>
+                    <?php foreach ($plugin_overview_tabs as $overview_tab) { ?>
+                        <a class="rrze-msm-overview-tab <?php echo esc_attr((string)($overview_tab['class'] ?? '')); ?><?php echo $current_tab === (string)$overview_tab['slug'] ? ' is-active' : ''; ?>" href="<?php echo esc_url((string)$overview_tab['url']); ?>">
+                            <span><?php echo esc_html((string)$overview_tab['label']); ?></span>
+                            <strong>(<?php echo esc_html(number_format_i18n((int)$overview_tab['count'])); ?>)</strong>
                         </a>
                     <?php } ?>
                 </nav>
-                <?php echo $plugin_overview_table; ?>
+                <?php
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- PluginUsageWidget::renderTable() escapes all values.
+                    echo $plugin_overview_table; ?>
             </section>
 
             <?php if (!empty($missing_plugin_table)) { ?>
@@ -44,7 +53,9 @@ defined('ABSPATH') || exit;
                         <h2><?php echo esc_html__('Plugins no longer present in active database entries', 'rrze-multisite-manager'); ?></h2>
                         <p><?php echo esc_html__('These plugin files are still marked as active on individual websites but no longer exist in the plugin directory.', 'rrze-multisite-manager'); ?></p>
                     </header>
-                    <?php echo $missing_plugin_table; ?>
+                    <?php
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- PluginUsageWidget::renderMissingPluginTable() escapes all values.
+                        echo $missing_plugin_table; ?>
                 </section>
             <?php } ?>
         <?php } ?>

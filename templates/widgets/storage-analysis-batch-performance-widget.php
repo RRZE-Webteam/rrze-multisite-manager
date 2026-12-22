@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template escapes every dynamic cell value.
 
 defined('ABSPATH') || exit;
 ?>
@@ -11,6 +10,7 @@ defined('ABSPATH') || exit;
     </header>
     <div class="rrze-msm-table-wrap" tabindex="0" role="region" aria-label="<?php echo esc_attr($widget_title); ?>">
         <table class="widefat striped rrze-msm-table">
+            <caption class="screen-reader-text"><?php echo esc_html((string)$widget_title); ?></caption>
             <thead>
                 <tr>
                     <th><?php echo esc_html__('Title', 'rrze-multisite-manager'); ?></th>

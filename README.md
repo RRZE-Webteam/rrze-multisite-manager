@@ -30,6 +30,16 @@ Die öffentliche Dokumentation und Endanwender-Hinweise liegen unter:
 * WordPress Multisite
 * Node.js/npm nur für lokale Entwicklungs- und Build-Schritte
 
+## External services
+
+Der Server des Plugins nimmt keine Verbindung zu Diensten Dritter auf und nutzt keine Zugangsdaten externer APIs. Ausgehende Anfragen und Links:
+
+* **Erreichbarkeitsprüfung der eigenen Websites:** Das Monitoring prüft per DNS und unauthentifiziertem HTTP-Aufruf die Domains der Websites im Netzwerk. Die Anfragen gehen vom WordPress-Server aus; zeitlich begrenzt, siehe [doc/runtime-state.md](doc/runtime-state.md#availability-monitoring).
+* **TinEye** (Rückwärtssuche nach Bildern): optionaler Link in den Details einer Mediendatei. Erst nach einem Klick öffnet der Browser `tineye.com/search` mit der öffentlichen Bildadresse als Parameter. Nutzungsbedingungen: <https://tineye.com/terms>, Datenschutz: <https://tineye.com/privacy>.
+* **Google-Suche:** optionaler Link in der Speicheranalyse zur Suche nach der öffentlichen Adresse einer möglicherweise verwaisten Datei. Erst nach einem Klick öffnet der Browser die Suche. Nutzungsbedingungen: <https://policies.google.com/terms>, Datenschutz: <https://policies.google.com/privacy>.
+
+Einzelheiten und optionale Plugin-Integrationen: [doc/integrations.md](doc/integrations.md).
+
 ## Installation
 
 * Plugin in das Verzeichnis `wp-content/plugins/rrze-multisite-manager/` legen

@@ -38,17 +38,4 @@ class MultisiteContext {
         }
     }
 
-    public function inSite(int $siteId, callable $callback): mixed {
-        if ($siteId <= 0 || $siteId === get_current_blog_id()) {
-            return $callback();
-        }
-
-        switch_to_blog($siteId);
-
-        try {
-            return $callback();
-        } finally {
-            restore_current_blog();
-        }
-    }
 }

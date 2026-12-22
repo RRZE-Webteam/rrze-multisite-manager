@@ -13,6 +13,7 @@ defined('ABSPATH') || exit;
         <p><?php echo esc_html((string)$summary); ?></p>
         <div class="rrze-msm-table-wrap">
             <table class="striped rrze-msm-datatable">
+                <caption class="screen-reader-text"><?php echo esc_html((string)$widget_title); ?></caption>
                 <thead>
                     <tr>
                         <th scope="col"><?php echo esc_html__('Process', 'rrze-multisite-manager'); ?></th>

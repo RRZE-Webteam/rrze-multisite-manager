@@ -5,6 +5,9 @@
  * Dashboard::filterUserHasCap() grants it to super admins and the role
  * "websupport" (WordPress puts role names into $allcaps); any other role
  * may receive it directly, e.g. through a role editor.
+ * Manager rights count only if the user holds them on the main site: a
+ * capability given on a single website must not open the manager (and the
+ * storage analysis of all websites) there.
  * Run: php tests/Standalone/request-analysis-capability.php
  */
 declare(strict_types=1);
@@ -39,6 +42,40 @@ class WP_User {
 $GLOBALS['test_user'] = null;
 $GLOBALS['test_super_admins'] = [];
 $GLOBALS['test_direct_caps'] = [];
+$GLOBALS['test_blog_id'] = 1;
+// Roles and direct caps of the test user on the main site (site 1), when
+// the test runs on another website.
+$GLOBALS['test_main_site_caps'] = null;
+
+function is_multisite(): bool {
+    return true;
+}
+
+function get_current_blog_id(): int {
+    return (int)$GLOBALS['test_blog_id'];
+}
+
+function get_main_site_id(): int {
+    return 1;
+}
+
+/** Like WordPress: switch to the site, evaluate there, switch back. */
+function user_can_for_site($userId, $siteId, $capability): bool {
+    $blogId = $GLOBALS['test_blog_id'];
+    $directCaps = $GLOBALS['test_direct_caps'];
+    $roles = $GLOBALS['test_user']->roles;
+    $result = false;
+
+    $GLOBALS['test_blog_id'] = (int)$siteId;
+    $GLOBALS['test_user']->roles = $GLOBALS['test_main_site_caps']['roles'] ?? [];
+    $GLOBALS['test_direct_caps'] = $GLOBALS['test_main_site_caps']['caps'] ?? [];
+    $result = current_user_can($capability);
+    $GLOBALS['test_blog_id'] = $blogId;
+    $GLOBALS['test_user']->roles = $roles;
+    $GLOBALS['test_direct_caps'] = $directCaps;
+
+    return $result;
+}
 
 function is_super_admin($userId = null): bool {
     $id = $userId === null ? (int)($GLOBALS['test_user']->ID ?? 0) : (int)$userId;
@@ -84,6 +121,8 @@ function useUser(int $id, array $roles, array $directCaps = [], bool $superAdmin
     $GLOBALS['test_user'] = $user;
     $GLOBALS['test_direct_caps'] = $directCaps;
     $GLOBALS['test_super_admins'] = $superAdmin ? [$id] : [];
+    $GLOBALS['test_blog_id'] = 1;
+    $GLOBALS['test_main_site_caps'] = null;
 }
 
 $permissions = (new ReflectionClass(RRZE\MultisiteManager\StorageAnalysisPage\Permissions::class))->newInstanceWithoutConstructor();
@@ -106,5 +145,26 @@ assertSame(false, $permissions->canRequestAnalysis(), 'Read access to the manage
 
 useUser(0, ['websupport']);
 assertSame(false, $permissions->canRequestAnalysis(), 'No user, no right');
+
+// On another website: rights only if held on the main site.
+useUser(6, ['editor'], ['rrze_multisite_manager_read']);
+$GLOBALS['test_blog_id'] = 7;
+$GLOBALS['test_main_site_caps'] = ['roles' => ['subscriber'], 'caps' => []];
+assertSame(false, current_user_can('rrze_multisite_manager_access'), 'A manager capability given only on a single website does not open the manager');
+
+useUser(7, ['websupport']);
+$GLOBALS['test_blog_id'] = 7;
+$GLOBALS['test_main_site_caps'] = ['roles' => ['websupport'], 'caps' => []];
+assertSame(true, current_user_can('rrze_multisite_manager_access'), 'websupport of the main site keeps manager access on other websites');
+assertSame(true, $permissions->canRequestAnalysis(), 'websupport of the main site may start an analysis on other websites');
+
+useUser(8, ['websupport']);
+$GLOBALS['test_blog_id'] = 7;
+$GLOBALS['test_main_site_caps'] = ['roles' => [], 'caps' => []];
+assertSame(false, $permissions->canRequestAnalysis(), 'websupport only on a single website may not start an analysis');
+
+useUser(9, [], [], true);
+$GLOBALS['test_blog_id'] = 7;
+assertSame(true, current_user_can('rrze_multisite_manager_access'), 'A super admin has manager access on every website');
 
 echo "OK request-analysis-capability\n";

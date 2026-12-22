@@ -40,7 +40,7 @@ class SummaryWidget extends Widgets {
                     'value' => $summary['total_sites'] ?? 0,
                     'detail' => sprintf(
                         /* translators: %d: number of active sites. */
-                        __('of which %d active', 'rrze-multisite-manager'),
+                        __('Active: %d', 'rrze-multisite-manager'),
                         (int)($summary['active_sites'] ?? 0)
                     ),
                 ],
@@ -49,7 +49,7 @@ class SummaryWidget extends Widgets {
                     'value' => $summary['total_users'] ?? 0,
                     'detail' => sprintf(
                         /* translators: %d: number of super administrators. */
-                        __('of which %d super admins', 'rrze-multisite-manager'),
+                        __('Super admins: %d', 'rrze-multisite-manager'),
                         (int)($summary['super_admins'] ?? 0)
                     ),
                 ],
@@ -58,7 +58,7 @@ class SummaryWidget extends Widgets {
                     'value' => $summary['total_plugins'] ?? 0,
                     'detail' => sprintf(
                         /* translators: %d: number of network-active plugins. */
-                        __('of which %d are network-active', 'rrze-multisite-manager'),
+                        __('Network-active: %d', 'rrze-multisite-manager'),
                         (int)($summary['network_active_plugins'] ?? 0)
                     ),
                 ],
@@ -67,7 +67,7 @@ class SummaryWidget extends Widgets {
                     'value' => $summary['total_themes'] ?? 0,
                     'detail' => sprintf(
                         /* translators: %d: number of network-enabled themes. */
-                        __('of which %d are network-enabled', 'rrze-multisite-manager'),
+                        __('Network-enabled: %d', 'rrze-multisite-manager'),
                         (int)($summary['network_enabled_themes'] ?? 0)
                     ),
                 ],
@@ -126,21 +126,21 @@ class SummaryWidget extends Widgets {
             : (string)($storage['capacity_label'] ?? $storage['total_max_label'] ?? '');
 
         if ($volumeLabel === '' && !empty($storage['has_unlimited_site'])) {
-            return __('at least one site is unlimited', 'rrze-multisite-manager');
+            return __('At least one website has no storage limit.', 'rrze-multisite-manager');
         }
 
         if ($quotaLabel !== '') {
             return sprintf(
-                /* translators: 1: total maximum storage label, 2: storage quota per website. */
-                __('of %1$s, quota per website %2$s', 'rrze-multisite-manager'),
+                /* translators: 1: total maximum storage, 2: storage quota per website. */
+                __('Limit: %1$s, quota per website: %2$s', 'rrze-multisite-manager'),
                 $maxLabel,
                 $quotaLabel
             );
         }
 
         return sprintf(
-            /* translators: %s: total maximum storage label. */
-            __('of %s', 'rrze-multisite-manager'),
+            /* translators: %s: storage limit, shown below the used storage (e.g. "2 GB"). */
+            __('Limit: %s', 'rrze-multisite-manager'),
             $maxLabel
         );
     }

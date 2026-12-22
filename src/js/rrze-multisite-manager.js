@@ -858,6 +858,9 @@ function onWidgetMoveClick(event) {
     var widget = button.closest('.rrze-msm-widget[data-widget-id]');
     var grid = document.querySelector('.rrze-msm-grid-primary');
     var direction = button.getAttribute('data-direction') || '';
+    var otherButton = null;
+    var widgets = [];
+    var heading = null;
 
     if (!widget || !grid) {
         return;
@@ -866,6 +869,23 @@ function onWidgetMoveClick(event) {
     moveWidget(widget, direction);
     updateWidgetMoveButtons(grid);
     saveWidgetOrder(grid);
+
+    // Keyboard use: moving the widget in the DOM may drop the focus. Keep it
+    // on the button, or on the other move button once the widget reached
+    // the first or last place, and announce the new position.
+    otherButton = widget.querySelector(direction === 'up' ? '.rrze-msm-widget-move-down' : '.rrze-msm-widget-move-up');
+    if (!button.disabled) {
+        button.focus();
+    } else if (otherButton && !otherButton.disabled) {
+        otherButton.focus();
+    }
+
+    widgets = Array.prototype.slice.call(grid.querySelectorAll('.rrze-msm-widget[data-widget-id]'));
+    heading = widget.querySelector('h2');
+    rrzeMsmSpeak(replaceNumberedPlaceholders(
+        getAdminI18nString('widgetMovedTo', '%1$s: position %2$s of %3$s.'),
+        [heading ? heading.textContent.trim() : '', String(widgets.indexOf(widget) + 1), String(widgets.length)]
+    ));
 }
 
 // Info button of a widget: shows or hides the info panel below the title
@@ -1011,7 +1031,8 @@ function setCookie(name, value, days) {
 
     date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
     expires = '; expires=' + date.toUTCString();
-    document.cookie = name + '=' + encodeURIComponent(value) + expires + '; path=/; SameSite=Lax';
+    // Secure under HTTPS, so the preference cookies are never sent unencrypted.
+    document.cookie = name + '=' + encodeURIComponent(value) + expires + '; path=/; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');
 }
 
 function getCookie(name) {
@@ -2128,7 +2149,13 @@ function renderSiteMediaSearchResults(items) {
     results.hidden = items.length === 0;
 
     if (status) {
-        status.textContent = items.length > 0 ? String(items.length) + ' ' + getAdminI18nString('siteMediaSearchResultsFound', 'media files found.') : getAdminI18nString('siteMediaSearchNoResults', 'No media files found.');
+        // Singular and plural text from the server (wp_localize_script).
+        status.textContent = items.length > 0
+            ? (items.length === 1
+                ? getAdminI18nString('siteMediaSearchResultsOne', '%s media file found.')
+                : getAdminI18nString('siteMediaSearchResultsMany', '%s media files found.')
+            ).replace('%s', String(items.length))
+            : getAdminI18nString('siteMediaSearchNoResults', 'No media files found.');
     }
 }
 
@@ -2655,7 +2682,10 @@ function updatePluginSitesPager(container) {
     }
 
     if (label) {
-        label.textContent = 'Seite ' + String(currentPage) + ' von ' + String(totalPages);
+        label.textContent = replaceNumberedPlaceholders(
+            getAdminI18nString('pageOfLabel', 'Page %1$s of %2$s'),
+            [String(currentPage), String(totalPages)]
+        );
     }
 }
 
@@ -2776,7 +2806,7 @@ function formatFullDataCleanupNumber(value) {
     return Number(value || 0).toLocaleString();
 }
 
-function replaceFullDataCleanupPlaceholders(template, values) {
+function replaceNumberedPlaceholders(template, values) {
     var result = String(template || '');
     var index = 0;
 
@@ -2813,14 +2843,14 @@ function updateFullDataCleanupRunner(status) {
     }
 
     if (progressElement) {
-        progressElement.textContent = replaceFullDataCleanupPlaceholders(
+        progressElement.textContent = replaceNumberedPlaceholders(
             String((config && config.fullDataCleanupProgress) || ''),
             [formatFullDataCleanupNumber(siteOffset), formatFullDataCleanupNumber(siteTotal)]
         );
     }
 
     if (deletedElement) {
-        deletedElement.textContent = replaceFullDataCleanupPlaceholders(
+        deletedElement.textContent = replaceNumberedPlaceholders(
             String((config && config.fullDataCleanupDeleted) || ''),
             [
                 formatFullDataCleanupNumber(status.deleted_transient_values),

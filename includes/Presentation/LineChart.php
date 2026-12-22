@@ -1,5 +1,4 @@
 <?php
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes dynamic data locally and returns an HTML fragment.
 
 namespace RRZE\MultisiteManager\Presentation;
 

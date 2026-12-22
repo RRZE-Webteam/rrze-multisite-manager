@@ -1,6 +1,5 @@
 <?php
 defined('ABSPATH') || exit;
-// phpcs:ignoreFile WordPress.Security.EscapeOutput.OutputNotEscaped -- Template outputs trusted internal widget markup.
 ?>
 <section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
@@ -13,6 +12,7 @@ defined('ABSPATH') || exit;
     <?php } else { ?>
         <div class="rrze-msm-table-wrap" tabindex="0" role="region" aria-label="<?php echo esc_attr($widget_title); ?>">
             <table class="widefat striped rrze-msm-table">
+                <caption class="screen-reader-text"><?php echo esc_html((string)$widget_title); ?></caption>
                 <thead>
                     <tr>
                         <th><?php echo esc_html__('Name', 'rrze-multisite-manager'); ?></th>

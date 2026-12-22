@@ -73,7 +73,7 @@ class DistributionTab {
         }
 
         return '<div class="rrze-msm-site-table-wrap" data-table-id="top-level-directories" data-remember-state="1" data-default-per-page="20" data-current-page="1" data-sort-key="size" data-sort-direction="desc">'
-            . '<table class="widefat striped rrze-msm-table"><thead><tr>'
+            . '<table class="widefat striped rrze-msm-table"><caption class="screen-reader-text">' . esc_html__('Top-level folders in the uploads directory', 'rrze-multisite-manager') . '</caption><thead><tr>'
             . $this->renderSortHeader('name', __('Folders', 'rrze-multisite-manager'), 'asc')
             . $this->renderSortHeader('files', __('Files', 'rrze-multisite-manager'), 'desc', true)
             . $this->renderSortHeader('size', __('Size', 'rrze-multisite-manager'), 'desc', true)
@@ -108,6 +108,7 @@ class DistributionTab {
 
         return $this->fileTable->render($files, [
             'id' => 'largest-files',
+            'caption' => __('Largest files', 'rrze-multisite-manager'),
             'columns' => ['id', 'file', 'folder', 'type', 'author', 'size', 'modified'],
             'actions' => ['details', 'edit', 'open', 'google'],
             'filters' => true,
