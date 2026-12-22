@@ -359,7 +359,7 @@ Cookies (`Path=/`, `SameSite=Lax`, set and read only by the plugin's JavaScript 
 | --- | --- | --- |
 | `rrze-msm-table-state:<page>:<site_id>:<table id>` | JSON: current page, sort key and direction, rows per page, folder filter, upload author filter | Tables with `data-remember-state` (file and folder tables of the storage analysis, `FileTable`, `DistributionTab`, `MetadataTab`) show the same rows again after returning from the file details (`saveSiteTableState()`, `restoreSiteTableState()`). If storage is unavailable or full, the table starts on page 1. |
 
-Cookie values contain no credentials. The widget order is additionally stored as user meta `rrze_msm_widget_orders` so that server-rendered order is retained independently of the browser.
+Cookie values contain no credentials. The widget order is stored only in the cookie, per browser. Older versions also wrote the user meta `rrze_msm_widget_orders`; it is no longer read or written, and uninstalling still removes it.
 
 ### Analysis persistence diagnostics
 

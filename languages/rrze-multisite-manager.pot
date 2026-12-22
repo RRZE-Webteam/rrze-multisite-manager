@@ -2,15 +2,15 @@
 # This file is distributed under the GNU General Public License v3.
 msgid ""
 msgstr ""
-"Project-Id-Version: RRZE Multisite Manager 1.4.29\n"
+"Project-Id-Version: RRZE Multisite Manager 1.4.29-1\n"
 "Report-Msgid-Bugs-To: https://github.com/RRZE-Webteam/rrze-multisite-manager/issues\n"
 "Last-Translator: RRZE-Webteam <webmaster@fau.de>\n"
 "Language-Team: RRZE-Webteam <webmaster@fau.de>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T13:46:19+00:00\n"
-"PO-Revision-Date: 2026-12-22 13:46+0000\n"
+"POT-Creation-Date: 2026-12-22T13:54:34+00:00\n"
+"PO-Revision-Date: 2026-12-22 13:54+0000\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: rrze-multisite-manager\n"
 
@@ -18,8 +18,8 @@ msgstr ""
 #: rrze-multisite-manager.php
 #: includes/Config.php:611
 #: includes/Config.php:669
-#: includes/Dashboard.php:333
-#: includes/Dashboard.php:555
+#: includes/Dashboard.php:332
+#: includes/Dashboard.php:554
 #: includes/Settings.php:404
 #: templates/dashboard-page.php:9
 msgid "RRZE Multisite Manager"
@@ -99,15 +99,15 @@ msgid "Four times daily"
 msgstr ""
 
 #: includes/Config.php:670
-#: includes/Dashboard.php:334
-#: includes/Dashboard.php:556
-#: includes/Dashboard.php:577
+#: includes/Dashboard.php:333
+#: includes/Dashboard.php:555
+#: includes/Dashboard.php:576
 msgid "Multisite Manager"
 msgstr ""
 
 #: includes/Config.php:703
+#: includes/Dashboard.php:407
 #: includes/Dashboard.php:408
-#: includes/Dashboard.php:409
 #: includes/Settings.php:3543
 #: includes/WebsiteStatusReportService.php:544
 #: includes/WebsiteStatusReportService.php:562
@@ -121,9 +121,9 @@ msgid "Settings for dashboard widgets and activity metrics."
 msgstr ""
 
 #: includes/Config.php:708
+#: includes/Dashboard.php:498
 #: includes/Dashboard.php:499
-#: includes/Dashboard.php:500
-#: includes/Dashboard.php:884
+#: includes/Dashboard.php:880
 #: includes/Widgets/SiteOverviewWidget.php:141
 #: includes/Widgets/SummaryWidget.php:48
 #: templates/site-details-page.php:105
@@ -136,8 +136,8 @@ msgid "Default display settings for the network-wide user list."
 msgstr ""
 
 #: includes/Config.php:713
+#: includes/Dashboard.php:517
 #: includes/Dashboard.php:518
-#: includes/Dashboard.php:519
 #: includes/Settings.php:1808
 #: includes/Settings.php:2261
 #: includes/Settings.php:2300
@@ -713,7 +713,7 @@ msgid "Exclude websites with the following statuses from the availability check.
 msgstr ""
 
 #: includes/Config.php:1254
-#: includes/Dashboard.php:1560
+#: includes/Dashboard.php:1556
 #: includes/Metrics/MetricsImplementationService.php:940
 #: includes/Metrics/MetricsImplementationService.php:1154
 #: includes/Metrics/MetricsImplementationService.php:9533
@@ -726,7 +726,7 @@ msgid "Archived"
 msgstr ""
 
 #: includes/Config.php:1255
-#: includes/Dashboard.php:1571
+#: includes/Dashboard.php:1567
 #: includes/Metrics/MetricsImplementationService.php:941
 #: includes/Metrics/MetricsImplementationService.php:1155
 #: includes/Metrics/MetricsImplementationService.php:9541
@@ -856,7 +856,7 @@ msgstr ""
 
 #. translators: %s: most recently measured storage size.
 #: includes/ContentAnalysisListTable.php:88
-#: includes/Dashboard.php:4006
+#: includes/Dashboard.php:3946
 #: includes/Metrics/MediaMetadataAnalysisService.php:322
 #: includes/Metrics/MetricsImplementationService.php:842
 #: includes/Metrics/MetricsImplementationService.php:3277
@@ -903,140 +903,140 @@ msgstr[1] ""
 msgid "Meta fields: %s"
 msgstr ""
 
+#: includes/Dashboard.php:365
 #: includes/Dashboard.php:366
-#: includes/Dashboard.php:367
+#: includes/Dashboard.php:479
 #: includes/Dashboard.php:480
-#: includes/Dashboard.php:481
 #: includes/Settings.php:3122
 #: includes/StorageAnalysisPage/PageHeader.php:64
 msgid "Storage Analysis"
 msgstr ""
 
+#: includes/Dashboard.php:375
 #: includes/Dashboard.php:376
-#: includes/Dashboard.php:377
+#: includes/Dashboard.php:489
 #: includes/Dashboard.php:490
-#: includes/Dashboard.php:491
 #: includes/Settings.php:2312
 #: includes/Settings.php:3384
 #: templates/shortcode-block-analysis-page.php:150
 msgid "Shortcodes and Blocks"
 msgstr ""
 
+#: includes/Dashboard.php:416
 #: includes/Dashboard.php:417
-#: includes/Dashboard.php:418
 #: templates/site-overview-page.php:9
 msgid "Website Overview"
 msgstr ""
 
+#: includes/Dashboard.php:425
 #: includes/Dashboard.php:426
-#: includes/Dashboard.php:427
 #: templates/site-details-page.php:10
 msgid "Website Details"
 msgstr ""
 
+#: includes/Dashboard.php:434
 #: includes/Dashboard.php:435
-#: includes/Dashboard.php:436
 #: templates/plugin-overview-page.php:9
 msgid "Plugin Overview"
 msgstr ""
 
+#: includes/Dashboard.php:443
 #: includes/Dashboard.php:444
-#: includes/Dashboard.php:445
 #: templates/plugin-details-page.php:10
 msgid "Plugin Details"
 msgstr ""
 
+#: includes/Dashboard.php:452
 #: includes/Dashboard.php:453
-#: includes/Dashboard.php:454
 #: templates/site-details-page.php:304
 #: templates/theme-overview-page.php:9
 msgid "Theme Overview"
 msgstr ""
 
+#: includes/Dashboard.php:461
 #: includes/Dashboard.php:462
-#: includes/Dashboard.php:463
 #: templates/theme-details-page.php:9
 msgid "Theme Details"
 msgstr ""
 
+#: includes/Dashboard.php:470
 #: includes/Dashboard.php:471
-#: includes/Dashboard.php:472
 msgid "Change site status"
 msgstr ""
 
+#: includes/Dashboard.php:508
 #: includes/Dashboard.php:509
-#: includes/Dashboard.php:510
 msgid "Delete Users"
 msgstr ""
 
+#: includes/Dashboard.php:526
 #: includes/Dashboard.php:527
-#: includes/Dashboard.php:528
 #: templates/environment-overview-page.php:9
 msgid "System load"
 msgstr ""
 
+#: includes/Dashboard.php:538
 #: includes/Dashboard.php:539
-#: includes/Dashboard.php:540
-#: includes/Dashboard.php:3808
+#: includes/Dashboard.php:3748
 #: includes/Widgets/PluginUsageWidget.php:285
 msgid "Settings"
 msgstr ""
 
-#: includes/Dashboard.php:634
-#: includes/Dashboard.php:3426
+#: includes/Dashboard.php:632
+#: includes/Dashboard.php:3389
 #: includes/Settings.php:409
 #: includes/Settings.php:2304
 msgid "Light Mode"
 msgstr ""
 
-#: includes/Dashboard.php:635
-#: includes/Dashboard.php:3427
+#: includes/Dashboard.php:633
+#: includes/Dashboard.php:3390
 #: includes/Settings.php:409
 #: includes/Settings.php:2304
 msgid "Dark Mode"
 msgstr ""
 
-#: includes/Dashboard.php:641
+#: includes/Dashboard.php:639
 msgid "No websites found."
 msgstr ""
 
-#: includes/Dashboard.php:643
+#: includes/Dashboard.php:641
 msgid "No plugins found."
 msgstr ""
 
-#: includes/Dashboard.php:646
+#: includes/Dashboard.php:644
 msgid "No themes found."
 msgstr ""
 
-#: includes/Dashboard.php:648
+#: includes/Dashboard.php:646
 msgid "1 result found."
 msgstr ""
 
 #. translators: %s: number of results.
-#: includes/Dashboard.php:650
+#: includes/Dashboard.php:648
 msgid "%s results found."
 msgstr ""
 
-#: includes/Dashboard.php:651
+#: includes/Dashboard.php:649
 msgid "1 entry matches the filter."
 msgstr ""
 
 #. translators: %s: number of table rows.
-#: includes/Dashboard.php:653
+#: includes/Dashboard.php:651
 msgid "%s entries match the filter."
 msgstr ""
 
-#: includes/Dashboard.php:654
+#: includes/Dashboard.php:652
 msgid "No entries match the filter."
 msgstr ""
 
-#: includes/Dashboard.php:655
+#: includes/Dashboard.php:653
 #: includes/Settings.php:2698
 #: includes/Widgets/Widgets.php:1146
 msgid "First page"
 msgstr ""
 
-#: includes/Dashboard.php:656
+#: includes/Dashboard.php:654
 #: includes/Settings.php:2699
 #: includes/Widgets/PluginUsageWidget.php:700
 #: includes/Widgets/Widgets.php:1147
@@ -1045,7 +1045,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/Dashboard.php:657
+#: includes/Dashboard.php:655
 #: includes/Settings.php:2709
 #: includes/Widgets/PluginUsageWidget.php:709
 #: includes/Widgets/Widgets.php:1157
@@ -1054,163 +1054,163 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/Dashboard.php:658
+#: includes/Dashboard.php:656
 #: includes/Settings.php:2710
 #: includes/Widgets/Widgets.php:1158
 msgid "Last page"
 msgstr ""
 
-#: includes/Dashboard.php:661
+#: includes/Dashboard.php:659
 msgid "No media files found."
 msgstr ""
 
-#: includes/Dashboard.php:662
+#: includes/Dashboard.php:660
 msgid "media files found."
 msgstr ""
 
-#: includes/Dashboard.php:663
+#: includes/Dashboard.php:661
 msgid "Searching media library ..."
 msgstr ""
 
-#: includes/Dashboard.php:664
+#: includes/Dashboard.php:662
 msgid "The media library could not be searched."
 msgstr ""
 
-#: includes/Dashboard.php:666
+#: includes/Dashboard.php:664
 msgid "Please select at least one file first."
 msgstr ""
 
-#: includes/Dashboard.php:667
+#: includes/Dashboard.php:665
 msgid "selected files"
 msgstr ""
 
 #. translators: 1: processed websites, 2: total websites.
-#: includes/Dashboard.php:668
+#: includes/Dashboard.php:666
 #: includes/Settings.php:4889
 msgid "Websites processed: %1$s of %2$s"
 msgstr ""
 
 #. translators: 1: transient value rows, 2: timeout rows, 3: website options.
-#: includes/Dashboard.php:669
+#: includes/Dashboard.php:667
 #: includes/Settings.php:4901
 msgid "Deleted so far: %1$s transient values, %2$s timeout rows, %3$s website options."
 msgstr ""
 
-#: includes/Dashboard.php:670
+#: includes/Dashboard.php:668
 msgid "The cleanup request failed. Retrying shortly."
 msgstr ""
 
-#: includes/Dashboard.php:671
+#: includes/Dashboard.php:669
 msgid "Fertig: Die Bereinigung ist abgeschlossen. Speicheranalysen und Dashboard-Metriken können nun wieder manuell gestartet werden."
 msgstr ""
 
-#: includes/Dashboard.php:724
-#: includes/Dashboard.php:788
-#: includes/Dashboard.php:810
-#: includes/Dashboard.php:1098
-#: includes/Dashboard.php:1347
-#: includes/Dashboard.php:1383
-#: includes/Dashboard.php:1410
-#: includes/Dashboard.php:1437
-#: includes/Dashboard.php:1504
+#: includes/Dashboard.php:722
+#: includes/Dashboard.php:784
+#: includes/Dashboard.php:806
+#: includes/Dashboard.php:1094
+#: includes/Dashboard.php:1343
+#: includes/Dashboard.php:1379
+#: includes/Dashboard.php:1406
+#: includes/Dashboard.php:1433
+#: includes/Dashboard.php:1500
+#: includes/Dashboard.php:1749
 #: includes/Dashboard.php:1753
-#: includes/Dashboard.php:1757
+#: includes/Dashboard.php:1846
 #: includes/Dashboard.php:1850
-#: includes/Dashboard.php:1854
-#: includes/Dashboard.php:1956
-#: includes/Dashboard.php:2153
-#: includes/Dashboard.php:2286
-#: includes/Dashboard.php:2315
-#: includes/Dashboard.php:2359
+#: includes/Dashboard.php:1952
+#: includes/Dashboard.php:2149
+#: includes/Dashboard.php:2282
+#: includes/Dashboard.php:2311
+#: includes/Dashboard.php:2355
 msgid "You are not allowed to view this page."
 msgstr ""
 
-#: includes/Dashboard.php:732
+#: includes/Dashboard.php:730
 msgid "No metrics run yet"
 msgstr ""
 
-#: includes/Dashboard.php:739
+#: includes/Dashboard.php:737
 msgid "No availability check yet"
 msgstr ""
 
-#: includes/Dashboard.php:794
+#: includes/Dashboard.php:790
 msgid "Redirecting to the Multisite Manager"
 msgstr ""
 
-#: includes/Dashboard.php:795
+#: includes/Dashboard.php:791
 msgid "You are being redirected to the main instance of the Multisite Manager."
 msgstr ""
 
-#: includes/Dashboard.php:796
+#: includes/Dashboard.php:792
 msgid "Switch to the Multisite Manager now"
 msgstr ""
 
-#: includes/Dashboard.php:840
+#: includes/Dashboard.php:836
 msgid "All users"
 msgstr ""
 
-#: includes/Dashboard.php:847
+#: includes/Dashboard.php:843
 msgid "Super administrators"
 msgstr ""
 
-#: includes/Dashboard.php:854
+#: includes/Dashboard.php:850
 msgid "Without website assignment"
 msgstr ""
 
-#: includes/Dashboard.php:866
+#: includes/Dashboard.php:862
 msgid "Orphaned accounts"
 msgstr ""
 
-#: includes/Dashboard.php:888
-#: includes/Dashboard.php:4021
+#: includes/Dashboard.php:884
+#: includes/Dashboard.php:3961
 msgid "Stand:"
 msgstr ""
 
-#: includes/Dashboard.php:891
+#: includes/Dashboard.php:887
 msgid "The selected users have been deleted."
 msgstr ""
 
-#: includes/Dashboard.php:895
+#: includes/Dashboard.php:891
 msgid "User filter"
 msgstr ""
 
-#: includes/Dashboard.php:910
+#: includes/Dashboard.php:906
 msgid "Wordfence login records"
 msgstr ""
 
 #. translators: %s: date of the newest recorded activity.
-#: includes/Dashboard.php:916
+#: includes/Dashboard.php:912
 msgid "activity log of the former rrze-netzwerk-audit plugin (recorded until %s)"
 msgstr ""
 
 #. translators: 1: number of months since registration, 2: number of months since the last login or activity, 3: list of data sources.
-#: includes/Dashboard.php:923
+#: includes/Dashboard.php:919
 msgid "Users without website assignment who registered more than %1$d months ago and whose last recorded login or activity is more than %2$d months ago or was never recorded. Sources: %3$s. The periods are set under Settings > General > Users. The count is updated at least once per hour."
 msgstr ""
 
 #. translators: 1: date of the newest legacy activity record, 2: inactivity cut-off date.
-#: includes/Dashboard.php:932
+#: includes/Dashboard.php:928
 msgid "The activity log of rrze-netzwerk-audit ends on %1$s, before the inactivity cut-off of %2$s. It therefore no longer keeps any account out of this list."
 msgstr ""
 
-#: includes/Dashboard.php:952
+#: includes/Dashboard.php:948
 msgid "Search users"
 msgstr ""
 
-#: includes/Dashboard.php:966
-#: includes/Dashboard.php:1015
+#: includes/Dashboard.php:962
+#: includes/Dashboard.php:1011
 msgid "You are not allowed to manage users."
 msgstr ""
 
-#: includes/Dashboard.php:1028
+#: includes/Dashboard.php:1024
 msgid "The user deletion request has expired. Please select the users again."
 msgstr ""
 
-#: includes/Dashboard.php:1119
+#: includes/Dashboard.php:1115
 msgid "All websites"
 msgstr ""
 
-#: includes/Dashboard.php:1132
+#: includes/Dashboard.php:1128
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:91
 #: includes/WebsiteStatusReportService.php:275
 #: includes/Widgets/ShortcodeBlockMonitoringWidget.php:54
@@ -1218,25 +1218,25 @@ msgstr ""
 msgid "Active websites"
 msgstr ""
 
-#: includes/Dashboard.php:1145
+#: includes/Dashboard.php:1141
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:92
 #: includes/WebsiteStatusReportService.php:276
 msgid "Archived websites"
 msgstr ""
 
-#: includes/Dashboard.php:1158
+#: includes/Dashboard.php:1154
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:93
 #: includes/WebsiteStatusReportService.php:277
 #: includes/Widgets/BlockedSitesWidget.php:17
 msgid "Blocked websites"
 msgstr ""
 
-#: includes/Dashboard.php:1171
+#: includes/Dashboard.php:1167
 msgid "Sites to be deleted"
 msgstr ""
 
-#: includes/Dashboard.php:1184
-#: includes/Dashboard.php:4033
+#: includes/Dashboard.php:1180
+#: includes/Dashboard.php:3973
 #: includes/Metrics/MetricsImplementationService.php:1197
 #: includes/Metrics/MetricsServiceSiteTrait.php:251
 #: includes/Presentation/StatusFormatter.php:13
@@ -1246,8 +1246,8 @@ msgstr ""
 msgid "Provisioning in progress"
 msgstr ""
 
-#: includes/Dashboard.php:1197
-#: includes/Dashboard.php:4035
+#: includes/Dashboard.php:1193
+#: includes/Dashboard.php:3975
 #: includes/Metrics/MetricsImplementationService.php:1198
 #: includes/Metrics/MetricsServiceSiteTrait.php:258
 #: includes/Presentation/StatusFormatter.php:15
@@ -1259,8 +1259,8 @@ msgstr ""
 msgid "DNS missing"
 msgstr ""
 
-#: includes/Dashboard.php:1210
-#: includes/Dashboard.php:4036
+#: includes/Dashboard.php:1206
+#: includes/Dashboard.php:3976
 #: includes/Metrics/MetricsImplementationService.php:1199
 #: includes/Metrics/MetricsServiceSiteTrait.php:265
 #: includes/Presentation/StatusFormatter.php:16
@@ -1270,68 +1270,68 @@ msgstr ""
 msgid "Technically unreachable"
 msgstr ""
 
-#: includes/Dashboard.php:1561
+#: includes/Dashboard.php:1557
 #: includes/Widgets/SiteOverviewWidget.php:135
 #: includes/Widgets/Widgets.php:531
 msgid "Archived since"
 msgstr ""
 
-#: includes/Dashboard.php:1563
+#: includes/Dashboard.php:1559
 msgid "Archived by"
 msgstr ""
 
-#: includes/Dashboard.php:1572
+#: includes/Dashboard.php:1568
 #: includes/Widgets/Widgets.php:532
 msgid "Blocked since"
 msgstr ""
 
-#: includes/Dashboard.php:1574
+#: includes/Dashboard.php:1570
 msgid "Blocked by"
 msgstr ""
 
 #. translators: %s: deleted option name.
-#: includes/Dashboard.php:1583
+#: includes/Dashboard.php:1579
 msgid "Option \"%s\" was deleted."
 msgstr ""
 
 #. translators: %s: updated option name.
-#: includes/Dashboard.php:1591
+#: includes/Dashboard.php:1587
 msgid "Option \"%s\" was updated."
 msgstr ""
 
 #. translators: %s: option name.
-#: includes/Dashboard.php:1599
+#: includes/Dashboard.php:1595
 msgid "Option \"%s\" could not be updated. In particular, check whether serialized raw values are still valid."
 msgstr ""
 
 #. translators: 1: number of deleted options, 2: option-group name.
-#: includes/Dashboard.php:1607
+#: includes/Dashboard.php:1603
 msgid "%1$d options from group \"%2$s\" were deleted."
 msgstr ""
 
 #. translators: 1: number of deleted entries, 2: custom post type name.
-#: includes/Dashboard.php:1616
+#: includes/Dashboard.php:1612
 msgid "%1$d entries of custom post type \"%2$s\" were permanently deleted."
 msgstr ""
 
-#: includes/Dashboard.php:1639
-#: includes/Dashboard.php:1827
-#: includes/Dashboard.php:1904
+#: includes/Dashboard.php:1635
+#: includes/Dashboard.php:1823
+#: includes/Dashboard.php:1900
 msgid "Search website by title or URL"
 msgstr ""
 
-#: includes/Dashboard.php:1652
+#: includes/Dashboard.php:1648
 #: includes/Widgets/SiteOverviewWidget.php:131
 #: includes/Widgets/Widgets.php:622
 #: templates/site-details-page.php:213
 msgid "Operational status"
 msgstr ""
 
-#: includes/Dashboard.php:1653
-#: includes/Dashboard.php:1665
+#: includes/Dashboard.php:1649
+#: includes/Dashboard.php:1661
+#: includes/Dashboard.php:1669
 #: includes/Dashboard.php:1673
-#: includes/Dashboard.php:1677
-#: includes/Dashboard.php:4011
+#: includes/Dashboard.php:3951
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:227
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:233
 #: includes/Presentation/StatusFormatter.php:45
@@ -1348,322 +1348,322 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
-#: includes/Dashboard.php:1656
+#: includes/Dashboard.php:1652
 msgid "Source of operational status"
 msgstr ""
 
-#: includes/Dashboard.php:1658
+#: includes/Dashboard.php:1654
 msgid "Set manually"
 msgstr ""
 
-#: includes/Dashboard.php:1659
+#: includes/Dashboard.php:1655
 msgid "Automatic / not set"
 msgstr ""
 
-#: includes/Dashboard.php:1662
+#: includes/Dashboard.php:1658
 msgid "Previous operational status"
 msgstr ""
 
-#: includes/Dashboard.php:1668
+#: includes/Dashboard.php:1664
 msgid "Operational status changed on"
 msgstr ""
 
-#: includes/Dashboard.php:1672
+#: includes/Dashboard.php:1668
 msgid "DNS status"
 msgstr ""
 
-#: includes/Dashboard.php:1676
+#: includes/Dashboard.php:1672
 msgid "HTTP status"
 msgstr ""
 
-#: includes/Dashboard.php:1680
+#: includes/Dashboard.php:1676
 msgid "Last availability check"
 msgstr ""
 
-#: includes/Dashboard.php:1684
+#: includes/Dashboard.php:1680
 msgid "Last DNS success"
 msgstr ""
 
-#: includes/Dashboard.php:1688
+#: includes/Dashboard.php:1684
 msgid "Last DNS failure"
 msgstr ""
 
-#: includes/Dashboard.php:1692
+#: includes/Dashboard.php:1688
 msgid "Consecutive DNS failures"
 msgstr ""
 
-#: includes/Dashboard.php:1696
+#: includes/Dashboard.php:1692
 msgid "Last HTTP success"
 msgstr ""
 
-#: includes/Dashboard.php:1700
+#: includes/Dashboard.php:1696
 msgid "Last HTTP failure"
 msgstr ""
 
-#: includes/Dashboard.php:1704
+#: includes/Dashboard.php:1700
 msgid "Consecutive HTTP failures"
 msgstr ""
 
-#: includes/Dashboard.php:1708
+#: includes/Dashboard.php:1704
 #: templates/site-details-page.php:225
 msgid "Monitoring note"
 msgstr ""
 
-#: includes/Dashboard.php:1711
+#: includes/Dashboard.php:1707
 #: includes/Widgets/Widgets.php:1584
 #: templates/site-details-page.php:156
 msgid "No note"
 msgstr ""
 
-#: includes/Dashboard.php:1718
+#: includes/Dashboard.php:1714
 msgid "The operational status has been updated."
 msgstr ""
 
+#: includes/Dashboard.php:1917
 #: includes/Dashboard.php:1921
-#: includes/Dashboard.php:1925
-#: includes/Dashboard.php:2195
-#: includes/Dashboard.php:2239
+#: includes/Dashboard.php:2191
+#: includes/Dashboard.php:2235
 #: includes/StorageAnalysisPage/RequestHandlers.php:110
 msgid "You are not allowed to perform this action."
 msgstr ""
 
-#: includes/Dashboard.php:2001
+#: includes/Dashboard.php:1997
 msgid "All plugins"
 msgstr ""
 
-#: includes/Dashboard.php:2014
+#: includes/Dashboard.php:2010
 #: includes/Widgets/PluginKeyFiguresWidget.php:59
 msgid "Network plugins"
 msgstr ""
 
-#: includes/Dashboard.php:2027
+#: includes/Dashboard.php:2023
 #: templates/site-details-page.php:425
 msgid "Active plugins"
 msgstr ""
 
-#: includes/Dashboard.php:2040
+#: includes/Dashboard.php:2036
 #: includes/Metrics/MetricsServiceEnvironmentTrait.php:77
 #: includes/Widgets/InactivePluginsWidget.php:17
 msgid "Inactive plugins"
 msgstr ""
 
-#: includes/Dashboard.php:2166
+#: includes/Dashboard.php:2162
 msgid "Search plugin by name"
 msgstr ""
 
-#: includes/Dashboard.php:2199
-#: includes/Dashboard.php:2246
+#: includes/Dashboard.php:2195
+#: includes/Dashboard.php:2242
 msgid "Invalid plugin action."
 msgstr ""
 
-#: includes/Dashboard.php:2209
+#: includes/Dashboard.php:2205
 msgid "The plugin could not be updated."
 msgstr ""
 
-#: includes/Dashboard.php:2325
+#: includes/Dashboard.php:2321
 msgid "Search theme by name"
 msgstr ""
 
-#: includes/Dashboard.php:2363
-#: includes/Dashboard.php:2569
+#: includes/Dashboard.php:2359
+#: includes/Dashboard.php:2532
 msgid "Invalid status action."
 msgstr ""
 
-#: includes/Dashboard.php:2367
-#: includes/Dashboard.php:2543
+#: includes/Dashboard.php:2363
+#: includes/Dashboard.php:2506
 msgid "The main site cannot be changed in this way."
 msgstr ""
 
-#: includes/Dashboard.php:2381
+#: includes/Dashboard.php:2377
 #: includes/Widgets/Widgets.php:1403
 #: includes/Widgets/Widgets.php:1495
 msgid "Archive"
 msgstr ""
 
-#: includes/Dashboard.php:2382
+#: includes/Dashboard.php:2378
 #: includes/Widgets/Widgets.php:1410
 #: includes/Widgets/Widgets.php:1496
 msgid "Block"
 msgstr ""
 
-#: includes/Dashboard.php:2384
+#: includes/Dashboard.php:2380
 msgid "Sets the site status to archived."
 msgstr ""
 
-#: includes/Dashboard.php:2385
+#: includes/Dashboard.php:2381
 msgid "Sets the site status to blocked."
 msgstr ""
 
-#: includes/Dashboard.php:2399
+#: includes/Dashboard.php:2395
 msgid "You are not allowed to manage these views."
 msgstr ""
 
-#: includes/Dashboard.php:2531
+#: includes/Dashboard.php:2494
 msgid "You are not allowed to manage site statuses."
 msgstr ""
 
-#: includes/Dashboard.php:2535
-#: includes/Dashboard.php:2603
-#: includes/Dashboard.php:2803
+#: includes/Dashboard.php:2498
+#: includes/Dashboard.php:2566
+#: includes/Dashboard.php:2766
 msgid "Invalid site."
 msgstr ""
 
-#: includes/Dashboard.php:2548
+#: includes/Dashboard.php:2511
 msgid "This site cannot be changed this way in its current status."
 msgstr ""
 
-#: includes/Dashboard.php:2555
+#: includes/Dashboard.php:2518
 msgid "Only archived, blocked, or deletion-marked sites can be restored."
 msgstr ""
 
-#: includes/Dashboard.php:2562
+#: includes/Dashboard.php:2525
 msgid "Only archived or blocked sites can be marked for deletion."
 msgstr ""
 
-#: includes/Dashboard.php:2599
+#: includes/Dashboard.php:2562
 msgid "You are not allowed to delete sites."
 msgstr ""
 
-#: includes/Dashboard.php:2607
+#: includes/Dashboard.php:2570
 msgid "The main site cannot be permanently deleted."
 msgstr ""
 
-#: includes/Dashboard.php:2638
-#: includes/Dashboard.php:2857
+#: includes/Dashboard.php:2601
+#: includes/Dashboard.php:2820
 msgid "You are not allowed to delete site options."
 msgstr ""
 
-#: includes/Dashboard.php:2644
-#: includes/Dashboard.php:2691
-#: includes/Dashboard.php:2762
+#: includes/Dashboard.php:2607
+#: includes/Dashboard.php:2654
+#: includes/Dashboard.php:2725
 msgid "Invalid option."
 msgstr ""
 
-#: includes/Dashboard.php:2648
+#: includes/Dashboard.php:2611
 msgid "This option is not visible to you and cannot be deleted here."
 msgstr ""
 
-#: includes/Dashboard.php:2652
+#: includes/Dashboard.php:2615
 msgid "WordPress core options cannot be deleted here."
 msgstr ""
 
-#: includes/Dashboard.php:2685
+#: includes/Dashboard.php:2648
 msgid "You are not allowed to update site options."
 msgstr ""
 
-#: includes/Dashboard.php:2695
+#: includes/Dashboard.php:2658
 msgid "This option is not visible to you and cannot be edited here."
 msgstr ""
 
-#: includes/Dashboard.php:2699
+#: includes/Dashboard.php:2662
 msgid "WordPress core options cannot be edited here."
 msgstr ""
 
-#: includes/Dashboard.php:2756
+#: includes/Dashboard.php:2719
 msgid "You are not allowed to download site options."
 msgstr ""
 
-#: includes/Dashboard.php:2766
+#: includes/Dashboard.php:2729
 msgid "This option is not visible to you and cannot be downloaded here."
 msgstr ""
 
-#: includes/Dashboard.php:2772
+#: includes/Dashboard.php:2735
 msgid "The option could not be downloaded."
 msgstr ""
 
-#: includes/Dashboard.php:2797
+#: includes/Dashboard.php:2760
 msgid "You are not allowed to update monitoring data."
 msgstr ""
 
-#: includes/Dashboard.php:2807
+#: includes/Dashboard.php:2770
 msgid "Invalid operational status."
 msgstr ""
 
-#: includes/Dashboard.php:2863
+#: includes/Dashboard.php:2826
 msgid "Invalid option group."
 msgstr ""
 
-#: includes/Dashboard.php:2867
+#: includes/Dashboard.php:2830
 msgid "The WordPress core group cannot be deleted here."
 msgstr ""
 
-#: includes/Dashboard.php:2896
+#: includes/Dashboard.php:2859
 msgid "You are not allowed to delete post type entries."
 msgstr ""
 
-#: includes/Dashboard.php:2902
+#: includes/Dashboard.php:2865
 msgid "Invalid custom post type."
 msgstr ""
 
-#: includes/Dashboard.php:2906
+#: includes/Dashboard.php:2869
 msgid "The security confirmation is missing."
 msgstr ""
 
-#: includes/Dashboard.php:2934
+#: includes/Dashboard.php:2897
 msgid "You are not allowed to deactivate plugins for websites."
 msgstr ""
 
-#: includes/Dashboard.php:2938
+#: includes/Dashboard.php:2901
 msgid "Invalid website or plugin."
 msgstr ""
 
-#: includes/Dashboard.php:2946
+#: includes/Dashboard.php:2909
 msgid "The selected plugin is not installed."
 msgstr ""
 
-#: includes/Dashboard.php:2950
+#: includes/Dashboard.php:2913
 msgid "A network-active plugin cannot be deactivated for only one website."
 msgstr ""
 
-#: includes/Dashboard.php:2954
+#: includes/Dashboard.php:2917
 msgid "The selected plugin is not active for this website."
 msgstr ""
 
-#: includes/Dashboard.php:2991
+#: includes/Dashboard.php:2954
 msgid "You are not allowed to activate themes for websites."
 msgstr ""
 
-#: includes/Dashboard.php:2995
-#: includes/Dashboard.php:3047
+#: includes/Dashboard.php:2958
+#: includes/Dashboard.php:3010
 msgid "Invalid website or theme."
 msgstr ""
 
-#: includes/Dashboard.php:3002
-#: includes/Dashboard.php:3054
+#: includes/Dashboard.php:2965
+#: includes/Dashboard.php:3017
 msgid "The selected theme is not installed or is broken."
 msgstr ""
 
-#: includes/Dashboard.php:3006
+#: includes/Dashboard.php:2969
 msgid "The selected theme is not allowed for this website."
 msgstr ""
 
-#: includes/Dashboard.php:3043
+#: includes/Dashboard.php:3006
 msgid "You are not allowed to enable themes for websites."
 msgstr ""
 
-#: includes/Dashboard.php:3801
+#: includes/Dashboard.php:3741
 #: includes/Widgets/PluginUsageWidget.php:143
 #: includes/Widgets/PluginUsageWidget.php:294
 msgid "Deactivate network-wide"
 msgstr ""
 
-#: includes/Dashboard.php:3803
+#: includes/Dashboard.php:3743
 #: includes/Widgets/PluginUsageWidget.php:300
 msgid "Deactivate"
 msgstr ""
 
-#: includes/Dashboard.php:3817
+#: includes/Dashboard.php:3757
 msgid "Check plugin"
 msgstr ""
 
-#: includes/Dashboard.php:3821
-#: includes/Dashboard.php:3859
+#: includes/Dashboard.php:3761
+#: includes/Dashboard.php:3799
 #: includes/Widgets/PluginUsageWidget.php:144
 #: includes/Widgets/PluginUsageWidget.php:273
 msgid "Update"
 msgstr ""
 
-#: includes/Dashboard.php:3825
+#: includes/Dashboard.php:3765
 #: includes/Metrics/MetricsImplementationService.php:9549
 #: includes/NetworkUsersListTable.php:369
 #: includes/NetworkUsersListTable.php:390
@@ -1678,12 +1678,12 @@ msgid "Delete"
 msgstr ""
 
 #. translators: %s: available plugin version number.
-#: includes/Dashboard.php:3844
+#: includes/Dashboard.php:3784
 #: includes/Widgets/PluginUsageWidget.php:262
 msgid "New version %s available."
 msgstr ""
 
-#: includes/Dashboard.php:3851
+#: includes/Dashboard.php:3791
 #: includes/Settings.php:3545
 #: includes/Settings.php:3954
 #: includes/StorageAnalysisPage/FileTable.php:289
@@ -1694,33 +1694,33 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: includes/Dashboard.php:3878
+#: includes/Dashboard.php:3818
 msgid "Open network theme management"
 msgstr ""
 
-#: includes/Dashboard.php:3886
+#: includes/Dashboard.php:3826
 msgid "Disable network-wide"
 msgstr ""
 
-#: includes/Dashboard.php:3888
+#: includes/Dashboard.php:3828
 msgid "Enable network-wide"
 msgstr ""
 
-#: includes/Dashboard.php:3892
+#: includes/Dashboard.php:3832
 msgid "Delete theme"
 msgstr ""
 
 #. translators: %d: user ID.
-#: includes/Dashboard.php:4003
+#: includes/Dashboard.php:3943
 #: includes/Widgets/Widgets.php:1576
 msgid "User-ID %d"
 msgstr ""
 
-#: includes/Dashboard.php:4026
+#: includes/Dashboard.php:3966
 msgid "Dashboard metrics are not available yet. Start the “Dashboard metrics” job under Monitoring first."
 msgstr ""
 
-#: includes/Dashboard.php:4032
+#: includes/Dashboard.php:3972
 #: includes/Metrics/MetricsImplementationService.php:1195
 #: includes/Metrics/MetricsServiceSiteTrait.php:237
 #: includes/Widgets/OperationalStatusWidget.php:86
@@ -1728,7 +1728,7 @@ msgstr ""
 msgid "Not set / automatic"
 msgstr ""
 
-#: includes/Dashboard.php:4034
+#: includes/Dashboard.php:3974
 #: includes/Metrics/MetricsImplementationService.php:1196
 #: includes/Metrics/MetricsServiceSiteTrait.php:244
 #: includes/Presentation/StatusFormatter.php:14
@@ -1739,7 +1739,7 @@ msgstr ""
 msgid "Technically reachable"
 msgstr ""
 
-#: includes/Dashboard.php:4037
+#: includes/Dashboard.php:3977
 #: includes/Metrics/MetricsImplementationService.php:1200
 #: includes/Metrics/MetricsServiceSiteTrait.php:272
 #: includes/Presentation/StatusFormatter.php:17

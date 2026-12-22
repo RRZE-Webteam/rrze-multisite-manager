@@ -245,7 +245,6 @@ class Dashboard {
         // AJAX and form actions of the storage analysis page.
         (new StorageAnalysisRequestHandlers($this->config, $this->metrics, $this->storageAnalysisScheduler, $this->getLocalAnalysisPermissions(), $this->getStorageAnalysisUrls()))->register();
         (new StorageAnalysisBulkDeleteHandler($this->metrics, $this->getLocalAnalysisPermissions()))->register();
-        add_action('wp_ajax_rrze_msm_save_widget_order', [$this, 'ajaxSaveWidgetOrder']);
         add_action('wp_ajax_rrze_msm_search_sites', [$this, 'ajaxSearchSites']);
         add_action('wp_ajax_rrze_msm_search_plugins', [$this, 'ajaxSearchPlugins']);
         add_action('wp_ajax_rrze_msm_search_themes', [$this, 'ajaxSearchThemes']);
@@ -626,7 +625,6 @@ class Dashboard {
             'rrzeMultisiteManagerAdmin',
             [
                 'ajaxUrl' => admin_url('admin-ajax.php'),
-                'orderNonce' => wp_create_nonce('rrze-msm-save-widget-order'),
                 'siteSearchNonce' => wp_create_nonce('rrze-msm-search-sites'),
                 'pluginSearchNonce' => wp_create_nonce('rrze-msm-search-plugins'),
                 'currentView' => $this->getCurrentViewSlug(),
@@ -740,10 +738,8 @@ class Dashboard {
         $widgets = $this->getWidgetInstances();
         $views = $this->viewManager->getViews(array_keys($widgets));
         $currentView = $this->viewManager->getCurrentView($views, 'default');
-        $selectedWidgets = $this->sortWidgetsForUser(
-            $this->filterWidgetsForView($widgets, $currentView['widgets']),
-            (string)$currentView['slug']
-        );
+        // The personal widget order lives only in the browser (cookie per view, admin script).
+        $selectedWidgets = $this->filterWidgetsForView($widgets, $currentView['widgets']);
         $widgetMarkup = [];
         $widget = null;
         $widgetId = '';
@@ -2420,39 +2416,6 @@ class Dashboard {
         exit;
     }
 
-    public function ajaxSaveWidgetOrder(): void {
-        if (!$this->currentUserCanAccessManager()) {
-            wp_send_json_error(['message' => 'forbidden'], 403);
-        }
-
-        check_ajax_referer('rrze-msm-save-widget-order', 'nonce');
-
-        $view = isset($_POST['view']) ? sanitize_key((string)wp_unslash($_POST['view'])) : 'default';
-        $order = isset($_POST['order']) && is_array($_POST['order']) ? wp_unslash($_POST['order']) : [];
-        $widgets = $this->getWidgetInstances();
-        $allowedIds = array_keys($widgets);
-        $sanitizedOrder = [];
-        $widgetId = '';
-        $storedOrders = get_user_meta(get_current_user_id(), 'rrze_msm_widget_orders', true);
-
-        foreach ($order as $widgetId) {
-            $widgetId = sanitize_key((string)$widgetId);
-
-            if (in_array($widgetId, $allowedIds, true) && !in_array($widgetId, $sanitizedOrder, true)) {
-                $sanitizedOrder[] = $widgetId;
-            }
-        }
-
-        if (!is_array($storedOrders)) {
-            $storedOrders = [];
-        }
-
-        $storedOrders[$view] = $sanitizedOrder;
-        update_user_meta(get_current_user_id(), 'rrze_msm_widget_orders', $storedOrders);
-
-        wp_send_json_success();
-    }
-
     public function ajaxSearchSites(): void {
         $searchTerm = isset($_GET['q']) ? sanitize_text_field((string)wp_unslash($_GET['q'])) : '';
 
@@ -3678,29 +3641,6 @@ class Dashboard {
         }
 
         return $selected;
-    }
-
-    protected function sortWidgetsForUser(array $widgets, string $viewSlug): array {
-        $storedOrders = get_user_meta(get_current_user_id(), 'rrze_msm_widget_orders', true);
-        $order = is_array($storedOrders) && !empty($storedOrders[$viewSlug]) && is_array($storedOrders[$viewSlug])
-            ? $storedOrders[$viewSlug]
-            : [];
-        $sorted = [];
-        $widgetId = '';
-
-        foreach ($order as $widgetId) {
-            if (isset($widgets[$widgetId])) {
-                $sorted[$widgetId] = $widgets[$widgetId];
-            }
-        }
-
-        foreach ($widgets as $widgetId => $widget) {
-            if (!isset($sorted[$widgetId])) {
-                $sorted[$widgetId] = $widget;
-            }
-        }
-
-        return $sorted;
     }
 
     /**
