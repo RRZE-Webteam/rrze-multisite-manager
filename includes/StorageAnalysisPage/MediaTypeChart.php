@@ -3,6 +3,7 @@
 namespace RRZE\MultisiteManager\StorageAnalysisPage;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\Presentation\StackedBarChart;
 use RRZE\MultisiteManager\Support\MediaCategory;
 use RRZE\MultisiteManager\Support\WidgetMarkup;
 
@@ -12,7 +13,10 @@ defined('ABSPATH') || exit;
  * Widget "Media library by type" of the overview: storage per media type,
  * largest first. After the reference check each bar is split into the part
  * without detected use ("Use unclear") and, for images, the image sizes no
- * longer used ("No use found"); the rest is shown as in use.
+ * longer used ("No use found"); the rest is shown as in use. Split bars are
+ * stacked bars (design system StackedBarChart, Presentation\StackedBarChart,
+ * since 1.4.26-4; before a SegmentedBar that showed only the total): sizes in
+ * segments where they fit, tooltip per segment, table behind the toggle.
  * Analyses from before 1.4.15-31 have no split per media type; it is
  * derived from their stored list when that list is complete, otherwise
  * they keep the plain ranked bars.
@@ -33,7 +37,7 @@ class MediaTypeChart {
         }
 
         return $this->hasFlaggedParts($rows)
-            ? WidgetMarkup::segmentedBars($this->addParts($rows), $this->getLegend($rows), $label)
+            ? (new StackedBarChart())->render($this->getSeries($rows), $this->stackedRows($rows), $label)
             : WidgetMarkup::rankedBars($rows, $label);
     }
 
@@ -153,44 +157,36 @@ class MediaTypeChart {
         return false;
     }
 
-    protected function addParts(array $rows): array {
-        $colors = Config::STORAGE_MEDIA_TYPE_SEGMENT_COLORS;
-        $max = (int)$rows[0]['value'];
-        $index = 0;
+    /**
+     * Rows of the stacked bars: media type with entry count, total size and
+     * the size of every part (also 0: the table shows it; the chart draws no
+     * segment).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function stackedRows(array $rows): array {
+        $result = [];
         $row = [];
-        $rest = 0;
-        $parts = [];
-        $details = [];
+        $values = [];
         $segment = '';
         $bytes = 0;
 
-        foreach ($rows as $index => $row) {
-            $rest = $row['value'] - $row['unused'] - $row['unclear'];
-            $parts = [];
-            $details = [];
+        foreach ($rows as $row) {
+            $values = [];
 
-            foreach (['rest' => $rest, 'unclear' => $row['unclear'], 'unused' => $row['unused']] as $segment => $bytes) {
-                if ($bytes <= 0) {
-                    continue;
-                }
-
-                /* translators: 1: segment name, 2: storage size. */
-                $details[] = sprintf(__('%1$s: %2$s', 'rrze-multisite-manager'), $this->getSegmentLabel($segment), size_format($bytes));
-                $parts[] = [
-                    'value' => $bytes,
-                    'color' => $colors[$segment]['light'],
-                    'color_dark' => $colors[$segment]['dark'],
-                    'title' => end($details),
-                ];
+            foreach (['rest' => $row['value'] - $row['unused'] - $row['unclear'], 'unclear' => $row['unclear'], 'unused' => $row['unused']] as $segment => $bytes) {
+                $values[$segment] = ['value' => max(0, (int)$bytes), 'label' => (string)size_format(max(0, (int)$bytes))];
             }
 
-            $rows[$index]['parts'] = $parts;
-            $rows[$index]['share'] = $max > 0 ? round($row['value'] / $max, 4) : 0.0;
-            /* translators: 1: media type, 2: total storage size, 3: list of segments with sizes. */
-            $rows[$index]['aria_label'] = sprintf(__('%1$s, %2$s: %3$s', 'rrze-multisite-manager'), $row['name'], $row['value_label'], implode('; ', $details));
+            $result[] = [
+                'label' => (string)$row['label'],
+                'total' => (int)$row['value'],
+                'total_label' => (string)$row['value_label'],
+                'values' => $values,
+            ];
         }
 
-        return $rows;
+        return $result;
     }
 
     protected function getSegmentLabel(string $segment): string {
@@ -204,12 +200,12 @@ class MediaTypeChart {
     }
 
     /**
-     * Only segments that occur in at least one bar.
+     * Series of the stacked bars: only parts that occur in at least one bar.
      *
-     * @return array<int, array{label: string, color: string, color_dark: string}>
+     * @return array<int, array{key: string, label: string, color: string, color_dark: string}>
      */
-    protected function getLegend(array $rows): array {
-        $legend = [];
+    protected function getSeries(array $rows): array {
+        $series = [];
         $segment = '';
         $color = [];
 
@@ -218,10 +214,10 @@ class MediaTypeChart {
                 continue;
             }
 
-            $legend[] = ['label' => $this->getSegmentLabel($segment), 'color' => $color['light'], 'color_dark' => $color['dark']];
+            $series[] = ['key' => $segment, 'label' => $this->getSegmentLabel($segment), 'color' => $color['light'], 'color_dark' => $color['dark']];
         }
 
-        return $legend;
+        return $series;
     }
 
     protected static function compareByValue(array $left, array $right): int {

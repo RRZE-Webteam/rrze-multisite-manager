@@ -323,11 +323,12 @@ $contentSites = [
 ];
 $contentValues = (new ReflectionMethod($content, 'getSiteValues'))->invoke($content, ['site_overview' => array_values($contentSites)]);
 check($contentValues === [1 => 15, 2 => 40], 'The content ranking sums pages, posts and media.');
-$contentRows = $content->addParts($content->buildRows($contentValues, $contentSites), $contentSites);
-check(array_column($contentRows, 'label') === ['b.example.org', 'a.example.org'], 'Largest total first.');
-check(array_column($contentRows[0]['parts'], 'value') === [1, 30, 9] && count($contentRows[1]['parts']) === 2, 'Segments in fixed order; types without items have no segment.');
-check($contentRows[0]['parts'][1]['title'] === 'Posts: 30 (75 %)' && $contentRows[1]['aria_label'] === 'a.example.org: Pages 10, Posts 0, Media 5', 'Tooltip and accessible name name all types: ' . $contentRows[1]['aria_label']);
-check($contentRows[0]['parts'][2]['color_dark'] === '#c9bdf2', 'Media uses series 3 with the light violet in dark mode.');
+$contentRows = $content->stackedRows($content->buildRows($contentValues, $contentSites), $contentSites);
+check(array_column($contentRows, 'label') === ['b.example.org', 'a.example.org'] && array_column($contentRows, 'total') === [40, 15], 'Largest total first, total for the length.');
+check(array_keys($contentRows[1]['values']) === ['pages', 'posts', 'media'] && $contentRows[1]['values']['posts'] === ['value' => 0, 'label' => '0'] && $contentRows[0]['values']['posts'] === ['value' => 30, 'label' => '30'], 'Values of every type in fixed order, also 0 for the table.');
+$contentSeries = (new ReflectionMethod($content, 'getSeries'))->invoke($content);
+check(array_column($contentSeries, 'key') === ['pages', 'posts', 'media'] && $contentSeries[2]['color_dark'] === '#c9bdf2', 'Series in fixed order; media uses series 3 with the light violet in dark mode.');
+check(is_file(dirname(__DIR__, 2) . '/templates/widgets/stacked-sites-widget.php') && (new ReflectionMethod($content, 'getTemplateName'))->invoke($content) === 'stacked-sites-widget', 'The widget uses the stacked bar template.');
 // URLs longer than 40 characters: host and last segment stay.
 $siteLabel = new ReflectionMethod($ranked, 'formatSiteLabel');
 $shortLabels = [

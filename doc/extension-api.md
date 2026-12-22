@@ -27,6 +27,11 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 | 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
+| 1.10.0 | 1.4.26-7 | Addresses of the MSM pages *Plugin details* and *Theme details*: `Api::getPluginDetailsUrl()`, `Api::getThemeDetailsUrl()`; optional link of the first cell in `Api::renderFilterTable()` (`url`) |
+| 1.9.0 | 1.4.26-6 | Table with filter, rows per page and pagination: `Api::renderFilterTable()` |
+| 1.8.0 | 1.4.26-5 | Ring chart of the MSM widgets: `Api::renderPieChart()` |
+| 1.7.0 | 1.4.26-2 | Stacked bars with tooltip and table: `Api::renderStackedBars()` |
+| 1.6.0 | 1.4.26-1 | Colours of file system and database: `Api::getStorageColors()` |
 | 1.5.0 | 1.4.25-2 | Segmented bars drawn by the MSM: `Api::renderSegmentedBars()`; colours of the website states: `Api::getSiteStatusColors()` |
 | 1.4.0 | 1.4.25-1 | Key figures and website states of the last dashboard run: `Inventory::getDashboardFigures()`; documented stat tile classes and status key classes (`Api::getStatusKeyClasses()`) |
 
@@ -67,6 +72,12 @@ If the MSM is not active, the action never fires. Check `class_exists('RRZE\Mult
 | `getViews(): Views` | Saved dashboard views as data (since 1.3.0) |
 | `getStatusKeyClasses(): array` | Website state key => CSS class of its colour key in stat tiles (since 1.4.0) |
 | `getSiteStatusColors(): array` | Website state key => hex colour, as the MSM widgets use it (since 1.5.0) |
+| `getStorageColors(): array` | `filesystem` and `database` => `light` and `dark` hex colour, as in the widget *Storage development* (since 1.6.0) |
+| `renderStackedBars(array $rows, array $series, string $label): string` | Stacked bars (design system *StackedBarChart*) for several wholes in parts: tooltip per segment, values in segments where they fit, toggle *Chart / Table* (since 1.7.0); see [Stacked bars](#stacked-bars) |
+| `renderPieChart(array $items, string $emptyMessage, bool $websiteCounts = false): string` | Ring chart of the MSM widgets *Theme usage* and *Status distribution* with legend and total (since 1.8.0); see [Ring chart](#ring-chart) |
+| `getPluginDetailsUrl(string $pluginFile): string` | Address of the MSM page *Plugin details* of a plugin installed on this network (since 1.10.0; not escaped) |
+| `getThemeDetailsUrl(string $stylesheet): string` | Address of the MSM page *Theme details* of a theme installed on this network (since 1.10.0; not escaped) |
+| `renderFilterTable(array $columns, array $rows, array $args = []): string` | Table of the MSM widget *Plugin overview* with name filter, rows per page and pagination (since 1.9.0); see [Filter table](#filter-table) |
 | `renderSegmentedBars(array $rows, array $legend, string $label): string` | Segmented bars (design system *SegmentedBar*) with legend, as in the widget *Websites with the most content* (since 1.5.0); see [Segmented bars](#segmented-bars) |
 | `acquireWorker(int $siteId = 0): ?WorkerSlot` | Slot of the shared worker budget, `null` if all are busy |
 | `acquireLock(string $key): string` | Token of a network-wide lock, `""` if held or the key is invalid |
@@ -115,6 +126,40 @@ Since 1.2.0 the MSM promises these classes for the content returned by `render()
 
 Own classes of the subplugin (with its prefix) may be added next to these. The text inside stays the task of the widget: escape every value.
 
+### Stacked bars
+
+`Api::renderStackedBars()` follows the design system rule "several wholes in parts: StackedBarChart" (one bar per website, network or department, split into the same parts). The MSM draws the markup, styles and script and keeps them to itself. Each segment takes hover and keyboard focus and shows a tooltip with part, value and share (Escape closes it); a value stands in its segment only where the segment is wide enough; all values are in the table behind the toggle *Chart / Table*. Without JavaScript the bars are shown without toggle and tooltip.
+
+| Series key | Meaning |
+| --- | --- |
+| `key` | key of the part in `values` |
+| `label` | name of the part (legend, tooltip, table column) |
+| `color`, `color_dark` | hex colour in light and dark mode; the text colour of values in segments follows from it |
+
+| Row key | Meaning |
+| --- | --- |
+| `label` | name left of the bar and in the first table column |
+| `url` | optional link of the name |
+| `total` | number for the length, relative to the largest row |
+| `total_label` | text at the end of the bar and in the column *Total* |
+| `values` | series key => `value` (int, or null if unknown: not drawn, "–" in the table) and `label` (formatted value) |
+
+Keep the order of the series the same in every row; sort the rows yourself. Use *Segmented bars* only for one whole or for narrow rows whose numbers stand next to them.
+
+
+### Ring chart
+
+`Api::renderPieChart()` draws the ring chart of the MSM widgets *Theme usage* and *Status distribution* (design system: shares of one whole), with the markup, styles and script of the MSM, which it keeps to itself. Each slice takes hover and keyboard focus; the legend lists label, value and share; the centre shows the total. Small slices are not combined into "Other" by size.
+
+| Item key | Meaning |
+| --- | --- |
+| `label` | Name of the slice |
+| `value` | Integer; slices of 0 or less are left out |
+| `status_key` | Optional: website state (`active_public`, `active_private`, `archived`, `blocked`, `deleted`); the slice gets the colour of that state |
+| `accent` | Optional: `category` takes the next colour of the category scale in the given order; categories beyond the last colour join *Other* |
+| `color`, `color_dark` | Optional hex colours, used without `status_key` and `accent` |
+
+With `$websiteCounts` the values are numbers of websites ("12 websites"). Without any value the method returns a notice with `$emptyMessage`.
 ### Segmented bars
 
 `Api::renderSegmentedBars()` returns the markup; the MSM keeps it and its classes to itself, so they may change without breaking subplugins. Input:
@@ -130,6 +175,18 @@ Own classes of the subplugin (with its prefix) may be added next to these. The t
 
 Legend entries: `label`, `color`, `color_dark`. `$label` names the list for screen readers. Everything is escaped by the MSM. Sort the rows yourself; the MSM shows them in the given order.
 
+
+### Filter table
+
+`Api::renderFilterTable()` draws a table with the markup of the MSM widget *Plugin overview*: a filter field above it that searches the names, the selection *Show:* with the default from the setting *Default number of rows in output tables* (marked *Default (N)*, then 10, 30, 50, 100) and the page navigation below. The MSM script filters and splits into pages in the browser; without script all rows are shown. Rows keep the given order.
+
+| Argument | Meaning |
+| --- | --- |
+| `$columns` | Header labels; the first column holds the name |
+| `$rows` | In the order to show: `name` (text the filter searches, case ignored), `cells` (plain text, one per column; the first is the row header `th`), `url` (optional, since 1.10.0: the first cell becomes a link; only http(s) addresses) |
+| `$args` | `table_id` (unique on the page, key characters), `filter_label` (default "Filter:"), `filter_placeholder` |
+
+All values are escaped by the MSM; without columns or rows the method returns `""`.
 ## Dashboard views: `rrze_msm_extension_views`
 
 A subplugin may bring one or more dashboard views and preset its widgets there. The filter returns an array of view definitions:

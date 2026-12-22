@@ -177,6 +177,15 @@ class Config {
     // URLs are shortened in the middle.
     public const RANKED_SITES_LIMIT = 8;
     public const RANKED_SITES_URL_MAX_LENGTH = 40;
+    // Stacked bars (Presentation\StackedBarChart): a value stands in its
+    // segment only if the segment is at least this share of the longest
+    // bar; the script also hides values that do not fit with a margin
+    // (design system StackedBarChart: values only where they fit).
+    public const STACKED_BAR_LABEL_MIN_SHARE = 0.12;
+    // Rows per page offered by Api::renderFilterTable() after the default
+    // (setting "Default number of rows in output tables"); the steps of the
+    // MSM tables (Widgets::getSiteTablePerPageOptions()).
+    public const EXTENSION_TABLE_PER_PAGE_OPTIONS = [10, 30, 50, 100];
     // Colour steps of the ranked bars (user decision 11.12.2026): the
     // sequential blue scale of the design system by the bar's share of the
     // largest value (min_share), dark = large (rrze-dv-seq-70 … seq-40). In
@@ -495,7 +504,13 @@ class Config {
     // status key classes (Config::EXTENSION_STATUS_KEY_CLASSES).
     // 1.5.0: segmented bars drawn by the MSM (Api::renderSegmentedBars())
     // and the colours of the website states (Api::getSiteStatusColors()).
-    public const EXTENSION_API_VERSION = '1.5.0';
+    // 1.6.0: colours of file system and database (Api::getStorageColors()).
+    // 1.7.0: stacked bars with tooltip and table (Api::renderStackedBars()).
+    // 1.8.0: ring chart of the MSM widgets (Api::renderPieChart()).
+    // 1.9.0: table with filter, rows per page and pagination (Api::renderFilterTable()).
+    // 1.10.0: links to plugin and theme details (Api::getPluginDetailsUrl(),
+    // Api::getThemeDetailsUrl()), link of the first cell in renderFilterTable().
+    public const EXTENSION_API_VERSION = '1.10.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';

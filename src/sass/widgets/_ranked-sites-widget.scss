@@ -132,3 +132,83 @@
         outline: 1px solid Canvas;
     }
 }
+
+/*
+ * Stacked bars (design system StackedBarChart, Presentation\StackedBarChart):
+ * layout of the ranked bars, but taller (at most rrze-dv-bar-max) so that
+ * values fit into wide segments. Segments are separated by a 2px gap in
+ * surface colour, without outlines; only the last one has the rounded end.
+ * Each segment takes hover and keyboard focus; the tooltip is the one of
+ * the trend charts (initStackedCharts).
+ */
+.rrze-msm-stacked-chart {
+    position: relative;
+}
+
+.rrze-msm-stacked-chart [hidden] {
+    display: none !important;
+}
+
+.rrze-msm-stacked-legend {
+    margin: 0;
+}
+
+/* 0.5rem more room between the toolbar (legend, "Chart / Table") and the
+   bars than in the trend charts (wish of the user, 22.12.2026). */
+.rrze-msm-stacked-chart .rrze-msm-trend-chart-toolbar {
+    margin-bottom: var(--rrze-msm-space-20);
+}
+
+.rrze-msm-stacked-bar {
+    display: flex;
+    flex: none;
+    gap: var(--rrze-msm-space-2);
+    width: calc((100% - var(--rrze-msm-ranked-bar-value-room)) * var(--rrze-msm-bar-share, 1));
+    min-width: var(--rrze-msm-space-2);
+    height: var(--rrze-msm-stacked-bar-height);
+}
+
+.rrze-msm-stacked-part {
+    --rrze-msm-series-text-current: var(--rrze-msm-series-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--rrze-msm-space-2);
+    overflow: hidden;
+    background: var(--rrze-msm-series-current);
+    color: var(--rrze-msm-series-text-current);
+    cursor: default;
+}
+
+.rrze-msm-mode-dark .rrze-msm-stacked-part {
+    --rrze-msm-series-text-current: var(--rrze-msm-series-text-dark);
+}
+
+.rrze-msm-stacked-part:last-child {
+    border-radius: 0 var(--rrze-msm-ranked-bar-radius) var(--rrze-msm-ranked-bar-radius) 0;
+}
+
+.rrze-msm-stacked-part:focus-visible {
+    outline: 2px solid var(--rrze-msm-link);
+    outline-offset: 2px;
+}
+
+.rrze-msm-stacked-part-value {
+    padding: 0 var(--rrze-msm-space-4);
+    font-size: var(--rrze-msm-font-size-xs);
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.rrze-msm-stacked-bars .rrze-msm-ranked-bars-name {
+    line-height: var(--rrze-msm-stacked-bar-height);
+}
+
+@media (forced-colors: active) {
+    .rrze-msm-stacked-part {
+        background: CanvasText;
+        color: Canvas;
+        outline: 1px solid Canvas;
+    }
+}

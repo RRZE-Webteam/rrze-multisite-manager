@@ -3744,6 +3744,134 @@ function rrzeMsmBindPieChart(chart) {
         }
     }
 }
+// Stacked bars (Presentation\StackedBarChart, design system StackedBarChart):
+// toggle "Chart / Table", tooltip with part, value and share on hover and
+// keyboard focus of a segment, and values in segments only where they fit
+// with a margin (checked again when the width changes).
+function initStackedCharts() {
+    var charts = document.querySelectorAll('.rrze-msm-stacked-chart');
+    var i = 0;
+
+    for (i = 0; i < charts.length; i++) {
+        rrzeMsmBindStackedChart(charts[i]);
+    }
+}
+
+function rrzeMsmBindStackedChart(chart) {
+    var actions = chart.querySelector('.rrze-msm-trend-chart-actions');
+    var plot = chart.querySelector('.rrze-msm-stacked-plot');
+    var table = chart.querySelector('.rrze-msm-stacked-table');
+    var legend = chart.querySelector('.rrze-msm-stacked-legend');
+    var buttons = chart.querySelectorAll('[data-rrze-msm-stacked-view]');
+    var parts = chart.querySelectorAll('.rrze-msm-stacked-part');
+    var tip = document.createElement('div');
+    var i = 0;
+
+    if (!plot || !table) {
+        return;
+    }
+
+    tip.className = 'rrze-msm-trend-tooltip';
+    tip.hidden = true;
+    chart.appendChild(tip);
+
+    function fitValues() {
+        var values = chart.querySelectorAll('.rrze-msm-stacked-part-value');
+        var k = 0;
+
+        for (k = 0; k < values.length; k++) {
+            values[k].hidden = false;
+            values[k].hidden = values[k].scrollWidth + 8 > values[k].parentNode.clientWidth;
+        }
+    }
+
+    function setView(view) {
+        var showTable = view === 'table';
+        var k = 0;
+
+        for (k = 0; k < buttons.length; k++) {
+            buttons[k].setAttribute('aria-pressed', buttons[k].getAttribute('data-rrze-msm-stacked-view') === view ? 'true' : 'false');
+        }
+
+        plot.hidden = showTable;
+        table.hidden = !showTable;
+
+        if (legend) {
+            legend.hidden = showTable;
+        }
+
+        if (!showTable) {
+            fitValues();
+        }
+    }
+
+    function showTip(event) {
+        var part = event.currentTarget;
+        var title = document.createElement('p');
+        var row = document.createElement('div');
+        var key = document.createElement('span');
+        var value = document.createElement('span');
+        var name = document.createElement('span');
+        var chartBox = chart.getBoundingClientRect();
+        var partBox = part.getBoundingClientRect();
+        var left = 0;
+
+        tip.textContent = '';
+        title.className = 'rrze-msm-trend-tooltip-title';
+        title.textContent = part.getAttribute('data-rrze-msm-tip-title') || '';
+        row.className = 'rrze-msm-trend-tooltip-row';
+        key.className = 'rrze-msm-segmented-key rrze-msm-trend-series';
+        key.setAttribute('style', part.getAttribute('style') || '');
+        key.style.flex = 'none';
+        value.className = 'rrze-msm-trend-tooltip-value';
+        value.textContent = (part.getAttribute('data-rrze-msm-tip-value') || '') + ' (' + (part.getAttribute('data-rrze-msm-tip-share') || '') + ')';
+        name.className = 'rrze-msm-trend-tooltip-name';
+        name.textContent = part.getAttribute('data-rrze-msm-tip-name') || '';
+        row.appendChild(key);
+        row.appendChild(value);
+        row.appendChild(name);
+        tip.appendChild(title);
+        tip.appendChild(row);
+        tip.hidden = false;
+        left = partBox.left - chartBox.left + partBox.width / 2 - tip.offsetWidth / 2;
+        tip.style.left = Math.max(0, Math.min(left, chart.clientWidth - tip.offsetWidth)) + 'px';
+        tip.style.top = Math.max(0, partBox.top - chartBox.top - tip.offsetHeight - 6) + 'px';
+    }
+
+    function hideTip() {
+        tip.hidden = true;
+    }
+
+    for (i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', function onToggle(event) {
+            setView(event.currentTarget.getAttribute('data-rrze-msm-stacked-view'));
+        });
+    }
+
+    for (i = 0; i < parts.length; i++) {
+        parts[i].addEventListener('pointerenter', showTip);
+        parts[i].addEventListener('pointerleave', hideTip);
+        parts[i].addEventListener('focus', showTip);
+        parts[i].addEventListener('blur', hideTip);
+    }
+
+    chart.addEventListener('keydown', function onKey(event) {
+        if (event.key === 'Escape') {
+            hideTip();
+        }
+    });
+
+    if (actions) {
+        actions.hidden = false;
+    }
+
+    fitValues();
+
+    if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(fitValues).observe(plot);
+    }
+}
+
 function initTrendCharts() {
     var charts = document.querySelectorAll('.rrze-msm-trend-chart');
     var redraws = [];
@@ -3867,6 +3995,7 @@ function initRrzeMultisiteManager() {
     initSiteTables();
     initTrendCharts();
     initPieCharts();
+    initStackedCharts();
     restoreSiteTableAnchorFocus();
     initModeToggle();
     initSiteSearch();

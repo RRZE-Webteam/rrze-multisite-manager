@@ -41,6 +41,7 @@ body.rrze-msm-mode-dark {
     --rrze-msm-pie-size-max: 18rem; /* pie chart diameter in wide widgets */
     --rrze-msm-pie-legend-max: 30rem; /* widest legend next to a pie chart, so it does not stretch over a 100 % widget */
     --rrze-msm-ranked-bar-height: 1rem; /* bar thickness of ranked bars (design system ds-bars__bar, at most rrze-dv-bar-max 1.5rem) */
+    --rrze-msm-stacked-bar-height: 1.5rem; /* stacked bars (design system StackedBarChart, rrze-dv-bar-max): room for values in segments */
     --rrze-msm-ranked-bar-value-room: 4.5rem; /* room for the value at the end of the longest bar (design system ds-bars__bar) */
 }
 

@@ -127,10 +127,12 @@ class WidgetMarkup {
     }
 
     /**
-     * Segmented bars (design system SegmentedBar) with legend, same markup as
-     * the template segmented-sites-widget. Row: label, url (optional), share
-     * of the largest row (0–1), value_label, aria_label, parts with value,
-     * color, color_dark and title. Legend: label, color, color_dark.
+     * Segmented bars (design system SegmentedBar) with legend, kept for the
+     * extension interface (Api::renderSegmentedBars()); the MSM itself uses
+     * Presentation\StackedBarChart since 1.4.26-4. Row: label, url
+     * (optional), share of the largest row (0–1), value_label, aria_label,
+     * parts with value, color, color_dark and title. Legend: label, color,
+     * color_dark.
      */
     public static function segmentedBars(array $rows, array $legend, string $label): string {
         $html = '';

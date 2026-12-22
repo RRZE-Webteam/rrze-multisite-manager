@@ -114,6 +114,18 @@ function esc_attr($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES);
 }
 
+function esc_html__($text, $domain = 'default') {
+    return esc_html($text);
+}
+
+function _nx($single, $plural, $number, $context, $domain = 'default') {
+    return (int)$number === 1 ? $single : $plural;
+}
+
+function _x($text, $context, $domain = 'default') {
+    return $text;
+}
+
 function esc_attr__($text, $domain = 'default') {
     return esc_attr($text);
 }
@@ -470,6 +482,23 @@ foreach ($statusColors as $statusColor) {
     $hexColors += preg_match('/^#[0-9a-f]{6}$/i', (string)$statusColor);
 }
 check(array_keys($statusColors) === array_keys(Config::EXTENSION_STATUS_KEY_CLASSES) && $hexColors === count($statusColors), 'Api::getSiteStatusColors() gives a hex colour for every state.');
+// Stacked bars (1.7.0).
+$stackedSeries = [['key' => 'a', 'label' => 'Uploads <i>', 'color' => '#4394e5', 'color_dark' => '#4394e5'], ['key' => 'b', 'label' => 'Database', 'color' => '#f0f0f0', 'color_dark' => 'red;x']];
+$stackedRows = [
+    ['label' => 'Net <b>', 'url' => 'https://a.example/', 'total' => 100, 'total_label' => '100 GB', 'values' => ['a' => ['value' => 95, 'label' => '95 GB'], 'b' => ['value' => 5, 'label' => '5 GB']]],
+    ['label' => 'Small', 'total' => 50, 'total_label' => '50 GB', 'values' => ['a' => ['value' => 50, 'label' => '50 GB'], 'b' => ['value' => null, 'label' => '']]],
+];
+$stacked = (new Api($config))->renderStackedBars($stackedRows, $stackedSeries, 'Storage');
+check(str_contains($stacked, 'class="rrze-msm-stacked-chart"') && str_contains($stacked, 'data-rrze-msm-stacked-view="table"') && str_contains($stacked, '<div class="rrze-msm-trend-chart-table rrze-msm-stacked-table" hidden>'), 'Stacked bars: chart, toggle and table hidden behind the toggle.');
+check(substr_count($stacked, 'class="rrze-msm-stacked-part ') === 3 && substr_count($stacked, 'tabindex="0"') === 3 && str_contains($stacked, 'aria-label="Uploads &lt;i&gt;: 95 GB (95 %)"') && str_contains($stacked, 'data-rrze-msm-tip-share="5 %"'), 'Stacked bars: every known part a focusable segment with part, value and share; unknown parts not drawn.');
+check(substr_count($stacked, 'rrze-msm-stacked-part-value') === 2 && str_contains($stacked, '>95 GB</span>') && !str_contains($stacked, '>5 GB</span>'), 'Stacked bars: values only in segments that are wide enough.');
+check(str_contains($stacked, '--rrze-msm-bar-share:0.5') && str_contains($stacked, '<a href="https://a.example/">Net &lt;b&gt;</a>') && str_contains($stacked, '<td class="rrze-msm-col-numeric">–</td>') && !str_contains($stacked, '<b>') && !str_contains($stacked, 'red;x'), 'Stacked bars: length relative to the largest row, link, "–" for unknown values, everything escaped, only hex colours.');
+check(\RRZE\MultisiteManager\Presentation\StackedBarChart::textColor('#4394e5') === '#1e1e1e' && \RRZE\MultisiteManager\Presentation\StackedBarChart::textColor('#1d4ed8') === '#ffffff' && \RRZE\MultisiteManager\Presentation\StackedBarChart::textColor('#f0f0f0') === '#1e1e1e', 'Stacked bars: text colour with the higher contrast.');
+check((new Api($config))->renderStackedBars([], $stackedSeries, 'x') === '' && str_contains((string)file_get_contents($root . '/doc/extension-api.md'), '`renderStackedBars(array $rows, array $series, string $label): string`'), 'Stacked bars: empty without rows, documented.');
+$stackedScript = (string)file_get_contents($root . '/src/js/rrze-multisite-manager.js');
+check(str_contains($stackedScript, 'function initStackedCharts()') && str_contains($stackedScript, "addEventListener('focus', showTip)") && str_contains($stackedScript, "event.key === 'Escape'"), 'Stacked bars: script with tooltip on focus, closable with Escape.');
+$storageColors = (new Api($config))->getStorageColors();
+check(array_keys($storageColors) === ['filesystem', 'database'] && preg_match('/^#[0-9a-f]{6}$/i', $storageColors['database']['dark']) === 1 && str_contains($extensionDoc, '`getStorageColors(): array`'), 'Api::getStorageColors() gives light and dark colours of file system and database, documented.');
 $extensionDoc = (string)file_get_contents($root . '/doc/extension-api.md');
 check(str_contains($extensionDoc, '`renderSegmentedBars(array $rows, array $legend, string $label): string`') && str_contains($extensionDoc, '### Segmented bars'), 'renderSegmentedBars() is documented.');
 foreach (Config::EXTENSION_STATUS_KEY_CLASSES as $statusClass) {
@@ -490,5 +519,28 @@ check(substr_count($dashboard, 'Extension\\Registry::registerPages(') === 2, 'Th
 check(str_contains($processActivity, 'Registry::addProcesses($activity);'), 'The monitoring must show extension processes.');
 check(str_contains($settings, "add_action('admin_post_' . Extension\\SettingsTabHandler::SAVE_ACTION") && str_contains($settings, 'foreach (Extension\\Registry::getSettingsTabs() as $slug => $tab) {') && str_contains($settings, '->render($extensionTabs[$currentTab]);') && str_contains($settings, '!isset(Extension\\Registry::getSettingsTabs()[$tab])'), 'The settings page must list, show and save extension tabs.');
 check(is_file($root . '/doc/extension-api.md'), 'The interface must be documented in doc/extension-api.md.');
+
+// Ring chart of the MSM widgets (1.8.0).
+$pie = (new Api($config))->renderPieChart([['label' => 'Active <b>', 'value' => 3, 'status_key' => 'active_public'], ['label' => 'Archived', 'value' => 1, 'status_key' => 'archived'], ['label' => 'Empty', 'value' => 0, 'status_key' => 'deleted']], 'Nothing', true);
+check(str_contains($pie, 'rrze-msm-pie-donut') && substr_count($pie, 'class="rrze-msm-pie-slice ') === 2 && str_contains($pie, 'Active &lt;b&gt;') && !str_contains($pie, '<b>') && !str_contains($pie, 'Empty'), 'Ring chart: one slice per value above 0, labels escaped.');
+check(str_contains($pie, '--rrze-msm-series:' . $config->getSiteStatusColor('active_public')) && str_contains($pie, '75 %') && str_contains($pie, '4 websites'), 'Ring chart: colour of the website state, share, total as websites.');
+$categoryPie = (new Api($config))->renderPieChart([['label' => 'A', 'value' => 2, 'accent' => 'category'], ['label' => 'B', 'value' => 2, 'accent' => 'category']], 'Nothing');
+check(substr_count($categoryPie, 'class="rrze-msm-pie-slice ') === 2 && !str_contains($categoryPie, 'websites') && str_contains($categoryPie, '50 %'), 'Ring chart: category colours, plain numbers without website counts.');
+check(str_contains((new Api($config))->renderPieChart([['label' => 'A', 'value' => 0]], 'Nothing <i>'), 'Nothing &lt;i&gt;') && str_contains((string)file_get_contents($root . '/doc/extension-api.md'), '`renderPieChart(array $items, string $emptyMessage, bool $websiteCounts = false): string`'), 'Ring chart: notice without values, documented.');
+
+// Table with filter, rows per page and pagination (1.9.0).
+$GLOBALS['test_options'][$config->getOptionName()] = ['dashboard_activity_site_limit' => 25];
+$filterTable = (new Api($config))->renderFilterTable(['Name', 'Local', 'Partner <b>'], [['name' => 'Akismet', 'cells' => ['Akismet', '5.3', '']], ['name' => 'Ünicode <i>', 'cells' => ['Ünicode <i>', '', '1.0']]], ['table_id' => 'msm-network-plugins', 'filter_label' => 'Filter plugins:', 'filter_placeholder' => 'Search by plugin name']);
+check(str_contains($filterTable, 'class="rrze-msm-site-table-wrap rrze-msm-server-sorted rrze-msm-extension-table" data-table-id="msm-network-plugins" data-default-per-page="25"') && str_contains($filterTable, 'class="rrze-msm-site-table-search" id="rrze-msm-filter-msm-network-plugins" placeholder="Search by plugin name"') && str_contains($filterTable, '<label for="rrze-msm-filter-msm-network-plugins">Filter plugins:</label>'), 'Filter table: markup of the MSM tables, filter field with label, default rows from the setting.');
+check(str_contains($filterTable, '<option value="25" selected="selected">Default (25)</option><option value="10">10</option><option value="30">30</option><option value="50">50</option><option value="100">100</option>') && str_contains($filterTable, 'rrze-msm-site-table-pagination'), 'Filter table: "Show:" with the default first, then the MSM steps; pagination below.');
+check(str_contains($filterTable, '<th scope="col">Partner &lt;b&gt;</th>') && str_contains($filterTable, '<tr data-sort-name="ünicode &lt;i&gt;"><th scope="row">Ünicode &lt;i&gt;</th><td></td><td>1.0</td></tr>') && !str_contains($filterTable, '<i>') && !str_contains($filterTable, '<b>'), 'Filter table: first cell as row header, filter text in lower case, everything escaped.');
+$GLOBALS['test_options'][$config->getOptionName()] = ['dashboard_activity_site_limit' => 10];
+check(substr_count((new Api($config))->renderFilterTable(['Name'], [['name' => 'a', 'cells' => ['a']]]), '<option ') === 4 && (new Api($config))->renderFilterTable(['Name'], []) === '' && str_contains((string)file_get_contents($root . '/doc/extension-api.md'), '`renderFilterTable(array $columns, array $rows, array $args = []): string`'), 'Filter table: default 10 not listed twice, empty without rows, documented.');
+
+// Links to plugin and theme details (1.10.0).
+check((new Api($config))->getPluginDetailsUrl('akismet/akismet.php') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-plugin-details&plugin=akismet%2Fakismet.php' && (new Api($config))->getThemeDetailsUrl('fau') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-theme-details&theme=fau', 'Detail addresses of plugin and theme pages of the MSM.');
+$linkedTable = (new Api($config))->renderFilterTable(['Name'], [['name' => 'A', 'cells' => ['A <b>'], 'url' => 'https://example.test/x?a=1&b=2'], ['name' => 'B', 'cells' => ['B'], 'url' => 'javascript:alert(1)'], ['name' => 'C', 'cells' => ['C']]]);
+check(str_contains($linkedTable, '<th scope="row"><a href="https://example.test/x?a=1&b=2">A &lt;b&gt;</a></th>') && str_contains($linkedTable, '<th scope="row">B</th>') && str_contains($linkedTable, '<th scope="row">C</th>') && !str_contains($linkedTable, 'javascript'), 'Filter table: first cell linked with an http(s) address only.');
+check((new Api($config))->isCompatible('1.9.0') && (new Api($config))->isCompatible('1.10.0') && !(new Api($config))->isCompatible('1.11.0'), 'Version 1.10.0 is newer than 1.9.0 (numeric comparison).');
 
 echo "PASS: extension interface " . Api::VERSION . " provides its documented extension points\n";

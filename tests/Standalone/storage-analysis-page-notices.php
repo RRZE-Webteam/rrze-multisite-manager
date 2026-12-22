@@ -33,13 +33,15 @@ check(str_contains($updating, 'The analysis results are currently being updated.
 $firstRun = renderStoragePage(false, false, 'metadata', [], ['media_metadata_analysis' => ['status' => 'running', 'counts' => ['images' => 1], 'results' => []]]);
 check(str_contains($firstRun, 'The analysis results are currently being updated.') && !str_contains($firstRun, '<table'), 'Without earlier results a running check shows only the notice.');
 
-// Media library by type: segmented bars after the reference check, plain bars for analyses without split.
+// Media library by type: stacked bars after the reference check, plain bars for analyses without split.
 $split = renderStorageVariant(true, '', [], ['unused_attachment_media_types' => ['images' => ['count' => 2, 'bytes' => 300000], 'documents' => ['count' => 1, 'bytes' => 90000]], 'unregistered_image_size_variant_count' => 4, 'unregistered_image_size_variant_total_bytes' => 100000]);
-check(substr_count($split, 'rrze-msm-segmented-bar') === 2 && str_contains($split, 'title="Image sizes no longer used: 100000 B"') && str_contains($split, 'title="Media library files without detected use: 300000 B"') && str_contains($split, 'title="In use: 500000 B"'), 'The image bar must be split into unused sizes, unclear use and other files.');
-check(str_contains($split, 'title="Media library files without detected use: 50000 B"') && !str_contains($split, 'title="In use: 0 B"'), 'A flagged part must never exceed its bar.');
+check(substr_count($split, 'class="rrze-msm-stacked-bar"') === 2 && str_contains($split, 'aria-label="Image sizes no longer used: 100000 B (11 %)"') && str_contains($split, 'aria-label="Media library files without detected use: 300000 B (33 %)"') && str_contains($split, 'aria-label="In use: 500000 B (56 %)"'), 'The image bar must be split into unused sizes, unclear use and other files, each with size and share.');
+check(str_contains($split, 'aria-label="Media library files without detected use: 50000 B (100 %)"') && !str_contains($split, 'aria-label="In use: 0 B'), 'A flagged part must never exceed its bar; a part of 0 has no segment.');
+check(str_contains($split, 'data-rrze-msm-stacked-view="table"') && str_contains($split, '<td class="rrze-msm-col-numeric">0 B</td>') && !str_contains($split, 'rrze-msm-segmented-bar'), 'Stacked bars with table toggle; the table shows parts of 0.');
 $listFile = ['path' => 'a.pdf', 'size_bytes' => 20000, 'mime_type' => 'application/pdf'];
-check(str_contains(renderStorageVariant(true, '', [], ['unused_attachment_file_count' => 1, 'unused_attachment_files' => [$listFile]]), 'title="Media library files without detected use: 20000 B"'), 'A complete stored list must provide the split for older analyses.');
-check(!str_contains(renderStorageVariant(true, '', [], ['unused_attachment_file_count' => 2, 'unused_attachment_files' => [$listFile], 'unregistered_image_size_variant_total_bytes' => 100000]), 'rrze-msm-segmented-bar'), 'Analyses with a truncated list and without split keep the plain bars.');
+check(str_contains(renderStorageVariant(true, '', [], ['unused_attachment_file_count' => 1, 'unused_attachment_files' => [$listFile]]), 'aria-label="Media library files without detected use: 20000 B (40 %)"'), 'A complete stored list must provide the split for older analyses.');
+check(!str_contains(renderStorageVariant(true, '', [], ['unused_attachment_file_count' => 1, 'unused_attachment_files' => [$listFile]]), 'Image sizes no longer used'), 'No legend entry or column for a part that no bar has.');
+check(!str_contains(renderStorageVariant(true, '', [], ['unused_attachment_file_count' => 2, 'unused_attachment_files' => [$listFile], 'unregistered_image_size_variant_total_bytes' => 100000]), 'rrze-msm-stacked-bar'), 'Analyses with a truncated list and without split keep the plain bars.');
 
 // "Last analysis" is stored in UTC and must be converted, independent of the PHP time zone.
 $timezone = date_default_timezone_get();

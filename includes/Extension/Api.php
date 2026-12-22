@@ -3,8 +3,11 @@
 namespace RRZE\MultisiteManager\Extension;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\Presentation\FilterTable;
+use RRZE\MultisiteManager\Presentation\StackedBarChart;
 use RRZE\MultisiteManager\Support\WidgetMarkup;
 use RRZE\MultisiteManager\Support\AtomicLock;
+use RRZE\MultisiteManager\Widgets\PieChartRenderer;
 
 defined('ABSPATH') || exit;
 
@@ -49,6 +52,31 @@ final class Api {
     }
 
     /**
+     * Address of the MSM page "Plugin details" of a plugin installed here
+     * (plugin file relative to the plugin folder, e.g. "akismet/akismet.php";
+     * since 1.10.0). Not escaped. Only for plugins of this network: the page
+     * reads the local plugin.
+     */
+    public function getPluginDetailsUrl(string $pluginFile): string {
+        return add_query_arg([
+            'page' => (string)($this->config->getMenuSettings()['plugin_details_slug'] ?? 'rrze-multisite-manager-plugin-details'),
+            'plugin' => $pluginFile,
+        ], admin_url('admin.php'));
+    }
+
+    /**
+     * Address of the MSM page "Theme details" of a theme installed here (by
+     * stylesheet; since 1.10.0). Not escaped. Only for themes of this
+     * network.
+     */
+    public function getThemeDetailsUrl(string $stylesheet): string {
+        return add_query_arg([
+            'page' => (string)($this->config->getMenuSettings()['theme_details_slug'] ?? 'rrze-multisite-manager-theme-details'),
+            'theme' => $stylesheet,
+        ], admin_url('admin.php'));
+    }
+
+    /**
      * Address of an extension settings tab on the MSM settings page,
      * optionally of one of its sections (since 1.1.0). Not escaped.
      */
@@ -85,6 +113,16 @@ final class Api {
     }
 
     /**
+     * Colours of file system and database as in the MSM widget "Storage
+     * development" (since 1.6.0): key => ['light' => hex, 'dark' => hex].
+     *
+     * @return array<string, array{light: string, dark: string}>
+     */
+    public function getStorageColors(): array {
+        return Config::METRICS_HISTORY_CHART_COLORS['storage'];
+    }
+
+    /**
      * Segmented bars of the design system (SegmentedBar) with legend, the
      * markup of the MSM widget "Websites with the most content" (since
      * 1.5.0). Rows: label, url (optional), share (0–1, length relative to
@@ -94,6 +132,51 @@ final class Api {
      */
     public function renderSegmentedBars(array $rows, array $legend, string $label): string {
         return WidgetMarkup::segmentedBars($rows, $legend, $label);
+    }
+
+    /**
+     * Stacked bars of the design system (StackedBarChart, since 1.7.0):
+     * several wholes split into parts, with legend, tooltip per segment
+     * (part, value, share; hover and keyboard focus), values in segments
+     * where they fit, sum at the end and the toggle "Chart / Table".
+     * Series: key, label, color, color_dark (hex). Rows in the order to
+     * show: label, url (optional), total (number for the length),
+     * total_label, values (series key => value (int or null) and label).
+     * All values are escaped here; "" without series or rows.
+     */
+    public function renderStackedBars(array $rows, array $series, string $label): string {
+        return (new StackedBarChart())->render($series, $rows, $label);
+    }
+
+    /**
+     * Ring chart of the MSM widgets "Theme usage" and "Status distribution"
+     * with legend (value and share) and total in the centre (since 1.8.0).
+     * Items in the order to show: label, value (int; slices of 0 are left
+     * out) and the colour, one of: status_key (website state, colour of
+     * Api::getSiteStatusColors()), accent "category" (next colour of the
+     * category scale of the design system; categories beyond it join
+     * "Other") or color/color_dark (hex). $websiteCounts: values are
+     * numbers of websites. All values are escaped here; without values a
+     * notice with $emptyMessage.
+     */
+    public function renderPieChart(array $items, string $emptyMessage, bool $websiteCounts = false): string {
+        return (new PieChartRenderer($this->config))->renderChart($items, $emptyMessage, $websiteCounts);
+    }
+
+    /**
+     * Table of the MSM widget "Plugin overview" (since 1.9.0): filter by
+     * name, selection of the rows per page ("Show:", default from the
+     * setting "Default number of rows in output tables") and pagination,
+     * done by the MSM script in the browser; without script all rows.
+     * $columns: header labels, the first column holds the name. $rows in
+     * the order to show: name (text the filter searches), cells (plain
+     * text, one per column; the first is the row header), url (optional,
+     * since 1.10.0: link of the first cell). $args: table_id
+     * (unique on the page), filter_label, filter_placeholder. All values
+     * are escaped here; "" without columns or rows.
+     */
+    public function renderFilterTable(array $columns, array $rows, array $args = []): string {
+        return (new FilterTable($this->config))->render($columns, $rows, $args);
     }
 
     /** Logger that marks every entry with the given plugin slug. */
