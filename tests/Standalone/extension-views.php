@@ -95,7 +95,7 @@ $own = [
 $GLOBALS['test_options'][$option] = $own;
 $views = new Views();
 
-check(Api::VERSION === '1.3.0' && (new Api((new ReflectionClass(Config::class))->newInstanceWithoutConstructor()))->getViews() instanceof Views, 'Interface 1.3.0 gives Views through Api::getViews().');
+check(version_compare(Api::VERSION, '1.3.0', '>=') && (new Api((new ReflectionClass(Config::class))->newInstanceWithoutConstructor()))->getViews() instanceof Views, 'Interface 1.3.0 gives Views through Api::getViews().');
 $export = $views->export();
 check(array_keys($export) === ['default', 'msm-network', 'mine'] && $export['mine'] === ['label' => 'Mine here', 'system' => false, 'extension' => false, 'widgets' => ['plugin_usage'], 'widths' => []], 'export(): saved views, label as text.');
 check($export['msm-network']['extension'] === true && !isset($export['msm-network']['known_widgets']), 'export(): views of subplugins marked, internal fields left out.');

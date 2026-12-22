@@ -5,6 +5,7 @@ namespace RRZE\MultisiteManager\Extension;
 use RRZE\MultisiteManager\Config;
 use RRZE\MultisiteManager\LoggingService;
 use RRZE\MultisiteManager\Metrics\DashboardMetricsHistoryStore;
+use RRZE\MultisiteManager\MetricsService;
 use RRZE\MultisiteManager\Metrics\PluginThemeUsageMetricsService;
 
 defined('ABSPATH') || exit;
@@ -18,6 +19,9 @@ defined('ABSPATH') || exit;
  */
 final class Inventory {
     private Config $config;
+    // Dashboard figures of this request (getDashboardFigures()).
+    private static bool $figuresRead = false;
+    private static ?array $figures = null;
 
     public function __construct(Config $config) {
         $this->config = $config;
@@ -103,8 +107,89 @@ final class Inventory {
         return $this->getUsageService()->getThemeSiteIds($stylesheet);
     }
 
+    /**
+     * Key figures and website states as the widgets "Key figures" and
+     * "Status der Websites" show them (since 1.4.0): the data of the last
+     * dashboard run, updated from the current snapshots and website flags
+     * like on the dashboard (MetricsService::getDashboardData(); read once
+     * per request). null before the first complete run. Keys: sites_total, sites_active, users_total, super_admins, plugins_total,
+     * plugins_network_active, themes_total, themes_network_enabled,
+     * storage_used_bytes, storage_volume_bytes, storage_capacity_bytes
+     * (int or null), site_status and operational_status (state key =>
+     * number of websites, keys of Config::EXTENSION_STATUS_KEY_CLASSES).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getDashboardFigures(): ?array {
+        $data = [];
+
+        if (self::$figuresRead) {
+            return self::$figures;
+        }
+
+        try {
+            $data = (array)(new MetricsService(null, $this->config))->getDashboardData();
+        } catch (\Throwable $error) {
+            LoggingService::error('RRZE-MSM: Extension inventory could not read the dashboard figures', ['message' => $error->getMessage()]);
+            return null;
+        }
+
+        self::$figuresRead = true;
+        self::$figures = is_array($data['summary'] ?? null) && $data['summary'] !== [] ? $this->normalizeFigures($data) : null;
+
+        return self::$figures;
+    }
+
     private function getUsageService(): PluginThemeUsageMetricsService {
         return new PluginThemeUsageMetricsService(null, $this->config);
+    }
+
+    /** @return array<string, mixed> */
+    private function normalizeFigures(array $data): array {
+        $summary = (array)$data['summary'];
+        $storage = is_array($data['network_storage_usage'] ?? null) ? $data['network_storage_usage'] : [];
+
+        return [
+            'sites_total' => self::count($summary, 'total_sites'),
+            'sites_active' => self::count($summary, 'active_sites'),
+            'users_total' => self::count($summary, 'total_users'),
+            'super_admins' => self::count($summary, 'super_admins'),
+            'plugins_total' => self::count($summary, 'total_plugins'),
+            'plugins_network_active' => self::count($summary, 'network_active_plugins'),
+            'themes_total' => self::count($summary, 'total_themes'),
+            'themes_network_enabled' => self::count($summary, 'network_enabled_themes'),
+            'storage_used_bytes' => self::count($storage, 'total_used_bytes'),
+            'storage_volume_bytes' => self::count($storage, 'volume_total_bytes'),
+            'storage_capacity_bytes' => self::count($storage, 'capacity_bytes'),
+            'site_status' => self::distribution((array)($data['status_distribution'] ?? []), ['active_public', 'active_private', 'archived', 'blocked', 'deleted']),
+            'operational_status' => self::distribution((array)($data['operational_status_distribution'] ?? []), ['automatic', 'technically_reachable', 'provisioning', 'dns_missing', 'technically_unreachable', 'out_of_service']),
+        ];
+    }
+
+    private static function count(array $values, string $key): ?int {
+        return is_numeric($values[$key] ?? null) ? max(0, (int)$values[$key]) : null;
+    }
+
+    /**
+     * Number of websites per state key; every key of $keys is present
+     * (0 if missing).
+     *
+     * @return array<string, int>
+     */
+    private static function distribution(array $rows, array $keys): array {
+        $counts = array_fill_keys($keys, 0);
+        $row = null;
+        $key = '';
+
+        foreach ($rows as $row) {
+            $key = is_array($row) ? (string)($row['status_key'] ?? '') : '';
+
+            if (isset($counts[$key])) {
+                $counts[$key] = max(0, (int)($row['value'] ?? 0));
+            }
+        }
+
+        return $counts;
     }
 
     /** @return array<string, int|string|null> */

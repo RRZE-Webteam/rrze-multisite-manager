@@ -3,6 +3,7 @@
 namespace RRZE\MultisiteManager\Extension;
 
 use RRZE\MultisiteManager\Config;
+use RRZE\MultisiteManager\Support\WidgetMarkup;
 use RRZE\MultisiteManager\Support\AtomicLock;
 
 defined('ABSPATH') || exit;
@@ -53,6 +54,46 @@ final class Api {
      */
     public function getSettingsTabUrl(string $tab, string $section = ''): string {
         return SettingsTabHandler::url((string)($this->config->getMenuSettings()['settings_slug'] ?? 'rrze-multisite-manager-settings'), $tab, $section);
+    }
+
+    /**
+     * CSS class of the colour key per website state for stat tiles
+     * (since 1.4.0): state key => class, keys as in
+     * Inventory::getDashboardFigures().
+     *
+     * @return array<string, string>
+     */
+    public function getStatusKeyClasses(): array {
+        return Config::EXTENSION_STATUS_KEY_CLASSES;
+    }
+
+    /**
+     * Colour of every website state as the MSM widgets use it (since
+     * 1.5.0): state key => hex colour, keys of getStatusKeyClasses().
+     *
+     * @return array<string, string>
+     */
+    public function getSiteStatusColors(): array {
+        $colors = [];
+        $key = '';
+
+        foreach (array_keys(Config::EXTENSION_STATUS_KEY_CLASSES) as $key) {
+            $colors[$key] = $this->config->getSiteStatusColor($key);
+        }
+
+        return $colors;
+    }
+
+    /**
+     * Segmented bars of the design system (SegmentedBar) with legend, the
+     * markup of the MSM widget "Websites with the most content" (since
+     * 1.5.0). Rows: label, url (optional), share (0–1, length relative to
+     * the longest row), value_label, aria_label (text alternative of the
+     * bar), parts (value, color, color_dark, title). Legend: label, color,
+     * color_dark. All values are escaped here; "" without rows.
+     */
+    public function renderSegmentedBars(array $rows, array $legend, string $label): string {
+        return WidgetMarkup::segmentedBars($rows, $legend, $label);
     }
 
     /** Logger that marks every entry with the given plugin slug. */

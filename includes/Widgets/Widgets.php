@@ -304,21 +304,7 @@ abstract class Widgets {
     }
 
     protected function getSiteStatusCssClass(string $status): string {
-        $classes = [
-            'active_public' => 'rrze-msm-status-active',
-            'active_private' => 'rrze-msm-status-active-nobots',
-            'archived' => 'rrze-msm-status-archive',
-            'blocked' => 'rrze-msm-status-blocked',
-            'deleted' => 'rrze-msm-status-deleted',
-            'automatic' => 'rrze-msm-status-automatic',
-            'technically_reachable' => 'rrze-msm-status-reachable',
-            'provisioning' => 'rrze-msm-status-provisioning',
-            'dns_missing' => 'rrze-msm-status-dns-missing',
-            'technically_unreachable' => 'rrze-msm-status-unreachable',
-            'out_of_service' => 'rrze-msm-status-out-of-service',
-        ];
-
-        return $classes[$status] ?? 'rrze-msm-status-automatic';
+        return Config::EXTENSION_STATUS_KEY_CLASSES[$status] ?? 'rrze-msm-status-automatic';
     }
 
     protected function getSiteRowStatusClass(array $site, bool $useOperationalStatus = false): string {

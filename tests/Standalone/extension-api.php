@@ -15,7 +15,9 @@
  * - processes from "rrze_msm_extension_processes" in the monitoring;
  * - Logger marks every entry with the plugin and follows the MSM options;
  * - lock keys are checked and separated from MSM locks;
- * - Inventory passes on only the documented website fields.
+ * - Inventory passes on only the documented website fields, and the key
+ *   figures and website states of the dashboard cache (1.4.0);
+ * - stat tile and status key classes are styled and documented (1.4.0).
  * Run: php tests/Standalone/extension-api.php
  */
 declare(strict_types=1);
@@ -61,6 +63,15 @@ function do_action($hook, ...$args) {
     $GLOBALS['test_actions'][] = [$hook, $args];
 }
 
+function number_format_i18n($number, $decimals = 0) {
+    return number_format((float)$number, (int)$decimals, ',', '.');
+}
+
+function sanitize_html_class($class, $fallback = '') {
+    $class = (string)preg_replace('/[^A-Za-z0-9_-]/', '', (string)$class);
+    return $class !== '' ? $class : $fallback;
+}
+
 function get_site_option($name, $default = false) {
     return $GLOBALS['test_options'][$name] ?? $default;
 }
@@ -101,6 +112,10 @@ function esc_url($url) {
 
 function esc_attr($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES);
+}
+
+function esc_attr__($text, $domain = 'default') {
+    return esc_attr($text);
 }
 
 function esc_html($text) {
@@ -429,6 +444,40 @@ $normalize = new ReflectionMethod(Inventory::class, 'normalizeSite');
 $site = $normalize->invoke(new Inventory($config), 7, ['site_status' => 'active', 'media_bytes' => '1024', 'space_used_bytes' => null, 'websites_total' => 5, 'secret' => 'x']);
 check(array_keys($site) === array_merge(['site_id'], Config::EXTENSION_SITE_FIELDS), 'Website rows contain exactly site_id and Config::EXTENSION_SITE_FIELDS.');
 check($site['site_id'] === 7 && $site['media_bytes'] === 1024 && $site['space_used_bytes'] === null && $site['site_status'] === 'active', 'Sizes are integers, unmeasured values stay null.');
+
+// Key figures and website states (1.4.0).
+$normalizeFigures = new ReflectionMethod(Inventory::class, 'normalizeFigures');
+$figures = $normalizeFigures->invoke(new Inventory($config), [
+    'summary' => ['total_sites' => 100, 'active_sites' => 92, 'total_users' => '250', 'super_admins' => 3, 'total_plugins' => 80, 'network_active_plugins' => 12, 'total_themes' => 9, 'network_enabled_themes' => 4, 'secret' => 'x'],
+    'status_distribution' => [['status_key' => 'active_public', 'value' => 90], ['status_key' => 'blocked', 'value' => 2], ['status_key' => 'unknown', 'value' => 5], 'junk'],
+    'operational_status_distribution' => [['status_key' => 'technically_reachable', 'value' => 80], ['status_key' => 'dns_missing', 'value' => -4]],
+    'network_storage_usage' => ['total_used_bytes' => 5000, 'volume_total_bytes' => null, 'capacity_bytes' => 90000],
+]);
+check(array_keys($figures) === ['sites_total', 'sites_active', 'users_total', 'super_admins', 'plugins_total', 'plugins_network_active', 'themes_total', 'themes_network_enabled', 'storage_used_bytes', 'storage_volume_bytes', 'storage_capacity_bytes', 'site_status', 'operational_status'], 'Dashboard figures contain exactly the documented keys.');
+check($figures['users_total'] === 250 && $figures['super_admins'] === 3 && $figures['themes_network_enabled'] === 4 && $figures['sites_active'] === 92 && $figures['storage_used_bytes'] === 5000 && $figures['storage_volume_bytes'] === null && $figures['storage_capacity_bytes'] === 90000, 'Key figures are integers, an unknown volume stays null.');
+check($figures['site_status'] === ['active_public' => 90, 'active_private' => 0, 'archived' => 0, 'blocked' => 2, 'deleted' => 0], 'Website states: every documented key, unknown keys dropped.');
+check(array_keys($figures['operational_status']) === ['automatic', 'technically_reachable', 'provisioning', 'dns_missing', 'technically_unreachable', 'out_of_service'] && $figures['operational_status']['technically_reachable'] === 80 && $figures['operational_status']['dns_missing'] === 0, 'Operational states: every documented key, negative values 0.');
+check(array_keys(array_merge($figures['site_status'], $figures['operational_status'])) === array_keys(Config::EXTENSION_STATUS_KEY_CLASSES), 'Every state key has a status key class.');
+check((new Api($config))->getStatusKeyClasses() === Config::EXTENSION_STATUS_KEY_CLASSES, 'Api::getStatusKeyClasses() gives the status key classes.');
+
+// Segmented bars and status colours (1.5.0).
+$bars = (new Api($config))->renderSegmentedBars([['label' => 'Net <b>', 'url' => 'https://a.example/', 'share' => 1, 'value_label' => '12', 'aria_label' => 'Net: 12', 'parts' => [['value' => 10, 'color' => '#43A047', 'color_dark' => '#43A047', 'title' => 'Active: 10']]]], [['label' => 'Active', 'color' => '#43A047', 'color_dark' => '#43A047']], 'Websites');
+check($bars === RRZE\MultisiteManager\Support\WidgetMarkup::segmentedBars([['label' => 'Net <b>', 'url' => 'https://a.example/', 'share' => 1, 'value_label' => '12', 'aria_label' => 'Net: 12', 'parts' => [['value' => 10, 'color' => '#43A047', 'color_dark' => '#43A047', 'title' => 'Active: 10']]]], [['label' => 'Active', 'color' => '#43A047', 'color_dark' => '#43A047']], 'Websites') && str_contains($bars, 'role="img" aria-label="Net: 12"') && !str_contains($bars, '<b>'), 'Api::renderSegmentedBars() draws the MSM markup, escaped, with a text alternative.');
+check((new Api($config))->renderSegmentedBars([], [], 'x') === '', 'Without rows there is no markup.');
+$statusColors = (new Api($config))->getSiteStatusColors();
+$hexColors = 0;
+foreach ($statusColors as $statusColor) {
+    $hexColors += preg_match('/^#[0-9a-f]{6}$/i', (string)$statusColor);
+}
+check(array_keys($statusColors) === array_keys(Config::EXTENSION_STATUS_KEY_CLASSES) && $hexColors === count($statusColors), 'Api::getSiteStatusColors() gives a hex colour for every state.');
+$extensionDoc = (string)file_get_contents($root . '/doc/extension-api.md');
+check(str_contains($extensionDoc, '`renderSegmentedBars(array $rows, array $legend, string $label): string`') && str_contains($extensionDoc, '### Segmented bars'), 'renderSegmentedBars() is documented.');
+foreach (Config::EXTENSION_STATUS_KEY_CLASSES as $statusClass) {
+    check(str_contains($scss, '.rrze-msm-stat-key.' . $statusClass . ' '), 'The status key class ' . $statusClass . ' must have styles.');
+    check(str_contains($extensionDoc, '`Config::EXTENSION_STATUS_KEY_CLASSES`'), 'The status key classes must be documented.');
+}
+$tiles = RRZE\MultisiteManager\Support\WidgetMarkup::statTiles([['label' => 'Sites', 'value' => 5, 'detail' => 'of which 4 active', 'key_class' => 'rrze-msm-status-active']]);
+check($tiles === '<ul class="rrze-msm-stat-tiles"><li class="rrze-msm-stat-tile"><span class="rrze-msm-stat-label"><span class="rrze-msm-stat-key rrze-msm-status-active" aria-hidden="true"></span>Sites</span><span class="rrze-msm-stat-value">5</span><span class="rrze-msm-stat-detail">of which 4 active</span></li></ul>', 'The stat tiles of the MSM use the documented markup.');
 
 // Wiring in the MSM.
 $main = (string)file_get_contents($root . '/includes/Main.php');

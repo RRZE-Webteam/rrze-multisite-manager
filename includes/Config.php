@@ -490,7 +490,12 @@ class Config {
     // 1.2.0: documented markup classes for widget content
     // (Config::EXTENSION_WIDGET_CLASSES).
     // 1.3.0: saved dashboard views as data (Extension\Views, Api::getViews()).
-    public const EXTENSION_API_VERSION = '1.3.0';
+    // 1.4.0: key figures and website states of the last dashboard run
+    // (Inventory::getDashboardFigures()), documented stat tile classes and
+    // status key classes (Config::EXTENSION_STATUS_KEY_CLASSES).
+    // 1.5.0: segmented bars drawn by the MSM (Api::renderSegmentedBars())
+    // and the colours of the website states (Api::getSiteStatusColors()).
+    public const EXTENSION_API_VERSION = '1.5.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
@@ -536,6 +541,29 @@ class Config {
         'rrze-msm-notice-actions',
         'rrze-msm-table',
         'rrze-msm-widget-footnote',
+        'rrze-msm-stat-tiles',
+        'rrze-msm-stat-tile',
+        'rrze-msm-stat-label',
+        'rrze-msm-stat-key',
+        'rrze-msm-stat-value',
+        'rrze-msm-stat-detail',
+    ];
+    // Colour key of a website state in a stat tile (Widgets::
+    // getSiteStatusCssClass(); since interface 1.4.0 also for extension
+    // widgets, together with rrze-msm-stat-key): state key => CSS class.
+    // Keys as in Inventory::getDashboardFigures().
+    public const EXTENSION_STATUS_KEY_CLASSES = [
+        'active_public' => 'rrze-msm-status-active',
+        'active_private' => 'rrze-msm-status-active-nobots',
+        'archived' => 'rrze-msm-status-archive',
+        'blocked' => 'rrze-msm-status-blocked',
+        'deleted' => 'rrze-msm-status-deleted',
+        'automatic' => 'rrze-msm-status-automatic',
+        'technically_reachable' => 'rrze-msm-status-reachable',
+        'provisioning' => 'rrze-msm-status-provisioning',
+        'dns_missing' => 'rrze-msm-status-dns-missing',
+        'technically_unreachable' => 'rrze-msm-status-unreachable',
+        'out_of_service' => 'rrze-msm-status-out-of-service',
     ];
     // States of an extension process in the monitoring.
     public const EXTENSION_PROCESS_STATES = ['running', 'waiting'];

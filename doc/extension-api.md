@@ -27,6 +27,8 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 | 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
+| 1.5.0 | 1.4.25-2 | Segmented bars drawn by the MSM: `Api::renderSegmentedBars()`; colours of the website states: `Api::getSiteStatusColors()` |
+| 1.4.0 | 1.4.25-1 | Key figures and website states of the last dashboard run: `Inventory::getDashboardFigures()`; documented stat tile classes and status key classes (`Api::getStatusKeyClasses()`) |
 
 Changes to the interface are recorded in this table and in the workbooks of both repositories.
 
@@ -63,6 +65,9 @@ If the MSM is not active, the action never fires. Check `class_exists('RRZE\Mult
 | `getLogger(string $pluginSlug): Logger` | Logger that marks entries with the plugin |
 | `getInventory(): Inventory` | Read access to the inventory |
 | `getViews(): Views` | Saved dashboard views as data (since 1.3.0) |
+| `getStatusKeyClasses(): array` | Website state key => CSS class of its colour key in stat tiles (since 1.4.0) |
+| `getSiteStatusColors(): array` | Website state key => hex colour, as the MSM widgets use it (since 1.5.0) |
+| `renderSegmentedBars(array $rows, array $legend, string $label): string` | Segmented bars (design system *SegmentedBar*) with legend, as in the widget *Websites with the most content* (since 1.5.0); see [Segmented bars](#segmented-bars) |
 | `acquireWorker(int $siteId = 0): ?WorkerSlot` | Slot of the shared worker budget, `null` if all are busy |
 | `acquireLock(string $key): string` | Token of a network-wide lock, `""` if held or the key is invalid |
 | `releaseLock(string $key, string $token): bool` | Releases the lock |
@@ -105,8 +110,25 @@ Since 1.2.0 the MSM promises these classes for the content returned by `render()
 | Link of a notice | optional `<div class="rrze-msm-notice-actions"><a href="…">…</a></div>` after `rrze-msm-notice-content`, inside `rrze-msm-notice` |
 | Table | `<table class="widefat striped rrze-msm-table">` with `<thead>` and `<th scope="col">`; striped rows, MSM spacing |
 | Footnote or link below the content | `<p class="rrze-msm-widget-footnote">…</p>`; smaller, muted text |
+| Stat tiles (since 1.4.0) | `<ul class="rrze-msm-stat-tiles"><li class="rrze-msm-stat-tile"><span class="rrze-msm-stat-label">…</span><span class="rrze-msm-stat-value">…</span><span class="rrze-msm-stat-detail">…</span></li></ul>`, as the widgets *Key figures* and *Status der Websites*; the detail line is optional. Format numbers with `number_format_i18n()` |
+| Colour key of a website state (since 1.4.0) | `<span class="rrze-msm-stat-key rrze-msm-status-active" aria-hidden="true"></span>` as first child of `rrze-msm-stat-label`; the class per state key comes from `Api::getStatusKeyClasses()` (`Config::EXTENSION_STATUS_KEY_CLASSES`; `active_public`, `active_private`, `archived`, `blocked`, `deleted`, `automatic`, `technically_reachable`, `provisioning`, `dns_missing`, `technically_unreachable`, `out_of_service`). The key is decoration: the label names the state |
 
 Own classes of the subplugin (with its prefix) may be added next to these. The text inside stays the task of the widget: escape every value.
+
+### Segmented bars
+
+`Api::renderSegmentedBars()` returns the markup; the MSM keeps it and its classes to itself, so they may change without breaking subplugins. Input:
+
+| Row key | Meaning |
+| --- | --- |
+| `label` | name shown left of the bar |
+| `url` | optional link of the name |
+| `share` | length of the bar, 0 to 1, relative to the longest row |
+| `value_label` | text right of the bar, e.g. the total |
+| `aria_label` | text alternative of the whole bar (the bar is `role="img"`); name every segment with its value |
+| `parts` | segments in order: `value` (width relative to the other segments), `color` and `color_dark` (hex colour in light and dark mode), `title` (tooltip) |
+
+Legend entries: `label`, `color`, `color_dark`. `$label` names the list for screen readers. Everything is escaped by the MSM. Sort the rows yourself; the MSM shows them in the given order.
 
 ## Dashboard views: `rrze_msm_extension_views`
 
@@ -226,7 +248,7 @@ Every entry gets the context field `plugin` with the slug given to `getLogger()`
 
 ## Inventory: `Inventory`
 
-Read-only access to data the MSM has already collected. Nothing is computed on request; the data is as current as the last dashboard run and the last plugin/theme usage run. If the data cannot be read, the methods return empty values and log an error.
+Read-only access to data the MSM has already collected. Nothing is measured on request (`getDashboardFigures()` combines the stored data as the dashboard does); the data is as current as the last dashboard run and the last plugin/theme usage run. If the data cannot be read, the methods return empty values and log an error.
 
 | Method | Returns |
 | --- | --- |
@@ -237,6 +259,7 @@ Read-only access to data the MSM has already collected. Nothing is computed on r
 | `getThemeUsage(): array` | Stylesheet => number of websites |
 | `getPluginSiteIds(string $pluginFile): array` | IDs of the websites that use the plugin |
 | `getThemeSiteIds(string $stylesheet): array` | IDs of the websites that use the theme |
+| `getDashboardFigures(): ?array` (since 1.4.0) | Key figures and website states exactly as the widgets *Key figures* and *Status der Websites* show them (the dashboard data of `MetricsService::getDashboardData()`, read once per request; it may schedule a refresh like the dashboard): `sites_total`, `sites_active`, `users_total`, `super_admins`, `plugins_total`, `plugins_network_active`, `themes_total`, `themes_network_enabled`, `storage_used_bytes`, `storage_volume_bytes` (size of the storage volume of the uploads), `storage_capacity_bytes` (int or `null`), `site_status` and `operational_status` (state key => number of websites, all keys of `Config::EXTENSION_STATUS_KEY_CLASSES`, 0 if none). `null` before the first complete dashboard run |
 
 Names, URLs and other site properties come from WordPress (`get_site()`, `get_blog_details()`). New fields are added in minor versions; existing fields keep their name and meaning within a major version.
 
