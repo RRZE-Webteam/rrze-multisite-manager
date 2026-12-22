@@ -170,8 +170,12 @@ final class Api {
      * done by the MSM script in the browser; without script all rows.
      * $columns: header labels, the first column holds the name. $rows in
      * the order to show: name (text the filter searches), cells (plain
-     * text, one per column; the first is the row header), url (optional,
-     * since 1.10.0: link of the first cell). $args: table_id
+     * text, one per column; the first is the row header; since 1.11.0 a cell
+     * may be ['status' => ok|warning|critical|info|unknown, 'label' =>
+     * word, 'color' => optional status key] for a status icon of the design
+     * system), url (optional, since 1.10.0: link of the first cell). A
+     * column label may be ['label' => text, 'hidden' => true] (since 1.11.0:
+     * header empty, label for screen readers). $args: table_id
      * (unique on the page), filter_label, filter_placeholder. All values
      * are escaped here; "" without columns or rows.
      */

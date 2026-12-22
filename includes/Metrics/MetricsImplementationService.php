@@ -10765,7 +10765,30 @@ class MetricsImplementationService {
             ];
         }
 
+        $snapshots[0]['space_used_bytes'] = $this->sumDashboardSpaceUsedBytes($snapshots);
+
         return $snapshots;
+    }
+
+    /**
+     * Uploads of all websites as WordPress counts them, for the network row
+     * (since 1.4.27-1; until then always null, so the extension interface
+     * gave no network value). Websites without a value are left out; null
+     * if no website has one.
+     *
+     * @param array<int, array<string, int|string|null>> $snapshots
+     */
+    protected function sumDashboardSpaceUsedBytes(array $snapshots): ?int {
+        $sum = null;
+        $snapshot = [];
+
+        foreach ($snapshots as $snapshot) {
+            if ((int)($snapshot['blog_id'] ?? 0) > 0 && is_int($snapshot['space_used_bytes'] ?? null)) {
+                $sum = (int)$sum + $snapshot['space_used_bytes'];
+            }
+        }
+
+        return $sum;
     }
 
     /**

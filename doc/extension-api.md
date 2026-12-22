@@ -27,6 +27,7 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 | 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
+| 1.11.0 | 1.4.27-2 | Status icons (component *StatusIndicator* of the design system) and hidden column labels in `Api::renderFilterTable()` |
 | 1.10.0 | 1.4.26-7 | Addresses of the MSM pages *Plugin details* and *Theme details*: `Api::getPluginDetailsUrl()`, `Api::getThemeDetailsUrl()`; optional link of the first cell in `Api::renderFilterTable()` (`url`) |
 | 1.9.0 | 1.4.26-6 | Table with filter, rows per page and pagination: `Api::renderFilterTable()` |
 | 1.8.0 | 1.4.26-5 | Ring chart of the MSM widgets: `Api::renderPieChart()` |
@@ -182,8 +183,8 @@ Legend entries: `label`, `color`, `color_dark`. `$label` names the list for scre
 
 | Argument | Meaning |
 | --- | --- |
-| `$columns` | Header labels; the first column holds the name |
-| `$rows` | In the order to show: `name` (text the filter searches, case ignored), `cells` (plain text, one per column; the first is the row header `th`), `url` (optional, since 1.10.0: the first cell becomes a link; only http(s) addresses) |
+| `$columns` | Header labels; the first column holds the name. Since 1.11.0 a label may be `['label' => text, 'hidden' => true]`: the header stays empty, the label is read by screen readers |
+| `$rows` | In the order to show: `name` (text the filter searches, case ignored), `cells` (plain text, one per column; the first is the row header `th`; since 1.11.0 a cell may be `['status' => …, 'label' => word, 'color' => …]` with status `ok`, `warning`, `critical`, `info` or `unknown` (`color`: optional, one of the same keys): icon of the design system component *StatusIndicator* in the colour of the status or of `color`, the word for screen readers and as tooltip), `url` (optional, since 1.10.0: the first cell becomes a link; only http(s) addresses) |
 | `$args` | `table_id` (unique on the page, key characters), `filter_label` (default "Filter:"), `filter_placeholder` |
 
 All values are escaped by the MSM; without columns or rows the method returns `""`.
@@ -310,7 +311,7 @@ Read-only access to data the MSM has already collected. Nothing is measured on r
 | Method | Returns |
 | --- | --- |
 | `getSites(): array` | Current snapshot of every website, keyed by site ID: `site_id` plus the fields of `Config::EXTENSION_SITE_FIELDS` (`site_status`, `recorded_at`, `media_bytes`, `space_used_bytes`, `database_bytes`, `plugin_count`, `theme_count`, `user_count`, `page_count`, `post_count`, `media_count`, `custom_post_type_count`). Sizes in bytes, `null` if not measured |
-| `getNetworkSnapshot(): ?array` | Current network totals (`websites_*`, bytes, plugin and theme count), `null` before the first dashboard run |
+| `getNetworkSnapshot(): ?array` | Current network totals (`websites_*`, bytes, plugin and theme count), `null` before the first dashboard run. `space_used_bytes` (uploads of all websites as WordPress counts them) is filled since MSM 1.4.27-1, after the next complete dashboard run; before it is `null` |
 | `getNetworkHistory(int $limit): array` | Statistic rows of the network, oldest first, at most `Config::EXTENSION_HISTORY_MAX_ROWS` |
 | `getPluginUsage(): array` | Plugin file => number of websites using it; empty until the first complete usage run |
 | `getThemeUsage(): array` | Stylesheet => number of websites |

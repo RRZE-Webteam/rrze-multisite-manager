@@ -2114,3 +2114,37 @@ a.rrze-msm-subtab.is-active:visited {
     background: var(--rrze-msm-surface-alt);
     text-align: center;
 }
+
+/* Status icon of the design system component StatusIndicator in tables of
+   the extension interface (Presentation\StatusIcon, since 1.4.27-2). */
+.rrze-msm-status-cell {
+    width: 1.25rem;
+    text-align: center;
+}
+
+.rrze-msm-status-icon {
+    display: inline-flex;
+    vertical-align: middle;
+    color: var(--rrze-msm-muted);
+}
+
+.rrze-msm-status-icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.rrze-msm-status-icon.is-ok {
+    color: var(--rrze-msm-positive);
+}
+
+.rrze-msm-status-icon.is-warning {
+    color: var(--rrze-msm-warning);
+}
+
+.rrze-msm-status-icon.is-critical {
+    color: var(--rrze-msm-danger);
+}
+
+.rrze-msm-status-icon.is-info {
+    color: var(--rrze-msm-info);
+}

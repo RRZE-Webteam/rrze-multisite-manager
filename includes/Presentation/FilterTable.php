@@ -22,9 +22,13 @@ final class FilterTable {
     }
 
     /**
-     * $columns: header labels; the first column holds the name. $rows: name
-     * (filter text), cells (plain text, one per column) and optionally url
-     * (link of the first cell, http(s) only; since 1.10.0). $args: table_id,
+     * $columns: header labels; the first column holds the name. A label
+     * may be ['label' => text, 'hidden' => true]: only for screen readers,
+     * the header stays empty (since 1.11.0). $rows: name (filter text),
+     * cells (one per column: plain text, or ['status' => ok|warning|
+     * critical|info|unknown, 'label' => word, 'color' => optional status
+     * key] for a status icon, since 1.11.0) and optionally url (link of the
+     * first cell, http(s) only; since 1.10.0). $args: table_id,
      * filter_label, filter_placeholder. "" without columns or rows.
      */
     public function render(array $columns, array $rows, array $args): string {
@@ -50,7 +54,7 @@ final class FilterTable {
             . '<table class="widefat striped rrze-msm-table"><thead><tr>';
 
         foreach ($columns as $label) {
-            $html .= '<th scope="col">' . esc_html((string)$label) . '</th>';
+            $html .= '<th scope="col">' . self::renderHeader($label) . '</th>';
         }
 
         $html .= '</tr></thead><tbody>';
@@ -61,7 +65,7 @@ final class FilterTable {
             foreach (array_values((array)($row['cells'] ?? [])) as $index => $cell) {
                 $html .= $index === 0
                     ? '<th scope="row">' . self::renderName((string)$cell, (string)($row['url'] ?? '')) . '</th>'
-                    : '<td>' . esc_html((string)$cell) . '</td>';
+                    : self::renderCell($cell);
             }
 
             $html .= '</tr>';
@@ -70,6 +74,26 @@ final class FilterTable {
         return $html . '</tbody></table>'
             . '<div class="tablenav bottom"><div class="tablenav-pages rrze-msm-site-table-pagination" aria-label="' . esc_attr__('Pagination', 'rrze-multisite-manager') . '"></div></div>'
             . '</div>';
+    }
+
+    /** Header label; hidden ones only for screen readers. */
+    private static function renderHeader($label): string {
+        if (is_array($label)) {
+            return !empty($label['hidden'])
+                ? '<span class="screen-reader-text">' . esc_html((string)($label['label'] ?? '')) . '</span>'
+                : esc_html((string)($label['label'] ?? ''));
+        }
+
+        return esc_html((string)$label);
+    }
+
+    /** Text cell, or status icon (StatusIcon) for ['status' => ..., 'label' => ...]. */
+    private static function renderCell($cell): string {
+        if (is_array($cell)) {
+            return '<td class="rrze-msm-status-cell">' . StatusIcon::render((string)($cell['status'] ?? ''), (string)($cell['label'] ?? ''), (string)($cell['color'] ?? '')) . '</td>';
+        }
+
+        return '<td>' . esc_html((string)$cell) . '</td>';
     }
 
     /** Name, as link if a http(s) address is given. */

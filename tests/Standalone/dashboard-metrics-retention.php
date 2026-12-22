@@ -197,6 +197,11 @@ check($cutoffMethod->invoke($metrics, $now) === 1733011200, '24 months before 20
 $metrics->months = 0;
 check($cutoffMethod->invoke($metrics, $now) === 0, '"Unlimited" must not produce a cutoff.');
 
+// 3b. Network row: uploads of all websites as WordPress counts them (1.4.27-1)
+$sumMethod = new ReflectionMethod($metrics, 'sumDashboardSpaceUsedBytes');
+check($sumMethod->invoke($metrics, [['blog_id' => 0, 'space_used_bytes' => null], ['blog_id' => 1, 'space_used_bytes' => 300], ['blog_id' => 2, 'space_used_bytes' => null], ['blog_id' => 3, 'space_used_bytes' => 700]]) === 1000, 'The network row must sum the uploads of the websites that have a value.');
+check($sumMethod->invoke($metrics, [['blog_id' => 0, 'space_used_bytes' => 5], ['blog_id' => 1, 'space_used_bytes' => null]]) === null, 'Without any website value the network uploads stay unknown; the network row itself is not counted.');
+
 // 4. Helpful error message for failed snapshot writes
 class RepairTrackingStore extends RRZE\MultisiteManager\Analysis\AnalysisStore {
     public int $repairRequests = 0;

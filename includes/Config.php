@@ -510,7 +510,9 @@ class Config {
     // 1.9.0: table with filter, rows per page and pagination (Api::renderFilterTable()).
     // 1.10.0: links to plugin and theme details (Api::getPluginDetailsUrl(),
     // Api::getThemeDetailsUrl()), link of the first cell in renderFilterTable().
-    public const EXTENSION_API_VERSION = '1.10.0';
+    // 1.11.0: status icons (StatusIndicator of the design system) and hidden
+    // column labels in renderFilterTable().
+    public const EXTENSION_API_VERSION = '1.11.0';
     // Allowed IDs of extension widgets, page slugs and lock keys: lower case,
     // digits, "_" and "-", 3 to 64 characters, starting with a letter.
     public const EXTENSION_ID_PATTERN = '/^[a-z][a-z0-9_-]{2,63}$/';
