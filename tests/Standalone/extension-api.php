@@ -541,7 +541,7 @@ check(substr_count((new Api($config))->renderFilterTable(['Name'], [['name' => '
 check((new Api($config))->getPluginDetailsUrl('akismet/akismet.php') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-plugin-details&plugin=akismet%2Fakismet.php' && (new Api($config))->getThemeDetailsUrl('fau') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-theme-details&theme=fau', 'Detail addresses of plugin and theme pages of the MSM.');
 $linkedTable = (new Api($config))->renderFilterTable(['Name'], [['name' => 'A', 'cells' => ['A <b>'], 'url' => 'https://example.test/x?a=1&b=2'], ['name' => 'B', 'cells' => ['B'], 'url' => 'javascript:alert(1)'], ['name' => 'C', 'cells' => ['C']]]);
 check(str_contains($linkedTable, '<th scope="row"><a href="https://example.test/x?a=1&b=2">A &lt;b&gt;</a></th>') && str_contains($linkedTable, '<th scope="row">B</th>') && str_contains($linkedTable, '<th scope="row">C</th>') && !str_contains($linkedTable, 'javascript'), 'Filter table: first cell linked with an http(s) address only.');
-check((new Api($config))->isCompatible('1.9.0') && (new Api($config))->isCompatible('1.10.0') && !(new Api($config))->isCompatible('1.12.0'), 'Version 1.10.0 and later are newer than 1.9.0 (numeric comparison).');
+check((new Api($config))->isCompatible('1.9.0') && (new Api($config))->isCompatible('1.10.0') && !(new Api($config))->isCompatible('1.99.0'), 'Version 1.10.0 and later are newer than 1.9.0 (numeric comparison).');
 
 // Status icons and hidden column labels (1.11.0).
 $statusTable = (new Api($config))->renderFilterTable(['Name', ['label' => 'Version status', 'hidden' => true], 'Local'], [['name' => 'A', 'cells' => ['A', ['status' => 'ok', 'label' => 'Same <version>'], '1']], ['name' => 'B', 'cells' => ['B', ['status' => 'unknown', 'label' => 'No version', 'color' => 'warning'], '']], ['name' => 'C', 'cells' => ['C', ['status' => 'bogus', 'label' => 'x'], '']]]);
@@ -549,5 +549,30 @@ check(str_contains($statusTable, '<th scope="col"><span class="screen-reader-tex
 check(str_contains($statusTable, '<td class="rrze-msm-status-cell"><span class="rrze-msm-status-icon is-ok" title="Same &lt;version&gt;"><svg ') && str_contains($statusTable, '<path d="M9 12L11 14L15 10"/>') && str_contains($statusTable, '<span class="screen-reader-text">Same &lt;version&gt;</span>'), 'Filter table: status icon of the design system with word as tooltip and for screen readers, escaped.');
 check(str_contains($statusTable, 'rrze-msm-status-icon is-warning" title="No version"') && str_contains($statusTable, 'M9.75 10.25C9.75') && str_contains($statusTable, '<td class="rrze-msm-status-cell"></td>'), 'Filter table: colour of another status on request, unknown status draws nothing.');
 check(str_contains((string)file_get_contents($root . '/src/sass/widgets/_widget-base.scss'), '.rrze-msm-status-icon.is-critical'), 'Status icon colours are styled.');
+
+// Address of a dashboard view and widget anchor (1.12.0).
+check((new Api($config))->getDashboardViewUrl('msm-network') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-dashboard&view=msm-network' && (new Api($config))->getDashboardViewUrl('msm-network', 'msm_network_inventory_3') === 'https://example.test/wp-admin/admin.php?page=rrze-multisite-manager-dashboard&view=msm-network#rrze-msm-widget-msm_network_inventory_3', 'Address of a dashboard view, optionally with jump to a widget.');
+check(Api::getWidgetAnchor('Ab <x>') === 'rrze-msm-widget-abx' && str_contains((string)file_get_contents($root . '/templates/widgets/extension-widget.php'), 'id="<?php echo esc_attr(\\RRZE\\MultisiteManager\\Extension\\Api::getWidgetAnchor((string)$widget_id)); ?>"'), 'Extension widgets carry the anchor id.');
+// Action for the assets of extensions (1.12.0).
+$GLOBALS['test_actions'] = [];
+$_GET = ['page' => 'rrze-multisite-manager-settings', 'tab' => 'views'];
+RRZE\MultisiteManager\Extension\AssetsAction::fire($config, 'default');
+$_GET = ['page' => 'rrze-multisite-manager-settings', 'tab' => 'nonsense'];
+RRZE\MultisiteManager\Extension\AssetsAction::fire($config, 'default');
+$_GET = ['page' => 'rrze-multisite-manager-dashboard', 'view' => 'msm-network'];
+RRZE\MultisiteManager\Extension\AssetsAction::fire($config, 'msm-network');
+$_GET = ['page' => 'rrze-multisite-manager-plugin-details', 'tab' => 'x'];
+RRZE\MultisiteManager\Extension\AssetsAction::fire($config, 'default');
+$_GET = [];
+$fired = [];
+
+foreach ($GLOBALS['test_actions'] as $action) {
+    if ($action[0] === 'rrze_msm_extension_enqueue_assets') {
+        $fired[] = $action;
+    }
+}
+
+check(count($fired) === 4 && $fired[0] === ['rrze_msm_extension_enqueue_assets', ['settings', ['page' => 'rrze-multisite-manager-settings', 'tab' => 'views', 'view' => '']]] && $fired[1][1][1]['tab'] === 'general', 'Asset action on the settings page with the checked tab (built-in tab; unknown tab is general).');
+check($fired[2][1] === ['dashboard', ['page' => 'rrze-multisite-manager-dashboard', 'tab' => '', 'view' => 'msm-network']] && $fired[3][1] === ['other', ['page' => 'rrze-multisite-manager-plugin-details', 'tab' => '', 'view' => '']] && str_contains((string)file_get_contents($root . '/includes/Dashboard.php'), 'Extension\\AssetsAction::fire($this->config, $this->getCurrentViewSlug());'), 'Asset action on the dashboard with the view, on other MSM pages as "other"; fired from the MSM asset loading.');
 
 echo "PASS: extension interface " . Api::VERSION . " provides its documented extension points\n";

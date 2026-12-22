@@ -52,6 +52,26 @@ final class Api {
     }
 
     /**
+     * Address of a dashboard view of the MSM by its slug ("default" or a view
+     * of an extension, rrze_msm_extension_views), optionally with a jump to a
+     * widget of that view (anchor of the widget, see getWidgetAnchor(); since
+     * 1.12.0). Not escaped. An unknown view shows the default view.
+     */
+    public function getDashboardViewUrl(string $view, string $widgetId = ''): string {
+        $url = add_query_arg([
+            'page' => (string)($this->config->getMenuSettings()['dashboard_slug'] ?? 'rrze-multisite-manager-dashboard'),
+            'view' => sanitize_key($view),
+        ], admin_url('admin.php'));
+
+        return $widgetId === '' ? $url : $url . '#' . self::getWidgetAnchor($widgetId);
+    }
+
+    /** HTML id of the widget of an extension on the dashboard (since 1.12.0). */
+    public static function getWidgetAnchor(string $widgetId): string {
+        return 'rrze-msm-widget-' . sanitize_key($widgetId);
+    }
+
+    /**
      * Address of the MSM page "Plugin details" of a plugin installed here
      * (plugin file relative to the plugin folder, e.g. "akismet/akismet.php";
      * since 1.10.0). Not escaped. Only for plugins of this network: the page

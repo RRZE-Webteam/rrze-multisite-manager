@@ -35,7 +35,7 @@ class NetworkStorageUsageWidget extends Widgets {
     }
 
     public function getTitle(): string {
-        return __('Network storage usage', 'rrze-multisite-manager');
+        return __('Website storage usage', 'rrze-multisite-manager');
     }
 
     public function getDescription(): string {

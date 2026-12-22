@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 ?>
-<section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
+<section class="rrze-msm-widget <?php echo esc_attr($widget_classes); ?>" id="<?php echo esc_attr(\RRZE\MultisiteManager\Extension\Api::getWidgetAnchor((string)$widget_id)); ?>" data-widget-id="<?php echo esc_attr($widget_id); ?>">
     <?php echo $widget_controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Widgets::renderControls() escapes all values. ?>
     <header class="rrze-msm-widget-header">
         <h2><?php echo esc_html($widget_title); ?></h2>

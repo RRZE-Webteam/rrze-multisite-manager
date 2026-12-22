@@ -671,6 +671,9 @@ class Dashboard {
                 'fullDataCleanupCompleted' => __('Fertig: Die Bereinigung ist abgeschlossen. Speicheranalysen und Dashboard-Metriken können nun wieder manuell gestartet werden.', 'rrze-multisite-manager'),
             ]
         );
+
+        // Extensions load their assets here (interface 1.12.0), after the MSM assets.
+        Extension\AssetsAction::fire($this->config, $this->getCurrentViewSlug());
     }
 
     public function filterAdminBodyClass(string $classes): string {

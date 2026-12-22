@@ -5,7 +5,7 @@ Subplugins (first user: `rrze-msm-network`) extend the Multisite Manager only th
 The interface consists of:
 
 * the public classes in `includes/Extension/`: `Api`, `WidgetInterface`, `SettingsTabInterface`, `SettingsTabSectionsInterface` (since 1.1.0), `Logger`, `Inventory`, `Views` (since 1.3.0), `WorkerSlot`;
-* the action `rrze_msm_loaded`;
+* the actions `rrze_msm_loaded` and `rrze_msm_extension_enqueue_assets` (since 1.12.0);
 * the CSS classes for widget content listed in [Markup of widget content](#markup-of-widget-content) (since 1.2.0);
 * the filters `rrze_msm_extension_widgets`, `rrze_msm_extension_views`, `rrze_msm_extension_settings_tabs`, `rrze_msm_extension_pages` and `rrze_msm_extension_processes`.
 
@@ -27,6 +27,7 @@ A subplugin declares the version it was written for and checks it with `Api::isC
 | 1.1.0 | 1.4.22-6 | Sections (sub tabs) of settings tabs: `SettingsTabSectionsInterface`, `Config::EXTENSION_SECTION_PARAM`; `Api::getSettingsTabUrl()` |
 | 1.2.0 | 1.4.22-7 | Documented markup classes for widget content (`Config::EXTENSION_WIDGET_CLASSES`) |
 | 1.3.0 | 1.4.24-1 | Saved dashboard views as data: `Views`, `Api::getViews()` |
+| 1.12.0 | 1.4.28-2 | Action `rrze_msm_extension_enqueue_assets` for the assets of an extension on MSM pages; `Api::getDashboardViewUrl()` with optional jump to a widget, `Api::getWidgetAnchor()`, `id` attribute on extension widgets |
 | 1.11.0 | 1.4.27-2 | Status icons (component *StatusIndicator* of the design system) and hidden column labels in `Api::renderFilterTable()` |
 | 1.10.0 | 1.4.26-7 | Addresses of the MSM pages *Plugin details* and *Theme details*: `Api::getPluginDetailsUrl()`, `Api::getThemeDetailsUrl()`; optional link of the first cell in `Api::renderFilterTable()` (`url`) |
 | 1.9.0 | 1.4.26-6 | Table with filter, rows per page and pagination: `Api::renderFilterTable()` |
@@ -67,6 +68,8 @@ If the MSM is not active, the action never fires. Check `class_exists('RRZE\Mult
 | `isCompatible(string $requiredVersion): bool` | Same major version and at least the required version |
 | `getCapability(): string` | Capability of the MSM pages (`rrze_multisite_manager_access` by default) |
 | `getMenuSlug(): string` | Slug of the MSM main menu |
+| `getDashboardViewUrl(string $view, string $widgetId = ''): string` | Address of a dashboard view by its slug, with `$widgetId` a jump to that widget (since 1.12.0; not escaped). Use it instead of building `?view=` yourself |
+| `getWidgetAnchor(string $widgetId): string` (static) | HTML `id` of an extension widget on the dashboard, `rrze-msm-widget-<id>` (since 1.12.0) |
 | `getSettingsTabUrl(string $tab, string $section = ''): string` | Address of an extension settings tab, optionally of one of its sections; not escaped (since 1.1.0) |
 | `getLogger(string $pluginSlug): Logger` | Logger that marks entries with the plugin |
 | `getInventory(): Inventory` | Read access to the inventory |
@@ -212,6 +215,27 @@ public function addViews(array $views): array {
 * `widths` (optional): widget ID => width (`full`, `half`, `third`, `quarter`) where the view differs from the widget's default width.
 
 Such a view behaves like a system view of the MSM: it appears after the MSM views and before *All widgets*, its name is fixed and it cannot be deleted. Super admins can change its widgets and widths in *Settings → Views*; that choice is kept. Widgets the subplugin adds to the definition later are added to a saved view once (the MSM stores the widget list of the definition at saving time); widgets the administrator removed stay removed. While the subplugin is inactive its view is hidden; the saved choice stays in the option and applies again after reactivation.
+
+## Assets: `rrze_msm_extension_enqueue_assets`
+
+Since 1.12.0 the MSM fires this action on each of its pages (dashboard, settings, the other MSM pages and the pages of extensions) inside `admin_enqueue_scripts`, after its own style and script (`rrze-multisite-manager-admin`) are enqueued. An extension loads its styles and scripts there and nowhere else; it does not read `page`, `tab` or `view` from the request itself, so renamed pages or parameters of the MSM do not break it.
+
+```php
+add_action('rrze_msm_extension_enqueue_assets', [$this, 'enqueue'], 10, 2);
+
+public function enqueue(string $screen, array $context): void {
+    if ($screen === 'settings' && $context['tab'] === 'msm-network') {
+        // assets of the own settings tab
+    }
+}
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `$screen` | `dashboard`, `settings` or `other` (any other MSM page, including pages of extensions) |
+| `$context['page']` | Page slug |
+| `$context['tab']` | On `settings`: the active tab, checked like the settings page does (built-in tab or registered extension tab, otherwise `general`); else `''` |
+| `$context['view']` | On `dashboard`: the requested view slug (`default` without parameter; an unknown slug shows the default view); else `''` |
 
 ## Pages: `rrze_msm_extension_pages`
 
